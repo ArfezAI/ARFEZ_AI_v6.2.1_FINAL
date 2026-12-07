@@ -1,36 +1,41 @@
 ARFEZ AI v6.2.1
-6 DENETİM BAŞLIĞI — v5 NİHAİ DÜZELTMELER
+6 DENETİM BAŞLIĞI — v6 NİHAİ DÜZELTMELER
 Kapsamlı Denetim ve Çözüm Raporu
 </div>
 Meta	Değer
 Rapor Tarihi	07 Aralık 2026
-Rapor Sürümü	AUDIT-6TOPIC-2026-12-07-v5.0 (NİHAİ DÜZELTMELER)
+Rapor Sürümü	AUDIT-6TOPIC-2026-12-07-v6.0 (NİHAİ DÜZELTMELER)
 Şartname Sürümü	ARFEZ_AI_v6.2.1-REV-B
 Kaynak	KISIM VI (Bölüm 74–87) + EK-F/G/H
-Denetim Kapsamı	6 ana başlık + 8 ek denetim maddesi (v4 bulguları, şema sayımları ve örnek kod hataları düzeltildi)
+Denetim Kapsamı	6 ana başlık + 8 ek denetim maddesi (v5 P0/P1 bulguları: atomik dolum, nakit açığı izolasyonu, KS kural ayrımı ve bağımsız çalıştırılabilir örnekler düzeltildi)
 Kanıt Profili	S1 (Doküman) + S2 (Statik kod — şartnameye gömülü EK-G prototipi)
 GitHub Uygulama Doğrulaması	YAPILMADI — EK-G prototip kodu gerçek uygulamada doğrulanmadı
 Sınıflandırma	GİZLİ — ARFEZ proje ekibi
-Revizyon Notu (v4 → v5)
-v4 denetimi sonrasında tespit edilen algoritma, çalıştırılabilir kod, şema sayımı, SAT gap sayımı ve repo dosya envanteri hataları v5'te tamamen giderilmiştir. Şema alan sayımları ARFEZ_AI_FINAL_v6.2.1_FINAL.md satır numaraları üzerinden birebir doğrulanmıştır.
-#	Konu	v4 Hatası	v5 Düzeltmesi
-1	KS %50 azaltma algoritması (Bölüm 7.5.2)	v4: güncel pos.current_qty ile today_fills karıştırılıyor; KS dışı satışlar hedefe sayılıyor; ek_qtyde pos.current_qty // 2 kullanılıyor; pos_weight ve already_sold_mv ölü değişken	v5: KS tetiklendiği anda sabit başlangıç snapshot'ı (ks_snapshot), yalnızca ks_event_id ile ilişkili benzersiz fill_id kayıtları ve başlangıç miktarına göre tutarlı tavan sınırı
-2	Transactional Outbox durum makinesi (Bölüm 7.3)	v4: mark_for_retry() FAILED yapıyor ama process_next() yalnızca PENDING / stale PROCESSING alıyor; commit() eksik; position_id yerine task.decision_id kullanılıyor	v5: Açık durumlar (PENDING, PROCESSING, RETRY_PENDING, SENT, PARTIALLY_FILLED, FILLED, REDDEDİ, UNKNOWN_NEEDS_RECONCILIATION, DEAD_LETTER), yeniden gönderim öncesi broker sorgusu, explicit task.position_id ve commit()
-3	projected_weight hesabı (Bölüm 7.4)	v4: gerçekleşmemiş pending_sell_weight düşülerek kapasite erken açılıyor; mevcut aday same_cycle_buy_weight içinde çift sayılabiliyor	v5: Gerçekleşmemiş satışlar risk azaltımı olarak düşülmez; decision_id filtresiyle çift sayım engellenir
-4	Pozisyon Boyutlandırma & CashLedger kod hataları (1.3, 7.2, 7.8)	v4: al_step_10_11 içinde tp_offset, symbol tanımsız; özsermaye <=0 yok; actual_risk c_round_trip içermiyor; CashLedger.process_buy_fill içinde commission tanımsız	v5: Eksik parametreler, equity <= 0 koruması, tüm parasal girdiler için para birimi tutarlılığı, c_round_trip dahil risk kontrolü ve commission entegrasyonu tamamlandı
-5	Şema, SAT gap ve depo sayımları (2.4, 6.1, 6.2, 6.3)	v4: PositionState (31/7/4 yazıp 32/12/6 listeleme), SatDecision (40 alan iddiası vs 29 üst seviye), SAT gap (12 deyip 11 aktif), repo ("25 .md")	v5: PositionState (32 Spec = 14 aynı + 6 isim farkı + 12 eksik; 24 Kod = 14 + 6 + 4 ekstra), SatDecision (29 üst seviye / 40 yaprak; 17 top-level eksik + 9 isim farkı + 11 kod-ekstra), SAT 11 aktif gap (58 ana toplam), repo 27 dosya (19 .md + 8 uzantısız, 0 .py)
+Revizyon Notu (v5 → v6)
+v5 denetimi sonrasında tespit edilen 4 P0 ve 5 P1 kod/mimari bulgusu v6'da giderilmiştir: (1) CashLedger nakit aşımında borçlandırmayı usable_cash ile sınırlandırıp açığı ayrı cash_shortfalls mutabakat defterine alır, (2) FillProcessor.process_fill() nakit, pozisyon, emir ve outbox güncellemelerini tek atomik DB transaction içine alır ve ReconciliationWorker ile birebir bağlanır, (3) KS %50 algoritması ilerlemeyi snapshot_price bazında ölçer ve pozisyon başına %50 sınırı ile portföy %50 hedefini açık politika bayrağıyla ayırır, (4) al_step_10_11() tüm sabit/tip bağımlılıkları, math.isfinite / pozitiflik kontrolleri ve conf_mult uyumlu risk kontrolüyle kendi başına çalıştırılabilir hale getirilmiştir.
+#	Konu	v5 Hatası	v6 Düzeltmesi
+1	CashLedger nakit aşımı (Bölüm 7.2)	total_cost > usable_cash uyarısından sonra debit(total_cost) devam ederek bakiyeyi negatife düşürüyordu	Nakit borcu min(total_cost, usable_cash) ile sınırlandı; aşım tutarı cash_shortfalls tablosuna yazılıp KS RESTRICTED ve mutabakat açılır
+2	FillProcessor atomikliği ve process_fill (7.3, 7.8)	ReconciliationWorker process_fill() çağırıyordu ama sınıfta yoktu; nakit/pozisyon/emir ayrı adımlardaydı	FillProcessor.process_fill() eklendi; Fills + cash_ledger + pozisyonlar + siparişler + outbox tek with self.conn: / store.transaction() içinde
+3	KS %50 fiyat bazı ve tavan ayrımı (7.5.2)	Önceki dolumlar fill_price, hedef snapshot_price ile ölçülüyordu; 2. geçiş pozisyon başına %50 KS tavanını sessizce aşabiliyordu	Hem hedef hem ilerleme snapshot_price bazında ölçülür; allow_per_pos_override_for_portfolio_target flag'i ile iki kural ayrıldı
+4	al_step_10_11() bağımsız çalıştırılabilirlik (1.3)	WaitResult, DecisionResult, sabitler ve compute_effective_rr_net tanımsızdı; conf_mult son risk kontrolüne yansımıyordu	Tüm bağımlılıklar ve isfinite/pozitiflik kontrolleri örneğe eklendi; Kontrol 5 risk_pct * conf_mult * 1.1 üzerinden doğrulanır
+5	Outbox DB uyumu, CANCELED ve 7.4 tekilleştirme (7.3, 7.4)	GÜNCELLEME IÇIN SKIPED LOCKED SQLite ile uyumsuzdu; durum sözlüğünde CANCELED yoktu; pending_buy_weight ile same_cycle çift sayım riski	PostgreSQL/SQLite uyumlu lease seçimi, CANCELED durumu, tüm hata yolları için try/except kurtarma ve pending_decision_ids tekilleştirmesi eklendi
+| 1 | KS %50 azaltma algoritması (Bölüm 7.5.2) | v4: güncel pos.current_qty ile today_fills karıştırılıyor; KS dışı satışlar hedefe sayılıyor; ek_qtyde pos.current_qty // 2 kullanılıyor; pos_weight ve already_sold_mv ölü değişken | v5: KS tetiklendiği anda sabit başlangıç snapshot'ı (ks_snapshot), yalnızca ks_event_id ile ilişkili benzersiz fill_id kayıtları ve başlangıç miktarına göre tutarlı tavan sınırı |
+| 2 | Transactional Outbox durum makinesi (Bölüm 7.3) | v4: mark_for_retry() FAILED yapıyor ama process_next() yalnızca PENDING / stale PROCESSING alıyor; commit() eksik; position_id yerine task.decision_id kullanılıyor | v5: Açık durumlar (TENDING, PROCESSING, RETRY_PENDING, SENT, PARTIALLY_FILLED, FILLED, REJECTED, UNKNOWN_NEEDS_RECONCILIATION, DEAD_LETTER), yeniden gönderim öncesi broker sorgusu, explicit task.position_id ve commit() |
+| 3 | projected_weight hesabı (Bölüm 7.4) | v4: gerçekleşmemiş pending_sell_weight düşülerek kapasite erken açılıyor; mevcut aday same_cycle_buy_weight içinde çift sayılabiliyor | v5: Gerçekleşmemiş satışlar risk azaltımı olarak düşülmez; decision_id filtresiyle çift sayım engellenir |
+| 4 | Pozisyon Boyutlandırma & CashLedger kod hataları (1.3, 7.2, 7.8) | v4: al_step_10_11 içinde tp_offset, symbol tanımsız; özsermaye <= 0 yok; actual_risk c_round_trip içermiyor; CashLedger.process_buy_fill içinde commission tanımsız | v5: Eksik parametreler, equity <= 0 koruması, tüm parasal girdiler için para birimi tutarlılığı, c_round_trip dahil risk kontrolü ve commission entegrasyonu tamamlandı |
+| 5 | Şema, SAT gap ve depo sayımları (2.4, 6.1, 6.2, 6.3) | v4: PositionState (31/7/4 yazıp 32/12/6 listeleme), SatDecision (40 alan iddiası vs 29 üst seviye), SAT gap (12 deyip 11 aktif), repo ("25 .md") | v5: PositionState (32 Spec = 14 aynı + 6 isim farkı + 12 eksik; 24 Kod = 14 + 6 + 4 ekstra), SatDecision (29 üst seviye / 40 yaprak; 17 üst düzey eksik + 9 isim farkı + 11 kod-ekstra), SAT 11 aktif gap (58 ana toplam), repo 27 dosya (19 .md + 8 uzantısız, 0 .py) |
 Yönetici Özeti
-v5 Düzeltme Notu: v4'teki kod/algoritma açıkları (al_step_10_11, CashLedger, OutboxWorker, projected_weight, KS %50), şema alan sayımları (PositionState, SatDecision), SAT aktif gap toplamı ve depo dosya envanteri doğrudan ARFEZ_AI_FINAL_v6.2.1_FINAL.md ve depo ağacı üzerinden doğrulanarak düzeltilmiştir.
-Kritik Bulgular (v5):
+v6 Düzeltme Notu: v5'teki şema/sayım düzeltmeleri korunmuş; üzerine CashLedger nakit açığı izolasyonu, tek-transaction FillProcessor.process_fill(), snapshot_price bazlı KS %50 dağıtım ayrımı, tam bağımlılıklı al_step_10_11() ve DB-agnostik Outbox akışı eklenmiştir.
+Kritik Bulgular (v6):
 AL Motoru TAMAMEN KODLANMAMIŞ: 14 adımın 10'u için hiç modül yok. 10 aralık, 5 KRİTİK. EK-G prototipinde SAT tarafı için kod var, ancak bu kod şartnameye gömülü prototiptir; GitHub uygulama deposunda doğrulanmamıştır.
 SAT Motoru 1 KRİTİK Aralığı: Kill Switch rejimi geçersiz kılma uygulanmamış (GAP-SAT-01; toplam 11 aktif gap, 2 v1 hatası kaldırıldı).
 Risk Motoru YOK: VaR/ES, Kill Switch 5-durum, sektör/faktör/korelasyon limitleri — hiçbiri EK-G prototipinde yok. 8 aralık, 4 KRİTİK.
 PIT Altyapısı Yarım: pit_guard.py filtre helper var ama pit_store.py YOK. 10 gap, 3 KRİTİK.
-Test Kapsamı Eksik + Kanıt YOK: 31 test mevcut (20 spec zorunlu: 19 EVET + 1 EKSİK; 11 ek test). Walk-forward backtest ve 4-lü ablation hiç çalıştırılmadı. Test kanıtı 4 aşamada değerlendirilmeli — aşama 3 (uygulama deposu entegrasyonu) YOK.
+Test Coverage Eksik + Kanıt YOK: 31 test mevcut (20 spec zorunlu: 19 EVET + 1 EKSİK; 11 ek test). Walk-forward backtest ve 4-lü ablation hiç çalıştırılmadı. Test kanıtı 4 aşamada değerlendirilmeli — aşama 3 (uygulama deposu entegrasyonu) YOK.
 EK-G Prototip vs GitHub Uygulama: GitHub'daki ARFEZ_AI_v6.2.1_FINAL deposu (main dalı) toplam 27 dosya içerir (19 .md dosyası + 8 uzantısız görev belgesi) — HİÇ .py dosyası yok.
 Canlı Kilit Spec Çelişkisi: Şartname satır 42: "statik kilit" vs satır 3764/5946: "PaperTradingGate açabilir". Spec düzeyinde çözülmelidir.
 Execution Authority Ayrımı: Bölüm 80.3 doğrulandı: Kill Switch emir yetkisi vermez. SAT TRIM/EXIT öneri → emir dönüşümü ayrı execution katmanı + AUTO_EXECUTE_DEFAULT kontrolü.
-Nihai Sonuç (v5): Sistem mevcut halde IMPLEMENTED_TESTED statüsüne ulaşmamıştır. LIVE_EXECUTION_ALLOWED açılmamalıdır. 17 KRİTİK ana gap + 5 P0 ek madde kapatılana kadar sistem yalnızca PAPER simülasyon modunda araştırma için kullanılabilir.
+Nihai Sonuç (v6): Sistem mevcut halde IMPLEMENTED_TESTED statüsüne ulaşmamıştır. LIVE_EXECUTION_ALLOWED açılmamalıdır. 17 KRİTİK ana gap + 5 P0 ek madde kapatılana kadar sistem yalnızca PAPER simülasyon modunda araştırma için kullanılabilir.
 Denetim 1: AL Motoru (14 Adım + Puanlama + Position Sizing)
 1.1 Şartname Gereksinimleri (Bölüm 77, 78, 79)
 Adım	Başlık	Sorumlu Modül
@@ -65,25 +70,65 @@ Haber ve Katalizör Etkisi	0.08
 Analist Revizyonları	0.03
 Seçenekler / Konumlandırma	0.02
 TOPLAM	1.00
-1.3 Pozisyon Boyutlandırma (Bölüm 79.2) — v5 6 Güvenlik Kontrolü Tam ve Çalıştırılabilir Kod
+1.3 Position Sizing (Bölüm 79.2) — v6 Bağımsız Çalıştırılabilir Referans Kod
 Formül:
 Kod
 Q_planned = floor(Equity × risk_pct × Conf_Mult / ((Entry - Stop_active) + c_round_trip))
 Q_gap = floor(Equity × STRESS_RISK_BUDGET_PCT / ((Entry - Exit_stress) + c_round_trip))
 Q_liq = floor(MAX_ADV_PARTICIPATION × ADV_20_USD / Entry)
 Q_final = min(Q_planned, Q_gap, Q_liq, Q_port_limits)
-v5 DÜZELTME — 6 Güvenlik Kontrolü + Eksik Değişken/Maliyet Düzeltmeleri:
-v4'teki al_step_10_11() örneğin de tp_offset ve symbol parametreleri tanımsızdı, equity <= 0 koruması yoktu, para birimi kontrolü yalnızca tek bir argümana bakıyordu ve actual_risk hesabında c_round_trip eksikti. v5'te tüm eksikler giderilmiştir:
+v6 DÜZELTME — Bağımsız Çalıştırılabilirlik, Kapsamlı Girdi Geçerliliği ve conf_mult Tutarlılığı:
+v5'teki örnekte WaitResult, DecisionResult, sabitler ve compute_effective_rr_net dış bağımlılık olarak bırakılmıştı; ayrıca target_effective/tp_offset/isfinite kontrolleri eksikti ve Kontrol 5 conf_mult katsayısını dikkate almıyordu. v6'da referans kod tüm bağımlılıklarıyla tek başına çalıştırılabilir hale getirilmiştir:
 Kontrol	Formül	İhlal Durumu
-1. Mesafesi pozitif durdur	Giriş - Stop_active > 0 (ve Öz sermaye > 0, c_round_trip >= 0)	Sıfır/negatif → BEKLE('INVALID_RISK_INPUT')
-2. Stress mesafesi pozitif	Giriş - Exit_stress > 0	Sıfır/negatif → WAIT('INVALID_GAP_STRESS')
+1. Mesafesi pozitif durdur	Giriş - Stop_active > 0 (ve tüm sayılar isfinite, Öz sermaye > 0, c_round_trip >= 0)	Sıfır/negatif/NaN → WAIT('INVALID_RISK_INPUT')
+2. Stress mesafesi pozitif	Giriş - Exit_stress > 0 (exit_stress >= 0)	Sıfır/negatif → WAIT('INVALID_GAP_STRESS')
 3. ADV ve fiyat geçerli	ADV_20_USD > 0 VE Giriş > 0 VE ADV_20_USD ≥ MIN_ADV_USD (20M$)	Geçersiz → WAIT('INVALID_LIQUIDITY_INPUT')
-4. Q_final negatif olamaz	Q_final ≥ 0, sonra Q_final >= 1	Negatif → 0, < 1 → BEKLE('POSITION_NOT_FEASIBLE')
-5. Lot sonrası risk tekrar kontrol	actual_risk = Q_final × ((Entry - Stop_active) + c_round_trip) / Equity	actual_risk > risk_pct × 1.1 → WAIT('RISK_BUDGET_EXCEEDED_AFTER_ROUNDING')
+4. Q_final negatif olamaz	Q_final ≥ 0, sonra Q_final >= 1	Negatif → 0, < 1 → WAIT('POSITION_NOT_FEASIBLE')
+5. Lot sonrası risk tekrar kontrol	actual_risk = Q_final × ((Entry - Stop_active) + c_round_trip) / Equity	actual_risk > (risk_pct × conf_mult) × 1.1 → WAIT('RISK_BUDGET_EXCEEDED_AFTER_ROUNDING')
 6. Aynı para birimi	price_currency == equity_currency == cost_currency == adv_currency == 'USD'	Farklı → WAIT('CURRENCY_MISMATCH')
-v5 Çözüm — Çalıştırılabilir al_step_10_11():
+v6 Çözüm — Bağımsız çalıştırılabilir al_step_10_11() referans uygulaması:
 Python
+import math
+from dataclasses import dataclass
 from math import floor
+
+# Şartname Bölüm 76.4 / 79.2 / 79B.2 sabitleri (örnek konfigürasyon)
+MIN_ADV_USD = 20_000_000.0
+STRESS_RISK_BUDGET_PCT = 0.015
+MAX_ADV_PARTICIPATION = 0.02
+MIN_EDGE_SAFETY_MARGIN = 0.03
+
+@dataclass
+class WaitResult:
+    reason: str
+    detail: str
+
+@dataclass
+class DecisionResult:
+    symbol: str
+    action: str
+    q_final: int
+    stop_price: float
+    q_planned: int
+    q_gap: int
+    q_liq: int
+    q_port: int
+    effective_rr_net: float
+    risk_pct_applied: float
+    single_trade_risk_pct_preserved: bool
+
+def compute_effective_rr_net(
+    target_effective: float,
+    entry: float,
+    tp_offset: float,
+    stop_active: float,
+    c_round_trip: float,
+) -> float:
+    reward_net = (target_effective - tp_offset) - entry - c_round_trip
+    risk_net = (entry - stop_active) + c_round_trip
+    if risk_net <= 0:
+        return 0.0
+    return reward_net / risk_net
 
 def al_step_10_11(
     symbol: str,
@@ -105,18 +150,27 @@ def al_step_10_11(
     adv_currency: str = 'USD',
 ):
     """AL Adım 10 (maliyet/likidite/gap + ASYM_EDGE) + Adım 11 (position sizing)."""
+    if not symbol or not isinstance(symbol, str):
+        return WaitResult('INVALID_SYMBOL', f'symbol={symbol}')
 
     # === KONTROL 6: Tüm parasal girdiler için para birimi tutarlılığı ===
     currencies = {price_currency, equity_currency, cost_currency, adv_currency}
     if currencies != {'USD'}:
         return WaitResult('CURRENCY_MISMATCH', f'Expected all USD, got {currencies}')
 
-    # === ÖN KOŞUL: Özkaynak ve maliyet geçerliliği ===
-    if equity <= 0 or risk_pct <= 0 or conf_mult <= 0 or c_round_trip < 0:
-        return WaitResult(
-            'INVALID_EQUITY_OR_RISK_PARAM',
-            f'equity={equity}, risk_pct={risk_pct}, conf_mult={conf_mult}, c_round_trip={c_round_trip}'
-        )
+    # === ÖN KOŞUL: Sayısal sonluluk, özkaynak, hedef ve maliyet geçerliliği ===
+    numeric_inputs = (
+        entry, target_effective, tp_offset, stop_active,
+        exit_stress, adv_20_usd, equity, risk_pct, conf_mult, c_round_trip
+    )
+    if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in numeric_inputs):
+        return WaitResult('INVALID_NUMERIC_INPUT', f'symbol={symbol}')
+    if (
+        equity <= 0 or risk_pct <= 0 or conf_mult <= 0 or c_round_trip < 0
+        or target_effective <= 0 or tp_offset < 0 or stop_active <= 0
+        or exit_stress < 0 or q_port_limit < 0
+    ):
+        return WaitResult('INVALID_EQUITY_OR_RISK_PARAM', f'symbol={symbol}, equity={equity}')
 
     # === KONTROL 3: ADV ve fiyat geçerli ===
     if not (entry > 0 and adv_20_usd > 0 and adv_20_usd >= MIN_ADV_USD):
@@ -151,24 +205,23 @@ def al_step_10_11(
         return WaitResult('EFFECTIVE_RR_INSUFFICIENT', f'symbol={symbol}, eff_rr={eff_rr}')
 
     # === Position sizing (Bölüm 79.2) ===
-    q_planned = floor(equity * risk_pct * conf_mult / (stop_distance + c_round_trip))
+    effective_risk_budget = risk_pct * conf_mult
+    q_planned = floor(equity * effective_risk_budget / (stop_distance + c_round_trip))
     q_gap = floor(equity * STRESS_RISK_BUDGET_PCT / (stress_distance + c_round_trip))
     q_liq = floor(MAX_ADV_PARTICIPATION * adv_20_usd / entry)
-    q_port = max(0, int(q_port_limit))  # Bölüm 7.4 projected_weight limiti üzerinden hesaplanan kalan kapasite
+    q_port = int(q_port_limit)  # Bölüm 7.4 projected_weight limiti üzerinden hesaplanan kalan kapasite
 
     # === KONTROL 4: Q_final negatif olamaz ===
-    q_final = min(q_planned, q_gap, q_liq, q_port)
-    if q_final < 0:
-        q_final = 0
+    q_final = max(0, min(q_planned, q_gap, q_liq, q_port))
     if q_final < 1:
         return WaitResult('POSITION_NOT_FEASIBLE', f'symbol={symbol}, q_final={q_final}')
 
-    # === KONTROL 5: Lot yuvarlaması sonrası toplam maliyet dahil gerçek risk tekrar kontrol ===
+    # === KONTROL 5: Lot yuvarlaması sonrası toplam maliyet ve conf_mult dahil gerçek risk kontrolü ===
     actual_risk = q_final * (stop_distance + c_round_trip) / equity
-    if actual_risk > risk_pct * 1.1:  # %10 tolerans
+    if actual_risk > effective_risk_budget * 1.1:  # %10 tolerans
         return WaitResult(
             'RISK_BUDGET_EXCEEDED_AFTER_ROUNDING',
-            f'symbol={symbol}, actual_risk={actual_risk}, budget={risk_pct}'
+            f'symbol={symbol}, actual_risk={actual_risk}, budget={effective_risk_budget}'
         )
 
     return DecisionResult(
@@ -181,7 +234,7 @@ def al_step_10_11(
         q_liq=q_liq,
         q_port=q_port,
         effective_rr_net=eff_rr,
-        risk_pct_applied=risk_pct,
+        risk_pct_applied=effective_risk_budget,
         single_trade_risk_pct_preserved=True,
     )
 1.4 Mevcut Uygulama Durumu
@@ -193,14 +246,14 @@ Adım	Başlık	EK-G Prototip	durum	Boşluk
 4	Rejim/Kazançlar	Hiçbiri	YOK	Rejim sınıflandırıcı yok
 5	6 Analiz Motoru	Hiçbiri	YOK	scoring_engine.py yok
 6	ARFEZ Skoru	Hiçbiri	YOK	Toplayıcı yok
-7	Forecast (P10/P50/P90)	Hiçbiri	YOK	forecast_engine.py yok
-8	Kalibrasyon	Hiçbiri	YOK	Isotonic Regression yok
-9	Stop-Loss	sell_engine.py (math helpers)	KISMİ	AL-side risk_engine.py yok
-10	Maliyet/Likidite/Gap + ASYM_EDGE	sell_engine.py (math helpers)	KISMİ	AL-side caller yok; ASYM_EDGE AL'de yok
-11	Position Sizing	Hiçbiri	YOK	Q_planned/Q_gap/Q_liq/Q_final yok
+7	Tahmin (P10/P50/P90)	Hiçbiri	YOK	forecast_engine.py yok
+8	Kalibrasyon	Hiçbiri	YOK	İzotonik Regresyon yok
+9	Stop-Loss	sell_engine.py (matematik yardımcıları)	KISMİ	AL-tarafı risk_engine.py yok
+10	Maliyet/Likidite/Gap + ASYM_EDGE	sell_engine.py (matematik yardımcıları)	KISMİ	AL tarafı arayan yok; ASYM_EDGE AL'de yok
+11	Pozisyon Boyutlandırması	Hiçbiri	YOK	Q_planned/Q_gap/Q_liq/Q_final yok
 12	VaR Kapısı	Hiçbiri	YOK	risk_engine.py yok
-13	Nihai Karar + Label	Hiçbiri	YOK	Decision label matrix yok
-14	Audit Trail	Hiçbiri	YOK	audit_trail.py yok
+13	Nihai Karar + Label	Hiçbiri	YOK	Karar etiketi matrisi yok
+14	Denetim İzi	Hiçbiri	YOK	audit_trail.py yok
 1.5 Tespit Edilen Boşluklar (10 gap, 5 KRİTİK)
 **GAP-AL-01 (KRİTİK): ** scoring_engine.py hiç yok.
 **GAP-AL-02 (KRİTİK): ** forecast_engine.py hiç yok.
@@ -247,57 +300,57 @@ R_gain < 1.0	Pasif
 R_gain ≥ 2.0	P_entry + α × (HWM - P_entry)
 2.3 Mevcut Uygulama Durumu (EK-G.3 prototip)
 Düzeltilmiş sayım: 5 EVET, 5 KISMİ.
-Adım	Başlık	Kod Konumu	Durum	Gap
-1	Mod ve KS	evaluate() L527-548 (LATCHED only)	KISMİ	DISABLED check yok; KS regime override yok
-2	State Store	pipeline.run_sat_step() L48	EVET	Tek sembol fetch
-3	PIT Kapısı	evaluate() L485-518	KISMİ	OHLCV available_at kontrolü yok
-4	Hard Stop/Tez	evaluate() L551-575, L710	EVET	Close-price basis
-5	Rejim Kalibrasyon	evaluate() L584-586	KISMİ	KS regime override yok (GAP-SAT-01)
-6	SAT Skorlama	evaluate() L588-621	EVET	Crowding×10 magic number
-7	Profit Floor/TP	evaluate() L623-750	EVET	Lock timing: başarısız satış riski (GAP-SAT-13)
-8	Cooldown	evaluate() L711, L751-753	EVET	Hard Stop/Thesis exempt
-9	Aksiyon ±3 Histerezis	evaluate() L727-775	KISMİ	±3 histerezis bandı yok
-10	Rotasyon + Audit	pipeline.run_sat_step() L73-87	KISMİ	34 audit alanından 5 persist
+Adım	Başlık	Kod Konumu	durum	Boşluk
+1	Mod ve KS	evaluate() L527-548 (Sadece KİLİTLİ DURUMDA)	KISMİ	ENGELLİ yok işareti; KS rejimi yok'u geçersiz kılma
+2	Devlet Mağazası	pipeline.run_sat_step() L48	EVET	Tek sembol fetch
+3	PIT Kapısı	değerlendir() L485-518	KISMİ	OHLCV available_at kontrolü yok
+4	Sert Durdur/Tez	değerlendir() L551-575, L710	EVET	Yakın fiyat temeli
+5	Rejim Kalibrasyon	değerlendirme() L584-586	KISMİ	KS rejimi yok geçersiz kılma (GAP-SAT-01)
+6	SAT Skorlama	değerlendir() L588-621	EVET	Kalabalık×10 sihirli sayı
+7	Kâr Tabanı/TP	değerlendir() L623-750	EVET	Kilit zamanlaması: başarısız satış riski (GAP-SAT-13)
+8	Bekleme süresi	değerlendirme() L711, L751-753	EVET	Sert Duraklama/Tez muaf
+9	Aksiyon ±3 Histerezis	değerlendir() L727-775	KISMİ	±3 histerezis bandı yok
+10	Rotasyon + Denetim	pipeline.run_sat_step() L73-87	KISMİ	34 audit alanından 5 persist
 2.4 Tespit Edilen Boşluklar (11 aktif gap, 1 KRİTİK; 2 v1 hatası kaldırıldı)
-**GAP-SAT-01 (KRİTİK): ** Kill Switch regime override uygulanmamış.
-**GAP-SAT-02 (ORTA): ** ±3 histerezis bandı yok.
+**GAP-SAT-01 (KRİTİK): ** Kill Switch rejimi geçersiz kılma uygulanmamış.
+**GAP-SATTİ-02 (ORTA): ** ±3 histerezis bandı yok.
 **GAP-SAT-03 — KALDIRILDI: ** v1 hatası. ASYMMETRIC_EDGE AL'ye taşındı.
-**GAP-SAT-04 (ORTA): ** DISABLED execution_mode check yok.
-**GAP-SAT-05 (ORTA): ** c_round_trip default 0.0.
+**GAP-SAT-04 (ORTA): ** YOK execution_mode DEVRE DIŞI GELDİ.
+**GAP-SAT-05 (ORTA): ** c_round_trip varsayılan 0.0.
 **GAP-SAT-06 (ORTA): ** OHLCV girdi PIT kontrolü yok.
-**GAP-SAT-07 (DÜŞÜK): ** crowding_score × 10.0 magic number.
-**GAP-SAT-08 (DÜŞÜK): ** close × 0.999 cap.
-**GAP-SAT-09 (DÜŞÜK): ** Default target_price = entry × 1.15.
+**GAP-SAT-07 (DÜŞÜK): ** crowding_score × 10.0 sihirli sayı.
+**GAP-SATS-08 (DÜŞÜK): ** 0,999 × kapanış kapatın.
+**GAP-SAT-09 (DÜŞÜK): ** Varsayılan target_price = giriş × 1.15.
 **GAP-SAT-10 — KALDIRILDI: ** v1 hatası. Bölüm 76.8 %5 > gap → %50 küçültme tanımlı.
 **GAP-SAT-11 (DÜŞÜK): ** confidence_score formülü spec'te tanımsız.
 **GAP-SAT-12 (DÜŞÜK): ** SatDecision şema uyumsuzluğu: Spec 29 top-level alandan 17'si (+6 nested alt alan) eksik, 9 alan farklı isimde (v5 düzeltme — Bölüm 6.3'e bakın).
 **GAP-SAT-13 (ORTA): ** front_run_tp_executed lock başarısız satışta kalıcılaşma riski.
 2.5 Çözüm Önerileri
-**ÇÖZÜM-SAT-01: ** evaluate()'ye KS regime override ekle.
-**ÇÖZÜM-SAT-02: ** PositionState'a last_action_threshold. ±3 histerezis.
-**ÇÖZÜM-SAT-04: ** DISABLED check ekle.
+**ÇÖZÜM-SAT-01: ** evaluate()'ye KS rejimi geçersiz kılmak.
+**ÇÖZÜM-SAT-02: ** PositionState'a last_action_threshold. ±3 histerezi.
+**ÇÖZÜM-SAT-04: ** DEVRE DIŞI KONTROL EKLE.
 **ÇÖZÜM-SAT-05: ** c_round_trip cfg'den oku.
 **ÇÖZÜM-SAT-06: ** Data Sanity Guard'a available_at kontrolü (None → PIT_MISSING).
 **ÇÖZÜM-SAT-07/08/09: ** Magic number'ları EK-F'e taşı.
 **ÇÖZÜM-SAT-12 (v5): ** SatDecision'a eksik 17 top-level alanı (+ cooldown_state ve capital_rotation_candidate alt alanlarını) ekle ve 9 isim farkını senkronize et (Bölüm 6.3).
-**ÇÖZÜM-SAT-13: ** front_run_tp lock rollback mekanizması.
+**ÇÖZÜM-SAT-13: ** front_run_tp kilitli geri alma mekanizması.
 Denetim 3: Portföy Riski (VaR, Sektör/Faktör, Korelasyon, Risk Bütçesi)
 3.1 Şartname Gereksinimleri (Bölüm 76.4, 80)
-Risk Parametreleri (Bölüm 76.4):
+Risk parametreleri (Bölüm 76.4):
 Parametre	Değer	Kural
-SINGLE_TRADE_RISK_PCT	0.01	CALIBRATED — %1
+SINGLE_TRADE_RISK_PCT	0.01	KALIBRE EDILMIŞ — %1
 COLD_START_RISK_PCT	0.005	COLD_START — %0.5
 STRESS_RISK_BUDGET_PCT	0.015	Gap stres tavanı %1.5
 PORTFOLIO_STRESS_CAP_PCT	0.08	Eş zamanlı stres tavanı %8
-MAX_POSITION_WEIGHT	0.07 (Core: 0.10)	Tek hisse
-MAX_SECTOR_WEIGHT	0.25 (max 4 hisse)	Tek GICS sektör
+MAX_POSITION_WEIGHT	0.07 (Çekirdek: 0.10)	Tek hisse
+MAX_SECTOR_WEIGHT	0,25 (maksimum 4 tıslama)	Tek GICS sektör
 MAX_FACTOR_WEIGHT	0.30	Tek faktör
 MAX_ACTIVE_POSITIONS	12	Eş zamanlı
-VAR_95_DAILY_LIMIT	0.025	Historical Simulation %2.5
-VAR_99_DAILY_LIMIT	0.040	Historical Simulation %4.0 + ES
+VAR_95_DAILY_LIMIT	0.025	Tarihsel Simülasyon %2.5
+VAR_99_DAILY_LIMIT	0.040	Tarihsel Simülasyon %4.0 + ES
 VAR_WINDOW_DAYS	252	Tarihsel pencere
-CORR_REDUCE_THRESHOLD	> 0.75	%50 boyut kes
-CORR_MERGE_THRESHOLD	> 0.90	Yeni pozisyon açma
+CORR_REDUCE_THRESHOLD	> 0,75	%50 boyut kes
+CORR_MERGE_THRESHOLD	> 0,90	Yeni pozisyon açma
 KELLY	KAPALI	İlk sürüm
 3.2 Mevcut Uygulama Durumu
 risk_engine.py SPECIFIED_NOT_IMPLEMENTED. Tüm risk fonksiyonları eksik.
@@ -305,37 +358,37 @@ risk_engine.py SPECIFIED_NOT_IMPLEMENTED. Tüm risk fonksiyonları eksik.
 **GAP-RISK-01 (KRİTİK): ** risk_engine.py yok.
 **GAP-RISK-02 (KRİTİK): ** Kill Switch 5-durum makinesi yok.
 **GAP-RISK-03 (KRİTİK): ** VaR/ES hesaplama yok.
-**GAP-RISK-04 (KRİTİK): ** Position sizing kodlanmamış.
+**GAP-RISK-04 (KRİTİK): ** Pozisyon boyutlandırması kodlanmamış.
 **GAP-RISK-05 (ORTA): ** Sektör/faktör/korelasyon limit kontrolü yok.
 **GAP-RISK-06 (ORTA): ** Gap_99 hesaplama yok.
 **GAP-RISK-07 (ORTA): ** STRESS_RISK_BUDGET_PCT ve PORTFOLIO_STRESS_CAP_PCT uygulanmıyor.
 **GAP-RISK-08 (DÜŞÜK): ** Kelly altyapısı yok.
 3.4 Çözüm Önerileri (v4 Revize)
-**ÇÖZÜM-RISK-01: ** risk_engine.py. %100 test coverage.
-**ÇÖZÜM-RISK-02: ** Kill Switch state machine. 5 durum + hysteresis + 8 reset koşulu.
-**ÇÖZÜM-RISK-03: ** VaR/ES Historical Simulation.
-**ÇÖZÜM-RISK-04: ** Position sizing + 6 güvenlik kontrolü (Bölüm 1.3).
+**ÇÖZÜM-RISK-01: ** risk_engine.py. %100 test kapsamı.
+**ÇÖZÜM-RISK-02: ** Kill Switch durum makinesi. 5 durum + histerezis + 8 reset koşulu.
+**ÇÖZÜM-RISK-03: ** VaR/ES Tarihsel Simülasyonu.
+**ÇÖZÜM-RISK-04: ** Pozisyon boyutu + 6 güvenlik kontrolü (Bölüm 1.3).
 **ÇÖZÜM-RISK-05: ** Sektör/faktör/korelasyon limit kontrolü.
-**ÇÖZÜM-RISK-06 (v4 DÜZELTME — GAP_99 dağılım tanımı + fallback): ** v3'te iki sorun vardı: (1) koşullu mu genel dağılım mı belirsiz; (2) mevcut pozisyonlar için fallback çelişkili. v4 düzeltme:
+**ÇÖZÜM-RISK-06 (v4 DÜZELTME — GAP_99 dağılım tanımı + yedek): ** v3'te iki sorun vardı: (1) koşullu mu genel dağılım mı belirsiz; (2) mevcut pozisyonlar için fallback çelişkili. v4 düzeltme:
 DAĞILIM TANIMI: KOŞULLU dağılım (yalnızca negatif getiriler)
 Long pozisyon için gap riski = aşağı yönlü gece boşluğu
 Tüm dağılım değil, yalnızca loss tail'i
 def compute_gap_99(self, overnight_returns_252):
-"""Koşullu dağılım: yalnızca NEGATIF overnight return'ler."""
-downside_gaps = [r for r in overnight_returns_252 if r < 0]
-if len(downside_gaps) < 10:
+"""Koşullu dağılım: yalnızca NEGATIF gece dönüşleri."""
+downside_gaps = [r için r overnight_returns_252 r ise r < 0 ise]
+len(downside_gaps) < 10 ise:
 return None # yetersiz örnek
 %1 percentile = en kötü %1 (negatif sayı)
 gap_99 = abs(np.percentile(downside_gaps, 1)) # pozitif değer
 return gap_99
-FALLBACK — YENİ AL İŞLEMİ:
+YEDEK — YENİ AL İŞLEMİ:
 gap_99 None → güvenilir veri yok → AL WAIT
-if gap_99 is None:
-return WAIT('GAP_99_INSUFFICIENT_DATA')
-exit_stress = min(stop_active, entry * (1 - gap_99))
-q_gap = floor(equity * STRESS_RISK_BUDGET_PCT /
-((entry - exit_stress) + c_round_trip))
-FALLBACK — MEVCUT POZİSYONLAR (SAT tarafı):
+eğer gap_99 Hiçbiri ise:
+döndür WAIT('GAP_99_INSUFFICIENT_DATA')
+exit_stress = min(stop_active, giriş * (1 - gap_99)))
+q_gap = taban(öz sermaye * STRESS_RISK_BUDGET_PCT /
+((giriş - exit_stress) + c_round_trip))
+YEDEK — MEVCUT POZİSYONLAR (SAT tarafı):
 v3 hatası: exit_stress=stop_active, Q_gap=Q_planned 'konservatif' demişti.
 Bu YANLIŞ — gap riskini hesaba katmamak konservatif değildir.
 v4: Mevcut pozisyonlar için stres riski AYRI tanımlanmalı:
@@ -413,17 +466,17 @@ PIT Kuralları (Bölüm 76.9):
 Kural	Değer	Açıklama
 PIT_MANDATORY	doğru	Tüm backtest zorunlu
 PIT filtresi	available_at <= decision_time	Tek kanonik filtre
-Zorunlu alanlar	asof_date, available_at, revision_no, source, quality_status	5 alan
-PIT ihlali	Test INVALID	Backtest geçersiz
+Zorunlu alanlar	asof_date, available_at, revision_no, kaynak, quality_status	5 Alan
+PIT İhlalli	Test GEÇERSİZ	Backtest geçersiz
 4.2 Mevcut Uygulama Durumu
-Bileşen	Durum	Not
+Bileşen	durum	Yok
 pit_guard.py (EK-G.1)	EVET	filter_pit_records
 pit_store.py	YOK	SPECIFIED_NOT_IMPLEMENTED
 OHLCV girdi PIT kontrolü	YOK	available_at kontrolü yok
-Data Sanity Guard	KISMİ	available_at yok
+Veri Sanity Guard	KISMİ	available_at yok
 UNTRUSTED_DATA izolasyonu	YOK	Ajan güvenliği yok
-RBAC imzalı onay	YOK	committee_approved plain boolean
-Audit log immutability	YOK	audit_trail.py yok
+RBAC imzalı onay	YOK	committee_approved düz boolean
+Denetim günlüğü değiştirilmezliği	YOK	audit_trail.py yok
 4.3 Tespit Edilen Boşluklar (10 gap, 3 KRİTİK)
 **GAP-DATA-01 (KRİTİK): ** pit_store.py yok.
 **GAP-DATA-02 (KRİTİK): ** OHLCV girdi PIT kontrolü yok.
@@ -432,7 +485,7 @@ Audit log immutability	YOK	audit_trail.py yok
 **GAP-DATA-05 (ORTA): ** Data Sanity Guard eksik.
 **GAP-DATA-06 (ORTA): ** UNTRUSTED_DATA izolasyonu yok.
 **GAP-DATA-07 (ORTA): ** RBAC imzalı onay yok.
-**GAP-DATA-08 (DÜŞÜK): ** SEC EDGAR PIT riski.
+**GAP-DATA-08 (DÜŞÜK): ** saniye edgar pit riski.
 **GAP-DATA-09 (DÜŞÜK): ** fred/alfred pit riski.
 **GAP-DATA-10 (DÜŞÜK): ** EOD MODU liquidity_confidence ÇIKARILDI VS BİLMEYEN.
 4.4 Çözüm Önerileri (v4 Revize)
@@ -480,9 +533,9 @@ Aşama	Kriter	durum	Yok
 4. Canlıya hazır	Tüm kapıları geçti	HAYIR	Walk-forward/ablation/regression/Gate — hiçbiri tam
 5.4 Tespit Edilen Boşluklar (9 gap, 4 KRİTİK)
 **GAP-TEST-01 (KRİTİK): ** test_min_edge_safety_margin_asymmetric EKSİK (AL testi).
-**GAP-TEST-02 (KRİTİK): ** 100/100 regression test eksik.
-**GAP-TEST-03 (KRİTİK): ** Walk-forward backtest YOK.
-**GAP-TEST-04 (KRİTİK): ** 4-lü ablation YOK.
+**GAP-TEST-02 (KRİTİK): ** 100/100 regresyon testi eksik.
+**GAP-TEST-03 (KRİTİK): ** İleri yürüyerek geri test YOK.
+**GAP-TEST-04 (KRİTİK): ** 4-lü ablasyon YOK.
 **GAP-TEST-05 (ORTA): ** BASE_CFG 2 rejim tanımlı. 4 rejim eksik.
 **GAP-TEST-06 (ORTA): ** PaperTradingGate in-memory only.
 **GAP-TEST-07 (ORTA): ** Coverage eşikleri karşılanmıyor. A4 oranları bağımsız doğrulanmadı.
@@ -500,20 +553,20 @@ Aşama	Kriter	durum	Yok
 **ÇÖZÜM-TEST-09: ** 4 aşama kanıt dosyaları.
 Denetim 6: Gerçek Kod Uyumu (Doküman vs GitHub Uygulaması)
 6.1 Modül Statüsü Çelişkisi
-GitHub deposu doğrulaması (v5): ARFEZ_AI_v6.2.1_FINAL deposu (main dalı) toplam 27 dosya içerir: ve 19 .md dosyası8 uzantısız görev belgesi (ARFEZ_A0_GOREV_BELGESI–ARFEZ_A7_GOREV_BELGESI); 0 adet .py dosyası vardır. EK-G'deki Python kodu şartnameye gömülü prototiptir. Doğru statü: SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED.
+GitHub deposu doğrulaması (v6): ARFEZ_AI_v6.2.1_FINAL deposu (main dalı) toplam 27 dosya içerir: ve 19 .md dosyası8 uzantısız görev belgesi (ARFEZ_A0_GOREV_BELGESI–ARFEZ_A7_GOREV_BELGESI); 0 adet .py dosyası vardır. EK-G'deki Python kodu şartnameye gömülü prototiptir. Doğru statü: SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED.
 6.2 PositionState Şema Çelişkisi — v5 Doğrulanmış Tam Sayım
 v5 düzeltme: v4 tabloda "31 alan, 7 eksik, 4 isim farkı" diyordu ancak hemen altındaki listelerde 32 spec alanı, 12 eksik alan ve 6 isim farkı bulunuyordu. ARFEZ_AI_FINAL_v6.2.1_FINAL.md Bölüm 80A.1 (satır 5283-5314) ve EK-G.2 (satır 6984-7009) üzerinden birebir doğrulanan kesin aritmetik şöyledir:
 Kaynak / Küme	Sayı	Detay
-Spec Bölüm 80A.1 (satır 5283-5314)	32 alan	24 ana + 8 REV-A (†)
-EK-G.2 PositionState (satır 6984-7009)	24 alan	15 ana + 9 REV-A/intraday
-Birebir aynı isimle eşleşen	14 alan	Hem Spec'te hem EK-G.2'de aynı adla mevcut
-İsim farkı (aynı kavram)	6 alan	Her iki tarafta da var, alan adları farklı
-Spec'te var, kodda eksik	12 alan	14 + 6 + 12 = 32 Spec alanı tam sağlar
-Kodda ekstra (Spec 80A.1'de yok)	4 alan	14 + 6 + 4 = 24 EK-G.2 alanı tam sağlar
+Spec Bölüm 80A.1 (satır 5283-5314)	32 Alan	24 ana + 8 REV-A (†)
+EK-G.2 PozisyonDurum (satır 6984-7009)	24 Alan	15 ana + 9 REV-A/gün içi
+Birebir aynı isimle eşleşen	14 Alan	Hem Spec'te hem EK-G.2'de aynı adla mevcut
+İsim farkı (aynı kavram)	6 Alan	Her iki tarafta da var, alan adları farklı
+Spec'te var, kodda eksik	12 Alan	14 + 6 + 12 = 32 Spec alanı tam sağlar
+Kodda ekstra (Spec 80A.1'de yok)	4 Alan	14 + 6 + 4 = 24 EK-G.2 alanı tam sağlar
 Toplam şema uyumsuzluğu	22 kalem	12 eksik + 6 isim farkı + 4 kod-ekstra
-Spec 32 alan (satır 5283-5314 — 24 ana + 8 REV-A †):
+Teknik özellik 32 alan (satır 5283-5314 — 24 ana + 8 REV-A †):
 position_id
-symbol
+sembol
 entry_date
 avg_entry_price
 initial_quantity
@@ -544,9 +597,9 @@ effective_rr_net †
 recommended_order_type †
 intraday_breach_count †
 asymmetric_tpsl_active †
-EK-G.2 kod 24 alan (satır 6984-7009 — 15 ana + 9 REV-A/intraday):
+EK-G.2 kod 24 alan (satır 6984-7009 — 15 ana + 9 REV-A/gün içi):
 position_id
-symbol
+sembol
 entry_price
 entry_time
 initial_quantity
@@ -556,7 +609,7 @@ current_stop
 highest_high_since_entry
 profit_floor
 trim_level
-status
+Durum
 cooldown_until
 realized_pnl
 exit_reasons_log
@@ -619,7 +672,7 @@ sat_profit_floor_alpha
 profit_floor_price
 chandelier_exit_long
 current_stop_level
-sat_subscores (5 iç içe: S_trend, S_momentum, S_volume_inst, S_valuation, S_regime)
+sat_subscores (5 nested: S_trend, S_momentum, S_volume_inst, S_valuation, S_regime)
 exit_risk_score
 remaining_upside_potential_pct
 recommended_action
@@ -628,10 +681,10 @@ decision_rationale
 confidence_level
 invalidation_conditions
 next_evaluation_trigger
-cooldown_state (3 iç içe: last_action_date, cooldown_until, cooldown_type)
-capital_rotation_candidate (3 iç içe: aktif, mantık, suggested_destination)
-EK-G.3 kod 23 üst düzey alan (satır 7202-7227):
-sembol
+cooldown_state (3 nested: last_action_date, cooldown_until, cooldown_type)
+capital_rotation_candidate (3 nested: active, reason, suggested_destination)
+EK-G.3 kod 23 top-level alan (satır 7202-7227):
+symbol
 position_id
 eylem
 sell_fraction
@@ -681,31 +734,31 @@ sat_profit_floor_alpha
 remaining_upside_potential_pct
 invalidation_conditions
 next_evaluation_trigger
-cooldown_state (3 nested: last_action_date, cooldown_until, cooldown_type)
-capital_rotation_candidate (3 nested: active, reason, suggested_destination)
+cooldown_state (3 iç içe: last_action_date, cooldown_until, cooldown_type)
+capital_rotation_candidate (3 iç içe: aktif, sebep, suggested_destination)
 11 yalnızca EK-G.3'te bulunan alan (Spec 77A JSON şemasına eklenmeli): sell_quantity, active_weights, recommended_order_type, asymmetric_tpsl_active, risk_pct_applied, single_trade_risk_pct_preserved, stop_buffer_applied, tp_front_run_offset, effective_rr_net, liquidity_confidence_level, decision_hash.
-6.4 Audit Trail Çelişkisi
-EK-F satır 6766-6799: 34 zorunlu alan. EK-G.4c apply_execution 5 alan persist ediyor. 29 alan eksik.
-6.5 Hardcoded Magic Numbers
-Değer	Konum	Durum
+6.4 Denetim İzi Çelişkisi
+EK-F satır 6766-6799: 34 zorunlu alan. EK-G.4c apply_execution 5 alan persist ediyor. 29 Alan Eksik.
+6.5 Sabit Kodlanmış Sihirli Sayılar
+Değer	Konum	durum
 crowding_score × 10.0	L389	EK-F'de tanımsız
-close × 0.999 cap	L670	Spec'te yok
-entry × 1.15 default target	L731	Spec'te yok
-0.015 default median_spread	L740	Spec'te yok
-50,000,000 default adv_20	L741	Spec'te $20M min var
-100 - exit_risk × 0.5	L801	Spec'te tanımsız
+0,999 cap× kapat	L670	Spec'te yok
+giriş × 1.15 varsayılan hedef	L731	Spec'te yok
+0.015 varsayılan median_spread	L740	Spec'te yok
+50.000.000 varsayılan adv_20	L741	Fiyat 20 milyon dakika var
+100 - exit_risk × 0,5	L801	Spec'te tanımsız
 6.6 EARNINGS_GAP_ALARM_5 — v1 Hatası Düzeltildi
 Bölüm 76.8 satır 3694: %5 > gap → %50 küçültme tanımlı. Kod spec'e UYUMLU.
-6.7 PYRAMID_CANDIDATE
+6,7 PYRAMID_CANDIDATE
 EK-G.4c üretiyor, Bölüm 77 matrisinde TANIMSIZ. Çözüm: spec'e ekle.
-6.8 front_run_tp_executed Lock Timing
+6.8 front_run_tp_executed Kilit Zamanlaması
 v1 "spec-kod uyumlu" demişti. v2'de düzeltildi: apply_execution başarısız → lock kalıcı yanar. Çözüm: rollback mekanizması (ÇÖZÜM-SAT-13).
-6.9 PaperTradingGate In-Memory
-In-memory only. Çözüm: SQLite persist.
+6.9 PaperTradingGate Belleğe Dahil
+Sadece hafızada. Çözüm: SQLite kalıcı olur.
 6.10 Canlı Kilit Spec Çelişkisi (KRİTİK)
 Şartname kendi içinde çelişkili:
 Satır	İfade	Yorum
-Satır 42	LIVE_EXECUTION_ALLOWED: false (statik kilit)	Statik kilit — açılamaz
+Satır 42	LIVE_EXECUTION_ALLOWED: yanlış (statik kilit)	Statik kilit — açılamaz
 Satır 3764	PaperTradingGate.can_unlock_live() koşulları sağlandığında açılabilir	PaperTradingGate açabilir
 Satır 3806	LIVE_EXECUTION_ALLOWED açılamaz (Bölüm 85.1)	PaperTradingGate açabilir
 Satır 5946	can_unlock_live() (Doğru) → LIVE_EXECUTION_ALLOWED yanlış → doğru	PaperTradingGate açabilir
@@ -714,15 +767,15 @@ Satır 5946	can_unlock_live() (Doğru) → LIVE_EXECUTION_ALLOWED yanlış → d
 **ÇÖZÜM-KOD-01: ** EK-E.3.2: 6 modül SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED.
 **ÇÖZÜM-KOD-02 (v5): ** PositionState 12 eksik + 6 isim farkı + 4 kod-ekstra alanı senkronize et (Bölüm 6.2).
 **ÇÖZÜM-KOD-03 (v5): ** SatDecision eksik 17 top-level (+6 nested) alanı ekle, 9 isim farkını ve 11 EK-G.3-ekstra alanını Spec 77A ile senkronize et (Bölüm 6.3).
-**ÇÖZÜM-KOD-04: ** audit_trail.py 34 alan + hash zinciri.
+**ÇÖZÜM-KOD-04: ** audit_trail.py 34 alan + hash chain.
 **ÇÖZÜM-KOD-05: ** Magic number'ları EK-F'e taşı.
 **ÇÖZÜM-KOD-06: ** EARNINGS_GAP_ALARM_5 spec'e uyumlu — reason code tanımı ekle.
 **ÇÖZÜM-KOD-07: ** PYRAMID_CANDIDATE Bölüm 77'ye ekle.
 **ÇÖZÜM-KOD-08: ** PaperTradingGate SQLite kalıcıdır.
 **ÇÖZÜM-KOD-09: ** Bölüm 80A.6 yorum: 15 → 24 kolon.
 **ÇÖZÜM-KOD-10: ** Canlı kilit spec düzeltmesi. Satır 42, 3764, 3806, 5946 çelişkisi çöz.
-Bölüm 7: Eksik Denetim Maddeleri (v5 Teknik Düzeltmeler)
-v3'te eklenen 8 denetim maddesi. v5'te CashLedger, OutboxWorker, projected_weight, KS %50 ve FillProcessor örnek kodlarındaki mantık ve çalışma hataları giderildi.
+Bölüm 7: Eksik Denetim Maddeleri (v6 Teknik Düzeltmeler)
+v3'te eklenen 8 denetim maddesi. v6'da CashLedger nakit aşımı izolasyonu, tek-transaction FillProcessor.process_fill(), DB-agnostik OutboxWorker, tekilleştirilmiş projected_weight ve snapshot_price bazlı KS %50 algoritması tamamlandı.
 7.1 SAT Önerisi vs Gerçekleşmiş Satış (P0)
 Çözüm: Karar ve gerçekleşme ayrı katmanlar.
 Kod
@@ -735,94 +788,130 @@ decision = sell_engine.evaluate(pos, md, ks, now)  # öneri
     store.apply_execution(pos, decision.action, fill.filled_qty, fill.avg_price, ...)
   else:
     store.apply_execution(pos, decision.action, fill.filled_qty, fill.avg_price, ...)
-7.2 Nakit Mutabakatı (P0) — v5 reserved_cash Kısmi Dolum ve Atomik İşlem Düzeltmesi
-v5 düzeltme: v4 kodunda commission parametresi tanımsızdı (NameError), nakit aşımı yalnızca loglanıyordu ve rezerv çözümü tek DB transaction içinde atomik değildi. v5'te commission zorunlu parametre olarak eklendi, tam maliyet (fill_value + commission) tek transaction'da işlendi ve nakit açığında güvenli durdurma/mutabakat tetikleyicisi eklendi.
-v5 Çözüm — Atomik ve idempotent 5 katmanlı CashLedger:
+7.2 Nakit Mutabakatı (P0) — v6 Nakit Açığı İzolasyonu ve Dış Transaction Desteği
+v6 düzeltme: v5'te total_cost > usable_cash durumunda uyarı üretildikten sonra yine de self.debit('AL_ENTRY', total_cost, ...) çağrıldığı için nakit bakiyesi fiilen negatife düşebiliyordu. v6'da (1) nakit borçlandırması min(total_cost, usable_cash) ile sınırlandırılır, (2) kalan açık tutar broker dolumu kaybolmadan ayrı cash_shortfalls mutabakat defterine yazılır ve KS RESTRICTED kilitlenir, (3) tüm yöntemler dışarıdan geçirilen tek DB transaction (tx) içinde çalışır.
+v6 Çözüm — Negatif Bakiye Korumalı + Transaction-Paylaşımlı CashLedger:
 Python
-class CashLedger:
-    # 1. FILL IDEMPOTENCY (SAT dolumu)
-    def credit_from_sale(self, fill_qty: int, fill_price: float, commission: float,
-                         decision_id: str, fill_id: str):
-        with self.conn:
-            if self.fill_exists(fill_id):
-                return  # idempotent
-            gross = fill_qty * fill_price
-            net = gross - commission
-            self.credit('SAT_EXIT', net, decision_id, fill_id)
-            self.audit_expense('COMMISSION', commission, decision_id, fill_id)
+class InsufficientCashError(Exception):
+    pass
 
-    # 2. RESERVED CASH: Bekleyen AL emirleri için (tahmini komisyon + fiyat tamponu dahil)
-    def reserve_for_pending_buy(self, order_id: str, amount: float):
+class CashLedger:
+    def __init__(self, conn):
+        self.conn = conn
+        self.ks_restricted = False
+        self.reconciliation_required = False
+
+    def total_settled_cash(self, tx=None) -> float:
+        c = tx or self.conn
+        row = c.execute('SELECT COALESCE(SUM(delta), 0.0) FROM cash_entries').fetchone()
+        return float(row[0])
+
+    def total_reserved_cash(self, tx=None) -> float:
+        c = tx or self.conn
+        row = c.execute('SELECT COALESCE(SUM(amount), 0.0) FROM reserved_cash').fetchone()
+        return float(row[0])
+
+    def available_balance(self, tx=None) -> float:
+        return self.total_settled_cash(tx) - self.total_reserved_cash(tx)
+
+    def get_reserved(self, order_id: str, tx=None) -> float:
+        c = tx or self.conn
+        row = c.execute(
+            'SELECT COALESCE(amount, 0.0) FROM reserved_cash WHERE order_id = ?',
+            (order_id,),
+        ).fetchone()
+        return float(row[0]) if row else 0.0
+
+    # 1. SAT dolumu (FillProcessor transaction'ı içinde çağrılır)
+    def credit_from_sale(self, tx, fill_qty: int, fill_price: float, commission: float,
+                         decision_id: str, fill_id: str):
+        net = (fill_qty * fill_price) - commission
+        tx.execute(
+            'INSERT INTO cash_entries(kind, delta, ref_id, fill_id) VALUES (?, ?, ?, ?)',
+            ('SAT_EXIT', net, decision_id, fill_id),
+        )
+
+    # 2. RESERVED CASH: Bekleyen AL emirleri için (komisyon + fiyat tamponu dahil)
+    def reserve_for_pending_buy(self, order_id: str, amount: float, tx=None):
         if amount <= 0:
             raise ValueError(f'Invalid reserve amount: {amount}')
-        with self.conn:
-            available = self.available_balance()
-            if amount > available:
-                raise InsufficientCashError(f'need={amount}, available={available}')
-            self.conn.execute(
-                'INSERT INTO reserved_cash(order_id, amount) VALUES (?, ?)',
-                (order_id, amount),
+        c = tx or self.conn
+        available = self.available_balance(c)
+        if amount > available:
+            raise InsufficientCashError(f'need={amount}, available={available}')
+        c.execute(
+            'INSERT INTO reserved_cash(order_id, amount) VALUES (?, ?)',
+            (order_id, amount),
+        )
+
+    # v6 DÜZELTME — Nakit asla negatife düşürülmez; açık ayrı shortfall defterine yazılır
+    def process_buy_fill(self, tx, order_id: str, requested_qty: int, already_filled_qty: int,
+                         fill_qty: int, fill_price: float, commission: float, fill_id: str):
+        reserved = self.get_reserved(order_id, tx)
+        total_cost = (fill_qty * fill_price) + commission
+        usable_cash = max(0.0, self.available_balance(tx) + reserved)
+
+        # Nakit defterinden en fazla mevcut nakit kadar düş
+        cash_debit = min(total_cost, usable_cash)
+        shortfall = round(total_cost - cash_debit, 6)
+
+        new_reserved = max(0.0, reserved - cash_debit)
+        if already_filled_qty + fill_qty >= requested_qty or new_reserved <= 0.0:
+            tx.execute('DELETE FROM reserved_cash WHERE order_id = ?', (order_id,))
+        else:
+            tx.execute(
+                'UPDATE reserved_cash SET amount = ? WHERE order_id = ?',
+                (new_reserved, order_id),
             )
 
-    # v5 DÜZELTME — Kısmi dolumda komisyon dahil atomik borçlandırma ve rezerv azaltma
-    def process_buy_fill(self, order_id: str, fill_qty: int, fill_price: float,
-                         commission: float, fill_id: str):
-        with self.conn:
-            if self.fill_exists(fill_id):
-                return  # idempotent
-            order = self.get_order(order_id)
-            reserved = self.get_reserved(order_id)
+        if cash_debit > 0:
+            tx.execute(
+                'INSERT INTO cash_entries(kind, delta, ref_id, fill_id) VALUES (?, ?, ?, ?)',
+                ('AL_ENTRY', -cash_debit, order_id, fill_id),
+            )
 
-            fill_value = fill_qty * fill_price
-            total_cost = fill_value + commission
-            # Rezerv çözülmeden önce gerçek açık nakit + mevcut sipariş rezervi toplamını kontrol et
-            usable_cash = self.available_balance() + reserved
-            if total_cost > usable_cash:
-                audit_log(
-                    'CASH_OVERSPEND_BLOCKED',
-                    order_id=order_id,
-                    total_cost=total_cost,
-                    usable_cash=usable_cash,
-                )
-                # Broker dolumu gerçekleştiyse bakiye negatife düşmeden risk kilitlenir ve mutabakat açılır
-                self.flag_reconciliation_and_restrict_ks(order_id, total_cost, usable_cash)
-
-            new_reserved = max(0.0, reserved - total_cost)
-            self.update_reserved(order_id, new_reserved)
-            self.debit('AL_ENTRY', total_cost, order_id, fill_id)
-            self.audit_expense('COMMISSION', commission, order_id, fill_id)
-
-            # Tam dolumda fiyat/komisyon tamponundan artan rezervi serbest bırak
-            if order.filled_qty + fill_qty >= order.requested_qty:
-                self.delete_reserved(order_id)
+        if shortfall > 0:
+            # Gerçek broker dolum kaydı korunur, ancak nakit bakiyesi eksiye düşürülmez;
+            # açık tutar ayrı shortfall/margin mutabakat hesabına yazılır ve yeni AL kilitlenir.
+            tx.execute(
+                'INSERT INTO cash_shortfalls(order_id, fill_id, shortfall_usd) VALUES (?, ?, ?)',
+                (order_id, fill_id, shortfall),
+            )
+            self.ks_restricted = True
+            self.reconciliation_required = True
 
     # 3. İPTAL: Bekleyen emir iptali → kalan reserved serbest
-    def cancel_order(self, order_id: str):
-        with self.conn:
-            self.delete_reserved(order_id)
-            audit_log('ORDER_CANCELLED', order_id=order_id)
+    def cancel_order(self, order_id: str, tx=None):
+        c = tx or self.conn
+        c.execute('DELETE FROM reserved_cash WHERE order_id = ?', (order_id,))
 
     # 4. PERIYODIK MUTABAKAT
     def reconcile_with_broker(self, broker_balance: float, as_of_date: str):
         system = self.total_settled_cash()
         if abs(system - broker_balance) > 0.01:
-            audit_log(
-                'CASH_RECONCILIATION_MISMATCH',
-                as_of_date=as_of_date,
-                system=system,
-                broker=broker_balance,
-            )
-            return RECONCILIATION_REQUIRED
-        return RECONCILIATION_OK
-7.3 AL/SAT Koordinasyonu — Transactional Outbox (P0) — v5 Durum Makinesi Düzeltmesi
-v5 düzeltmeler: v4'te mark_for_retry() kayıtları FAILED yapıyordu ama process_next() FAILED kayıtları seçmiyordu (ve commit() eksikti); ayrıca positions tablosuna task.decision_id ile sorgu atılıyordu. v5'te tam durum makinesi, gönderim öncesi broker mutabakatı, RETRY_PENDING / UNKNOWN_NEEDS_RECONCILIATION / DEAD_LETTER durumları ve explicit task.position_id kullanılmıştır.
-v5 Çözüm — Eksiksiz Outbox Durum Makinesi + Broker Mutabakatı:
+            return 'RECONCILIATION_REQUIRED'
+        return 'RECONCILIATION_OK'
+7.3 AL/SAT Koordinasyonu — İşlemsel Çıkış Kutusu (P0) — v6 DB-Agnostik ve Tam Kurtarma
+v6 düzeltmeler: (1) Canonical durum sözlüğüne CANCELED eklendi, (2) FOR UPDATE SKIP LOCKED yerine PostgreSQL (FOR UPDATE SKIP LOCKED) ve SQLite (BEGIN IMMEDIATE + atomik lease UPDATE) ayrımı netleştirildi, (3) process_next() içindeki ön-sorgu (get_order_by_client_id) ve beklenmedik istisnalar dahil tüm hata yolları try/ except kurtarma bloğuna alındı, (4) ReconciliationWorker FillProcessor.process_fill() ile birebir bağlandı.
+v6 Çözüm — Eksiksiz Outbox Durum Makinesi + SQLite/PostgreSQL Uyumlu İşçi:
 Python
-# Outbox durumları:
-# PENDING | PROCESSING | RETRY_PENDING | SENT | PARTIALLY_FILLED |
-# FILLED | REJECTED | UNKNOWN_NEEDS_RECONCILIATION | DEAD_LETTER
+from datetime import datetime, timedelta
 
-def run_decision_cycle(symbol: str, now: datetime):
+# Kanonik Outbox Durum Sözlüğü (tüm durumlar tekleştirilmiştir):
+OUTBOX_STATES = {
+    'PENDING',
+    'PROCESSING',
+    'RETRY_PENDING',
+    'SENT',
+    'PARTIALLY_FILLED',
+    'FILLED',
+    'REJECTED',
+    'CANCELED',
+    'UNKNOWN_NEEDS_RECONCILIATION',
+    'DEAD_LETTER',
+}
+
+def run_decision_cycle(store, al_engine, sat_engine, coordinator, symbol: str, now: datetime):
     snapshot = store.get_snapshot(now)
     al_decision = al_engine.evaluate(symbol, snapshot.market, snapshot.portfolio, now)
     sat_decision = sat_engine.evaluate(symbol, snapshot.market, snapshot.portfolio, now)
@@ -832,7 +921,7 @@ def run_decision_cycle(symbol: str, now: datetime):
         tx.insert('decisions', coordinated.to_dict())
         tx.insert('outbox', {
             'decision_id': coordinated.decision_id,
-            'position_id': coordinated.position_id,  # v5: decision_id ile karıştırılmaz
+            'position_id': coordinated.position_id,
             'idempotency_key': f'arfez-{coordinated.decision_id}',
             'order_payload': coordinated.to_order_json(),
             'status': 'PENDING',
@@ -842,40 +931,67 @@ def run_decision_cycle(symbol: str, now: datetime):
             'retry_count': 0,
         })
         if coordinated.position_id is not None:
-            tx.update('positions', {'status': 'PENDING_EXECUTION'},
-                      where={'position_id': coordinated.position_id})
+            tx.update(
+                'positions',
+                {'status': 'PENDING_EXECUTION'},
+                where={'position_id': coordinated.position_id},
+            )
 
 
 class OutboxWorker:
-    def process_next(self, now: datetime):
-        with self.db.transaction() as tx:
-            task = tx.execute(
-                'SELECT * FROM outbox '
-                'WHERE status = "PENDING" '
-                '   OR (status = "RETRY_PENDING" AND next_retry_at <= ?) '
-                '   OR (status = "PROCESSING" AND processing_started_at < ?) '
-                'ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED',
-                (now, now - STALE_TIMEOUT),
-            ).fetchone()
+    def __init__(self, db, broker, stale_timeout: timedelta, max_retry: int = 5):
+        self.db = db
+        self.broker = broker
+        self.stale_timeout = stale_timeout
+        self.max_retry = max_retry
+
+    def _claim_next_task(self, now: datetime):
+        """PostgreSQL'de FOR UPDATE SKIP LOCKED; SQLite'ta BEGIN IMMEDIATE + atomik lease."""
+        with self.db.transaction(immediate=True) as tx:
+            if self.db.dialect == 'postgresql':
+                task = tx.execute(
+                    'SELECT * FROM outbox '
+                    'WHERE status = "PENDING" '
+                    '   OR (status = "RETRY_PENDING" AND next_retry_at <= ?) '
+                    '   OR (status = "PROCESSING" AND processing_started_at < ?) '
+                    'ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED',
+                    (now, now - self.stale_timeout),
+                ).fetchone()
+            else:
+                # SQLite uyumlu atomik seçim (single-writer kilidi altında)
+                task = tx.execute(
+                    'SELECT * FROM outbox '
+                    'WHERE status = "PENDING" '
+                    '   OR (status = "RETRY_PENDING" AND next_retry_at <= ?) '
+                    '   OR (status = "PROCESSING" AND processing_started_at < ?) '
+                    'ORDER BY created_at LIMIT 1',
+                    (now, now - self.stale_timeout),
+                ).fetchone()
             if not task:
-                return
+                return None, False
 
             was_stale_or_retry = (task.status in ('PROCESSING', 'RETRY_PENDING'))
             tx.execute(
                 'UPDATE outbox SET status = "PROCESSING", '
                 'processing_started_at = ?, retry_count = retry_count + 1 '
-                'WHERE id = ?',
-                (now, task.id),
+                'WHERE id = ? AND status = ?',
+                (now, task.id, task.status),
             )
+            return task, was_stale_or_retry
 
-        # Çökme sonrası yeniden denemede yeni emir göndermeden önce broker'da ara
-        if was_stale_or_retry:
-            existing = self.broker.get_order_by_client_id(task.idempotency_key)
-            if existing is not None:
-                self._sync_existing_order(task, existing)
-                return
+    def process_next(self, now: datetime):
+        task, was_stale_or_retry = self._claim_next_task(now)
+        if not task:
+            return
 
         try:
+            # Yeniden denemede yeni emir göndermeden önce broker'da mevcut emri sorgula
+            if was_stale_or_retry:
+                existing = self.broker.get_order_by_client_id(task.idempotency_key)
+                if existing is not None:
+                    self._sync_existing_order(task, existing)
+                    return
+
             order = self.broker.submit_order(
                 task.order_payload,
                 client_order_id=task.idempotency_key,
@@ -885,15 +1001,20 @@ class OutboxWorker:
                     'UPDATE outbox SET status = "SENT", broker_order_id = ? WHERE id = ?',
                     (order.id, task.id),
                 )
-        except BrokerError as e:
-            if e.code == 'DUPLICATE_ORDER':
-                existing = self.broker.get_order_by_client_id(task.idempotency_key)
+        except Exception as e:
+            err_code = getattr(e, 'code', None)
+            if err_code == 'DUPLICATE_ORDER':
+                try:
+                    existing = self.broker.get_order_by_client_id(task.idempotency_key)
+                except Exception as lookup_err:
+                    self.mark_unknown(task, now, error=str(lookup_err))
+                    return
                 if existing is not None:
                     self._sync_existing_order(task, existing)
                 else:
                     self.mark_unknown(task, now, error='DUPLICATE_WITHOUT_ORDER_RECORD')
-            elif e.is_ambiguous_network_timeout:
-                # Broker yanıtı kayboldu — mutabakat tamamlanmadan ASLA tekrar gönderme
+            elif getattr(e, 'is_ambiguous_network_timeout', False):
+                # Broker yanıtı belirsiz — mutabakat tamamlanmadan ASLA tekrar gönderme
                 self.mark_unknown(task, now, error=str(e))
             else:
                 self.mark_for_retry(task, now, error=str(e))
@@ -916,7 +1037,7 @@ class OutboxWorker:
 
     def mark_for_retry(self, task, now: datetime, error: str):
         with self.db.transaction() as tx:
-            if task.retry_count + 1 >= MAX_RETRY:
+            if task.retry_count + 1 >= self.max_retry:
                 tx.execute(
                     'UPDATE outbox SET status = "DEAD_LETTER", last_error = ? WHERE id = ?',
                     (error, task.id),
@@ -936,7 +1057,12 @@ class OutboxWorker:
 
 
 class ReconciliationWorker:
-    def reconcile_orders(self):
+    def __init__(self, db, broker, fill_processor):
+        self.db = db
+        self.broker = broker
+        self.fill_processor = fill_processor
+
+    def reconcile_orders(self, now: datetime):
         pending_tasks = self.db.execute(
             'SELECT * FROM outbox WHERE status IN ("SENT", "PARTIALLY_FILLED", "UNKNOWN_NEEDS_RECONCILIATION")'
         ).fetchall()
@@ -949,21 +1075,17 @@ class ReconciliationWorker:
             if broker_order is None:
                 continue
 
+            # FillProcessor.process_fill() tek transaction'da cash + pozisyon + emir + outbox günceller
             for fill in broker_order.fills:
                 self.fill_processor.process_fill(
                     order_id=broker_order.id,
                     fill_qty=fill.qty,
                     fill_price=fill.price,
                     fill_id=fill.fill_id,
+                    now=now,
                 )
 
-            if broker_order.status in ('FILLED', 'PARTIALLY_FILLED'):
-                with self.db.transaction() as tx:
-                    tx.execute(
-                        'UPDATE outbox SET status = ?, broker_order_id = ? WHERE id = ?',
-                        (broker_order.status, broker_order.id, task.id),
-                    )
-            elif broker_order.status in ('REJECTED', 'CANCELED'):
+            if broker_order.status in ('REJECTED', 'CANCELED'):
                 with self.db.transaction() as tx:
                     tx.execute(
                         'UPDATE outbox SET status = ? WHERE id = ?',
@@ -974,9 +1096,9 @@ class ReconciliationWorker:
                             'UPDATE positions SET status = "HOLD" WHERE position_id = ?',
                             (task.position_id,),
                         )
-7.4 İşlem Sonrası Pozisyon Limiti — projected_weight (P1) — v5 Konservatif Limit Düzeltmesi
-v5 düzeltme: v4'te gerçekleşmemiş satış emirleri (pending_sell_weight) portföy ağırlığından düşülüyordu; bu durum satış emri gerçekleşmez veya iptal edilirse yeni AL kararlarına gereğinden fazla risk kapasitesi açar. Ayrıca mevcut kararın same_cycle_decisions içinde çift sayılma riski vardı. v5'te gerçekleşmemiş satışlar risk azaltımı sayılmaz ve decision_id ile çift sayım engellenir.
-v5 Çözüm — Konservatif projected_weight + decision_id tekilleştirme:
+7.4 İşlem Sonrası Pozisyon Limiti — projected_weight (P1) — v6 Çift Sayım ve Konservatif Limit Düzeltmesi
+v6 düzeltme: v5'te gerçekleşmemiş satışların düşülmesi engellenmişti ancak pending_orders ile same_cycle_decisions arasında decision_id üzerinden çapraz tekilleştirme yoktu. v6'da aynı çevrimde emre dönüşmüş bir kararın hem pending_buy_weight hem same_cycle_buy_weight içine girmesi engellenir.
+v6 Çözüm — Konservatif projected_weight + Çapraz decision_id Tekilleştirme:
 Python
 def check_position_limit(
     symbol: str,
@@ -988,33 +1110,35 @@ def check_position_limit(
     pending_orders,
     same_cycle_decisions,
     snapshot_version: str,
+    max_position_weight: float = 0.07,
 ):
     portfolio_value = portfolio.total_net_equity
     if portfolio_value <= 0:
-        return WaitResult('INVALID_EQUITY', f'portfolio_value={portfolio_value}')
+        return {'allowed': False, 'reason': 'INVALID_EQUITY', 'projected_weight': 0.0}
 
     planned_weight = (planned_qty * entry_price) / portfolio_value
 
-    # 1. Bekleyen AL emirleri (henüz dolmamış kalan miktar; PARTIALLY_FILLED dahil)
-    pending_buy_weight = sum(
-        (o.remaining_qty * o.price) / portfolio_value
-        for o in pending_orders
+    # 1. Bekleyen AL emirleri (kalan miktar; PENDING ve PARTIALLY_FILLED dahil)
+    active_pending_buys = [
+        o for o in pending_orders
         if o.symbol == symbol
         and o.side == 'BUY'
         and o.status in ('PENDING', 'PARTIALLY_FILLED')
         and o.remaining_qty > 0
         and o.snapshot_version == snapshot_version
-    )
+    ]
+    pending_buy_weight = sum((o.remaining_qty * o.price) / portfolio_value for o in active_pending_buys)
+    pending_decision_ids = {o.decision_id for o in active_pending_buys if o.decision_id is not None}
 
     # 2. Gerçekleşmemiş SAT emirleri (pending_sell) risk azaltımı olarak DÜŞÜLMEZ.
-    # Yalnızca broker dolumu (fill) tamamlanıp current_weight azaldığında kapasite açılır.
 
-    # 3. Aynı çevrimdeki diğer AL kararları (current_decision_id hariç tutularak çift sayım önlenir)
+    # 3. Aynı çevrimdeki henüz emre dönüşmemiş diğer AL kararları (çift sayım yok)
     same_cycle_buy_weight = sum(
         (d.qty * d.price) / portfolio_value
         for d in same_cycle_decisions
         if d.symbol == symbol
         and d.decision_id != current_decision_id
+        and d.decision_id not in pending_decision_ids
         and d.action == 'BUY_CANDIDATE'
         and d.snapshot_version == snapshot_version
     )
@@ -1023,18 +1147,17 @@ def check_position_limit(
     projected_weight = current_weight + planned_weight + pending_buy_weight + same_cycle_buy_weight
 
     # 5. Limit kontrolü
-    if projected_weight > MAX_POSITION_WEIGHT:
-        return LimitCheckResult(
-            allowed=False,
-            reason='MAX_POSITION_WEIGHT_EXCEEDED',
-            projected_weight=projected_weight,
-        )
-    # Sektör / faktör limitleri de aynı konservatif formülle hesaplanır
-    return LimitCheckResult(allowed=True, projected_weight=projected_weight)
+    if projected_weight > max_position_weight:
+        return {
+            'allowed': False,
+            'reason': 'MAX_POSITION_WEIGHT_EXCEEDED',
+            'projected_weight': projected_weight,
+        }
+    return {'allowed': True, 'projected_weight': projected_weight}
 7.5 Kill Switch Tüm Karar Yolları + Emir Yetkisi (P0) — v4 %50 Algoritma Düzeltme
 v4 düzeltme: v3 "SAT emirleri KS ne olursa oksun gönderilir" diyordu — tehlikeli. Bölüm 80.3 doğrulandı: KS emir yetkisi vermez. SAT öneri → emir ayrı katman.
-v4 Çözüm — KS state + execution authority + test senaryoları:
-Code
+v4 Çözüm — KS state + yürütme yetkisi + test senaryoları:
+Kod
 # 1. AL motoru (Adım 1):
   if ks_state in {RESTRICTED, TRIGGERED, LATCHED, RECOVERING}:
     return WAIT('KILL_SWITCH_LOCK')  # yeni AL yok
@@ -1074,101 +1197,127 @@ Code
 
   # v4: KS emir yetkisi VERMEZ. SAT öneri üretir, emir ayrı yetki katmanı.
   # DISABLED modunda hiç emir. LATCHED'de broker bağlantısı şart.
-7.5.2 KS TRIGGERED %50 Azaltma Dağıtım Algoritması (v5 Snapshot Düzeltmesi)
-v5 düzeltme: v4 kodunda (1) total_mv güncel pos.current_qty üzerinden hesaplanıp today_fills tekrar düşülüyordu (çift düşüm), (2) KS olayı dışı günlük satışlar da %50 hedefine sayılıyor, (3) remaining_possible post-fill pos.current_qty ile already_sold_today'i karıştırıyor, (4) ek_qty'de pos.current_qty // 2 kullanılıyor ve pos_weight/already_sold_mv ölü değişken kalıyordu. v5'te Kill Switch TRIGGERED anında alınan değişmez başlangıç snapshot'ı (ks_snapshot) ve yalnızca bu ks_event_id ile ilişkili benzersiz fill_id kayıtları esas alınır.
+7.5.2 KS TRIGGERED %50 Azaltma Dağıtım Algoritması (v6 Fiyat Bazı ve Kural Ayrımı Düzeltmesi)
+v6 düzeltme: v5'te (1) önceki dolumlar fill_price, portföy hedefi ise snapshot_price bazında ölçülüyordu (gün içi fiyat değişiminde %50 hedefi kayıyordu), (2) 2. geçişteki ek satış, 1. geçişte uygulanan pozisyon başına %50 KS azaltım sınırını politika tanımı olmadan aşabiliyordu. v6'da:
+Tek fiyat bazı: %50 hedefi ve gerçekleşen azaltım ilerlemesi aynı snapshot_price bazında ölçülür (already_realized_cash_mv yalnızca nakit/audit raporlaması için ayrı tutulur).
+İki kural açıkça ayrılır: Varsayılan modda (allow_per_pos_override_for_portfolio_target=False) pozisyon başına KS %50 sınırı asla aşılmaz; portföy toplam %50 hedefine tam lot/likidite nedeniyle ulaşılamazsa açık tutar KS_PORTFOLIO_TARGET_SHORTFALL_CAP_REACHED bayrağıyla risk komitesine eskalasyonlanır. Üst limit aşımı yalnızca açık politika bayrağı (allow_per_pos_override_for_portfolio_target=True) ile izinliyse yapılır.
 Python
 from math import floor
 
-def ks_triggered_reduction_distribution(ks_snapshot, current_positions, sat_decisions, ks_fills):
-    """KS TRIGGERED: değişmez KS başlangıç snapshot'ına göre portföy %50 azaltma + SAT kararları."""
+def ks_triggered_reduction_distribution(
+    ks_snapshot,
+    current_positions,
+    sat_decisions,
+    ks_fills,
+    allow_per_pos_override_for_portfolio_target: bool = False,
+):
+    """KS TRIGGERED: tek fiyat bazlı (snapshot_price) %50 dağıtım + açık kural ayrımı."""
 
-    # 1. Değişmez başlangıç snapshot'ı (KS TRIGGERED olduğu anda dondurulur)
     snapshot_total_mv = sum(
         item.initial_qty * item.snapshot_price
         for item in ks_snapshot.positions.values()
         if item.initial_qty > 0 and item.snapshot_price > 0
     )
     if snapshot_total_mv <= 0:
-        return {}
+        return {'actions': {}, 'already_realized_cash_mv': 0.0,
+                'portfolio_target_shortfall_mv': 0.0, 'audit_flag': 'EMPTY_SNAPSHOT'}
 
     target_reduction_mv = snapshot_total_mv * 0.50
 
-    # 2. Yalnızca bu ks_event_id'ye ait benzersiz dolum kayıtlarını topla
+    # 1. Yalnızca bu ks_event_id'ye ait benzersiz dolumları topla (ilerleme snapshot_price bazında)
     seen_fill_ids = set()
     ks_sold_by_symbol = {}
-    already_reduced_mv = 0.0
+    already_reduced_snapshot_mv = 0.0
+    already_realized_cash_mv = 0.0
     for f in ks_fills:
         if f.ks_event_id != ks_snapshot.ks_event_id or f.side != 'SELL':
             continue
         if f.fill_id in seen_fill_ids:
             continue
+        snap_item = ks_snapshot.positions.get(f.symbol)
+        if not snap_item:
+            continue
         seen_fill_ids.add(f.fill_id)
         ks_sold_by_symbol[f.symbol] = ks_sold_by_symbol.get(f.symbol, 0) + f.filled_qty
-        already_reduced_mv += f.filled_qty * f.fill_price
+        already_reduced_snapshot_mv += f.filled_qty * snap_item.snapshot_price
+        already_realized_cash_mv += f.filled_qty * f.fill_price
 
-    remaining_target_mv = max(0.0, target_reduction_mv - already_reduced_mv)
-    combined_actions = {}
-    cumulative_new_reduction_mv = 0.0
+    remaining_target_mv = max(0.0, target_reduction_mv - already_reduced_snapshot_mv)
+    actions = {}
+    cumulative_new_snapshot_mv = 0.0
 
-    # 3. İlk geçiş: her pozisyon için başlangıç miktarına göre %50 KS payı vs SAT kararı
+    # 2. İlk geçiş: pozisyon başına KS %50 sınırı vs SAT motoru kararı
     for symbol, snap_item in ks_snapshot.positions.items():
         pos = current_positions.get(symbol)
         current_qty = pos.current_qty if pos else 0
-        price = pos.current_price if (pos and pos.current_price > 0) else snap_item.snapshot_price
-        if current_qty <= 0 or price <= 0:
+        if current_qty <= 0 or snap_item.snapshot_price <= 0:
             continue
 
         already_ks_sold_qty = ks_sold_by_symbol.get(symbol, 0)
-        # İlk geçişte pozisyon başına toplam KS azaltım tavanı: başlangıç miktarının %50'si
         ks_cap_total_qty = floor(snap_item.initial_qty * 0.50)
         ks_remaining_cap_qty = max(0, ks_cap_total_qty - already_ks_sold_qty)
 
-        rem_global_mv = max(0.0, remaining_target_mv - cumulative_new_reduction_mv)
+        rem_global_mv = max(0.0, remaining_target_mv - cumulative_new_snapshot_mv)
         if rem_global_mv <= 0 or ks_remaining_cap_qty <= 0:
             ks_new_qty = 0
         else:
-            ks_new_qty = min(ks_remaining_cap_qty, current_qty, floor(rem_global_mv / price))
+            ks_new_qty = min(ks_remaining_cap_qty, current_qty, floor(rem_global_mv / snap_item.snapshot_price))
 
-        # SAT motoru güncel kalan miktar üzerinden daha agresif bir satış önerebilir
         sat_decision = sat_decisions.get(symbol)
         sat_new_qty = min(current_qty, sat_decision.sell_qty) if sat_decision else 0
 
         net_qty_to_sell = min(current_qty, max(ks_new_qty, sat_new_qty))
-        combined_actions[symbol] = {
+        actions[symbol] = {
             'initial_qty_at_ks': snap_item.initial_qty,
             'already_ks_sold_qty': already_ks_sold_qty,
+            'ks_cap_total_qty': ks_cap_total_qty,
             'ks_new_qty': ks_new_qty,
             'sat_new_qty': sat_new_qty,
             'net_qty_to_sell': net_qty_to_sell,
-            'price': price,
+            'snapshot_price': snap_item.snapshot_price,
             'reason': 'KS_TRIGGERED_50PCT_OR_SAT_WHICHEVER_GREATER',
         }
-        cumulative_new_reduction_mv += net_qty_to_sell * price
+        cumulative_new_snapshot_mv += net_qty_to_sell * snap_item.snapshot_price
 
-    # 4. İkinci geçiş: portföy %50 hedefine ulaşılamadıysa Exit_Risk_Score sırasıyla ek azaltım
-    shortfall_mv = max(0.0, remaining_target_mv - cumulative_new_reduction_mv)
+    # 3. İkinci geçiş: açık politika bayrağı olmadan pozisyon başına %50 sınırı AŞILMAZ
+    shortfall_mv = max(0.0, remaining_target_mv - cumulative_new_snapshot_mv)
+    audit_flag = 'KS_PORTFOLIO_TARGET_MET'
+
     if shortfall_mv > 0:
-        candidates = []
-        for symbol, action in combined_actions.items():
-            pos = current_positions.get(symbol)
-            current_qty = pos.current_qty if pos else 0
-            remaining_sellable = current_qty - action['net_qty_to_sell']
-            if remaining_sellable > 0:
-                sat_decision = sat_decisions.get(symbol)
-                exit_risk = sat_decision.exit_risk_score if sat_decision else 0.0
-                candidates.append((symbol, remaining_sellable, action['price'], exit_risk))
+        if not allow_per_pos_override_for_portfolio_target:
+            audit_flag = 'KS_PORTFOLIO_TARGET_SHORTFALL_CAP_REACHED'
+        else:
+            candidates = []
+            for symbol, action in actions.items():
+                pos = current_positions.get(symbol)
+                current_qty = pos.current_qty if pos else 0
+                remaining_sellable = current_qty - action['net_qty_to_sell']
+                if remaining_sellable > 0:
+                    sat_decision = sat_decisions.get(symbol)
+                    exit_risk = sat_decision.exit_risk_score if sat_decision else 0.0
+                    candidates.append((symbol, remaining_sellable, action['snapshot_price'], exit_risk))
 
-        candidates.sort(key=lambda x: x[3], reverse=True)
-        for symbol, remaining_sellable, price, _ in candidates:
-            if shortfall_mv <= 0:
-                break
-            ek_qty = min(remaining_sellable, floor(shortfall_mv / price))
-            if ek_qty > 0:
-                combined_actions[symbol]['net_qty_to_sell'] += ek_qty
-                combined_actions[symbol]['reason'] = 'KS_TRIGGERED_ADDITIONAL_REDUCTION'
-                shortfall_mv -= ek_qty * price
+            candidates.sort(key=lambda x: x[3], reverse=True)
+            for symbol, remaining_sellable, snap_p, _ in candidates:
+                if shortfall_mv <= 0:
+                    break
+                ek_qty = min(remaining_sellable, floor(shortfall_mv / snap_p))
+                if ek_qty > 0:
+                    actions[symbol]['net_qty_to_sell'] += ek_qty
+                    actions[symbol]['reason'] = 'KS_TRIGGERED_PORTFOLIO_OVERRIDE_REDUCTION'
+                    shortfall_mv -= ek_qty * snap_p
+            audit_flag = (
+                'KS_PORTFOLIO_TARGET_MET_WITH_OVERRIDE'
+                if shortfall_mv <= 0
+                else 'KS_PORTFOLIO_TARGET_SHORTFALL_AFTER_OVERRIDE'
+            )
 
-    return combined_actions
+    return {
+        'actions': actions,
+        'already_realized_cash_mv': already_realized_cash_mv,
+        'portfolio_target_shortfall_mv': shortfall_mv,
+        'audit_flag': audit_flag,
+    }
 7.5.3 v4 YENİ — KS Durum Test Senaryoları
 v3 her durumun SAT/emir davranışı test edilmeli diyordu. v4: 5 KS durumu × AL/SAT/emir matrisi.
 KS Durumu	AL Davranışı	SAT Davranışı	Emir Yetkisi	Rejim Geçersiz Kılma
@@ -1186,102 +1335,129 @@ Kod
 snapshot_version = hash(portfolio_state + market_data + config_version)
   al_decision.snapshot_version = snapshot_version
   sat_decision.snapshot_version = snapshot_version
-7.8 Kısmi Dolum ve Emir Idempotency (P1) — v5 AL Dolum Akışı
-v5 düzeltme: v4 yalnızca satış dolumu örneğini genişletip AL dolumunu eklemişti ancak CashLedger.process_buy_fill çağrısında commission geçirmiyor ve credit_from_sale parametre adı (fill_id vs broker_fill_id) ile uyuşmuyordu. v5: tam atomik AL + SAT dolum akışı.
-v5 Çözüm — AL dolum + SAT dolum akışı:
+7.8 Kısmi Dolum ve Emir Idempotency (P1) — v6 Tek-Transaction FillProcessor
+v6 düzeltme: v5'te (1) ReconciliationWorker process_fill() çağırıyordu ancak FillProcessor içinde yalnızca process_sell_fill() ve process_buy_fill() vardı, (2) nakit, pozisyon ve emir güncellemeleri tek bir atomik DB transaction içinde değildi (arada çökmede fill_exists() pozisyon güncellemesini atlatabiliyordu). v6'da tüm adımlar tek with self.conn: / store.transaction() bloğu içine alınmış ve kanonik process_fill() metodu eklenmiştir.
+v6 Çözüm — Tek Atomik Transaction İçinde FillProcessor.process_fill():
 Python
+from datetime import datetime, timezone
+from typing import Optional
+
+class OverFillError(Exception):
+    pass
+
 class FillProcessor:
-    # SAT dolumu (satış)
-    def process_sell_fill(self, order_id, fill_qty, fill_price, fill_id):
-      if self.fill_exists(fill_id): return  # idempotent
-      order = self.get_order(order_id)
-      new_filled = order.filled_qty + fill_qty
-      if new_filled > order.requested_qty: raise OverFillError()
+    def __init__(self, conn, cash_ledger, commission_rate: float = 0.001):
+        self.conn = conn
+        self.cash_ledger = cash_ledger
+        self.commission_rate = commission_rate
 
-      # Nakit kredi (komisyon düş — Bölüm 7.2 ile uyumlu)
-      commission = fill_qty * fill_price * COMMISSION_RATE
-      cash_ledger.credit_from_sale(
-        fill_qty=fill_qty,
-        fill_price=fill_price,
-        commission=commission,
-        decision_id=order.decision_id,
-        fill_id=fill_id)
+    def process_fill(
+        self,
+        order_id: str,
+        fill_qty: int,
+        fill_price: float,
+        fill_id: str,
+        commission: Optional[float] = None,
+        now: Optional[datetime] = None,
+    ):
+        """Nakit + shortfall + pozisyon + emir + outbox güncellemelerinin tamamını TEK transaction'da işler."""
+        now = now or datetime.now(timezone.utc)
+        with self.conn:  # Tüm DB yazmaları atomik: ya hepsi commit edilir ya hiçbiri
+            if self.conn.execute('SELECT 1 FROM fills WHERE fill_id = ?', (fill_id,)).fetchone():
+                return  # Transaction içi idempotency
 
-      # Pozisyon güncelle
-      pos = store.get_position(order.position_id)
-      pos.current_quantity -= fill_qty
-      pos.realized_pnl += (fill_price - pos.entry_price) * fill_qty - commission
-      if pos.current_quantity == 0:
-        pos.status = 'CLOSED'
-      store.upsert(pos)
+            order = self.conn.execute(
+                'SELECT order_id, decision_id, position_id, symbol, side, requested_qty, filled_qty, stop_price '
+                'FROM orders WHERE order_id = ?',
+                (order_id,),
+            ).fetchone()
+            o_id, dec_id, pos_id, sym, side, req_qty, filled_qty, stop_price = order
+            new_filled = filled_qty + fill_qty
+            if new_filled > req_qty:
+                raise OverFillError(f'order={o_id}, new_filled={new_filled} > req={req_qty}')
 
-      order.status = 'FILLED' if new_filled == order.requested_qty else 'PARTIALLY_FILLED'
-      order.filled_qty = new_filled
-      store.upsert_order(order)
+            comm = (fill_qty * fill_price * self.commission_rate) if commission is None else commission
+            self.conn.execute(
+                'INSERT INTO fills(fill_id, order_id, fill_qty, fill_price, commission) VALUES (?, ?, ?, ?, ?)',
+                (fill_id, o_id, fill_qty, fill_price, comm),
+            )
 
-    # v5: AL dolumu (alım)
-    def process_buy_fill(self, order_id, fill_qty, fill_price, fill_id):
-      if self.fill_exists(fill_id): return  # idempotent
-      order = self.get_order(order_id)
-      new_filled = order.filled_qty + fill_qty
-      if new_filled > order.requested_qty: raise OverFillError()
+            if side == 'BUY':
+                self.cash_ledger.process_buy_fill(
+                    tx=self.conn,
+                    order_id=o_id,
+                    requested_qty=req_qty,
+                    already_filled_qty=filled_qty,
+                    fill_qty=fill_qty,
+                    fill_price=fill_price,
+                    commission=comm,
+                    fill_id=fill_id,
+                )
+                pos = self.conn.execute(
+                    'SELECT current_quantity, entry_price FROM positions WHERE position_id = ?',
+                    (pos_id,),
+                ).fetchone()
+                if pos is None:
+                    self.conn.execute(
+                        'INSERT INTO positions(position_id, symbol, entry_price, initial_quantity, current_quantity, status) '
+                        'VALUES (?, ?, ?, ?, ?, ?)',
+                        (pos_id, sym, fill_price, fill_qty, fill_qty, 'HOLD'),
+                    )
+                else:
+                    cur_q, cur_p = pos
+                    new_q = cur_q + fill_qty
+                    new_p = ((cur_p * cur_q) + (fill_qty * fill_price)) / new_q
+                    self.conn.execute(
+                        'UPDATE positions SET current_quantity = ?, entry_price = ? WHERE position_id = ?',
+                        (new_q, new_p, pos_id),
+                    )
+            elif side == 'SELL':
+                self.cash_ledger.credit_from_sale(
+                    tx=self.conn,
+                    fill_qty=fill_qty,
+                    fill_price=fill_price,
+                    commission=comm,
+                    decision_id=dec_id,
+                    fill_id=fill_id,
+                )
+                pos = self.conn.execute(
+                    'SELECT current_quantity, entry_price, realized_pnl FROM positions WHERE position_id = ?',
+                    (pos_id,),
+                ).fetchone()
+                cur_q, cur_p, rpnl = pos
+                new_q = cur_q - fill_qty
+                new_rpnl = rpnl + (fill_price - cur_p) * fill_qty - comm
+                new_status = 'CLOSED' if new_q == 0 else 'HOLD'
+                self.conn.execute(
+                    'UPDATE positions SET current_quantity = ?, realized_pnl = ?, status = ? WHERE position_id = ?',
+                    (new_q, new_rpnl, new_status, pos_id),
+                )
 
-      # 1. Nakit borçlandırma (komisyon dahil)
-      commission = fill_qty * fill_price * COMMISSION_RATE
-
-      # 2. Reserved cash azalt + komisyon dahil borçlandır (Bölüm 7.2 ile uyumlu)
-      cash_ledger.process_buy_fill(
-        order_id=order_id,
-        fill_qty=fill_qty,
-        fill_price=fill_price,
-        commission=commission,
-        fill_id=fill_id)
-
-      # 3. Pozisyon güncelle
-      pos = store.get_position(order.position_id)
-      if pos is None:
-        pos = PositionState(
-          position_id=order.position_id,
-          symbol=order.symbol,
-          entry_price=fill_price,  # ilk dolum fiyatı (komisyon hariç maliyet kuralıyla uyumlu)
-          entry_time=now,
-          initial_quantity=fill_qty,
-          current_quantity=fill_qty,
-          initial_stop=order.stop_price,
-          current_stop=order.stop_price,
-          highest_high_since_entry=fill_price,
-          status='HOLD'
-        )
-        store.create_position(pos)
-      else:
-        # Mevcut pozisyonu güncelle (ortalama fiyat komisyonsuz, toplam cost_basis komisyon dahil)
-        gross_basis = pos.entry_price * pos.current_quantity + (fill_qty * fill_price)
-        pos.current_quantity += fill_qty
-        pos.entry_price = gross_basis / pos.current_quantity
-        store.upsert(pos)
-
-      # 4. Sipariş durumunu güncelle (tam dolumda kalan rezerv CashLedger.process_buy_fill içinde çözülür)
-      order.status = 'FILLED' if new_filled == order.requested_qty else 'PARTIALLY_FILLED'
-      order.filled_qty = new_filled
-      store.upsert_order(order)
-
-  # v5: AL dolumu = commission parametresi geçirilen CashLedger + tutarlı cost basis + order status
+            new_order_status = 'FILLED' if new_filled == req_qty else 'PARTIALLY_FILLED'
+            self.conn.execute(
+                'UPDATE orders SET filled_qty = ?, status = ? WHERE order_id = ?',
+                (new_filled, new_order_status, o_id),
+            )
+            self.conn.execute(
+                'UPDATE outbox SET status = ? WHERE decision_id = ?',
+                (new_order_status, dec_id),
+            )
 Bölüm 8: Test Kanıtı Ayrımı (4 Aşama)
 Aşama	Kriter	durum	Yok
 1. Test kodunun belgede bulunması	EK-G.5'te test kodu var	EVET	Test yazılmış
 2. Testin çalıştırılması	Bağımsız CA'da pytest	BELİRSİZ	commit SHA, coverage.xml kanıt sunulmadı
 3. Uygulama deposuna entegrasyon	Gerçek GitHub projesinde mi?	HAYIR	ARFEZ_AI_v6.2.1_FINAL deposunda 27 dosya var (19 .md + 8 uzantısız), HİÇ .py yok
 4. Canlıya hazır	Tüm kapıları geçti	HAYIR	Walk-forward/ablation/regression/Gate — hiçbiri tam
-Özet: 6 Ana + 1 Ek Denetim Bulgular Matrisi (v5)
+Özet: 6 Ana + 1 Ek Denetim Bulgular Matrisi (v6)
 Denetim	Teknik Özellikler	Mevcut	Boşluk	Çözüm
-1. AL Motoru	14 adım	14/10 YOK	10 boşluk (5 KRİTİK)	7 modül + ASYM_EDGE AL + 6 güvenlik kontrolü (çalıştırılabilir)
+1. AL Motoru	14 adım	14/10 YOK	10 boşluk (5 KRİTİK)	7 modül + ASYM_EDGE AL + bağımsız çalıştırılabilir 6 güvenlik kontrolü
 2. SAT Motoru	10 adım	5 EVET, 5 KISMİ	11 aktif gap (1 KRİTİK; 2 v1 kaldırıldı)	KS geçersiz kılma + histerezis + kilit geri alma
 3. Portföy Risk	VaR/KS/limitler	%0 — risk_engine.py YOK	8 boşluk (4 KRİTİK)	risk_engine + stres/Gap_99 yeniden kazandırma
 4. Veri Güvenilirliği	PIT/Akıl/RBAC	30%	10 boşluk (3 KRİTİK)	pit_store + hash zinciri + RBAC servisi
 5. Test/Doğrulama	20 Teknik + 11 EK Test	30/31 EVET, ablasyon YOK	9 boşluk (4 KRİTİK)	Eksik test + backtest + 4 aşama kanıt
 6. Kod Uyumu	Teknik Özellikler ve EK-G	12/6/4 PozisyonDurum + 17/9/11 SatDecision + 29 eksik denetim	10 bulgu (0 ek KRİTİK; canlı kilit 7.6 P0'da)	SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED + kilit spec düzeltmesi
-7. EK: Eksik Denetimler	8 madde (v5 revize)	Hepsi ele alınmadı	8 boşluk (5 P0, 3 P1)	SAT öneri/gerçekleşme, atomik cash ledger, tam outbox durum makinesi, konservatif projected_weight, KS snapshot dağıtım + emir yetkisi, kilit tek sahibi, snapshot, idempotency
-Toplam Gap Sayısı (v5 Doğrulanmış):
+7. EK: Eksik Denetimler	8 madde (v6 revize)	Hepsi ele alınmadı	8 boşluk (5 P0, 3 P1)	SAT öneri/gerçekleşme, negatif bakiye korumalı CashLedger, DB-agnostik outbox, tekilleştirilmiş projected_weight, tek fiyat bazlı KS %50 + kural ayrımı, kilit tek sahibi, snapshot, tek-tx FillProcessor.process_fill()
+Toplam Gap Sayısı (v6 Doğrulanmış):
 Kod
 ANA DENETIM GAP'LERI:
   AL Motoru: 10 gap (5 KRITIK)
@@ -1294,25 +1470,25 @@ ANA DENETIM GAP'LERI:
 
 EK DENETIM MADDELERI (ayri kategori — ana gap'lerle çakışma YOK):
   7.1 SAT öneri vs gerçekleşme (P0)
-  7.2 Nakit mutabakatı 5 katman + atomik commission (P0)
-  7.3 Transaction outbox + tam durum makinesi (P0)
-  7.4 projected_weight konservatif limit (P1)
-  7.5 KS %50 snapshot dağıtım + emir yetkisi (P0)
+  7.2 Nakit mutabakatı 5 katman + negatif bakiye koruması (P0)
+  7.3 Transaction outbox + DB-agnostik durum makinesi (P0)
+  7.4 projected_weight çapraz tekilleştirmeli konservatif limit (P1)
+  7.5 KS %50 tek fiyat bazlı dağıtım + kural ayrımı + emir yetkisi (P0)
   7.6 Canlı kilit tek sahibi (P0)
   7.7 Snapshot tutarlılık (P1)
-  7.8 Kısmi dolum idempotency + AL dolum akışı (P1)
+  7.8 Tek-transaction FillProcessor.process_fill() idempotency (P1)
   EK TOPLAM: 8 madde (5 P0, 3 P1)
 
 GENEL TOPLAM: 58 ana aktif gap + 8 ek denetim maddesi
   KRITIK: 17 (ana) + 5 P0 (ek) = 22 öncelikli
-Öncelikli Düzeltme Yol Haritası (v5):
-P0 — KRİTİK (17 ana + 5 ek = 22 öncelikli): 7 altyapı modülü. SAT KS geçersiz kılma. 8 ek denetimden 5'i P0: SAT öneri/gerçekleşme ayrımı, atomik cash ledger 5 katman + kısmi dolum, tam outbox durum makinesi + broker mutabakatı, sabit snapshot'lı KS %50 dağıtım + emir yetkisi, canlı kilit tek sahibi (spec düzeltmesi).
-P1 — YÜKSEKLIK: Yürüyerek geri test. 4-lü ablasyon. 100/100 regresyon. PaperTradingGate SQLite. 3 ek denetim P1: konservatif projected_weight, snapshot tutarlılık, kısmi dolum idempotency + AL dolum akışı. front_run_tp kilidi geri al.
+Öncelikli Düzeltme Yol Haritası (v6):
+P0 — KRİTİK (17 ana + 5 ek = 22 öncelikli): 7 altyapı modülü. SAT KS geçersiz kılma. 8 ek denetimden 5'i P0: SAT öneri/gerçekleşme ayrımı, negatif bakiye korumalı atomik cash ledger + kısmi dolum, DB-agnostik tam outbox durum makinesi + broker mutabakatı, tek fiyat bazlı ve kural ayrımlı KS %50 dağıtım + emir yetkisi, canlı kilit tek sahibi (spec düzeltmesi).
+P1 — YÜKSEKLIK: Yürüyerek geri test. 4-lü ablasyon. 100/100 regresyon. PaperTradingGate SQLite. 3 ek denetim P1: tekilleştirilmiş konservatif projected_weight, snapshot tutarlılık, tek-transaction FillProcessor.process_fill() idempotency. front_run_tp kilidi geri al.
 P2 — ORTA: ±3 histerezi. OHLCV ÇUKURU. PositionState (12 eksik + 6 isim farkı + 4 kod-ekstra). SatDecision (17 top-level [+6 nested] eksik + 9 isim farkı + 11 kod-ekstra). 29 Eksik Audit. Sihirli sayılar EK-F'e. StaticLock → RBAC. Hash zinciri. SEC EDGAR hesabı. Net özsermayeyi stres testi yapın. GAP_99 koşullu dağılım + yedek.
 P3 — DÜŞÜK: Spec-Kod isim senkron. EK-E.3.2 güncelle. Bölüm 80A.6 yorum. EARNINGS_GAP sebep kodu. PYRAMID_CANDIDATE. Markdown. Envanteri testi.
-Nihai Karar (v5): Sistem mevcut halde IMPLEMENTED_TESTED statüsüne ulaşmamıştır. LIVE_EXECUTION_ALLOWED açılmamalıdır. EK-G prototip kodu SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED statüsünde korunmalıdır. 17 KRİTİK gap + 5 P0 ek denetim maddesi kapatılana kadar sistem yalnızca PAPER simülasyon modunda araştırma için kullanılabilir.
+Nihai Karar (v6): Sistem mevcut halde IMPLEMENTED_TESTED statüsüne ulaşmamıştır. LIVE_EXECUTION_ALLOWED açılmamalıdır. EK-G prototip kodu SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED statüsünde korunmalıdır. 17 KRİTİK gap + 5 P0 ek denetim maddesi kapatılana kadar sistem yalnızca PAPER simülasyon modunda araştırma için kullanılabilir.
 Spec düzeltmesi gerekli: Canlı kilit çelişkisi (satır 42 vs 3764/5946) application kodu güvenli olmadan önce spec düzeyinde çözülmelidir.
 Önemli: Bu raporun düzeltilmesi, ARFEZ AI uygulamasındaki eksiklerin giderildiği anlamına gelmez. Rapor şu an doküman ve şartnameye gömülü prototip üzerinden denetim sunuyor; gerçek uygulama doğrulaması yapılmamıştır.
 <div align="merkez">
-ARFEZ AI v6.2.1 — 6 Denetim Başlığı Raporu v5 (Nihai Düzeltmeler) | 07 Aralık 2026 | GİZLİ
-v4 sonrası algoritma, çalıştırılabilir kod, şema sayımı ve repo envanter tutarsızlıkları düzeltildi
+ARFEZ AI v6.2.1 — 6 Denetim Başlığı Raporu v6 (Nihai Düzeltmeler) | 07 Aralık 2026 | GİZLİ
+v5 sonrası P0/P1 bulguları: negatif bakiye koruması, tek-transaction FillProcessor.process_fill(), KS fiyat bazı/kural ayrımı, DB-agnostik Outbox ve bağımsız çalıştırılabilir AL sizing düzeltildi
