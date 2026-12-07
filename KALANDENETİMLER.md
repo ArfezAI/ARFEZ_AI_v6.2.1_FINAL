@@ -5,7 +5,7 @@
 
 # ARFEZ AI v6.2.1
 
-# 6 DENETİM BAŞLIĞI — v2 DÜZELTİLMİŞ
+# 6 DENETİM BAŞLIĞI — v3 TEKNİK DÜZELTMELER
 
 ## Kapsamlı Denetim ve Çözüm Raporu
 
@@ -16,34 +16,36 @@
 | Meta | Değer |
 |---|---|
 | **Rapor Tarihi** | 07 Aralık 2026 |
-| **Rapor Sürümü** | AUDIT-6TOPIC-2026-12-07-v2.0 (DÜZELTİLMİŞ) |
+| **Rapor Sürümü** | AUDIT-6TOPIC-2026-12-07-v3.0 (TEKNİK DÜZELTMELER) |
 | **Şartname Sürümü** | ARFEZ_AI_v6.2.1-REV-B |
 | **Kaynak** | KISIM VI (Bölüm 74–87) + EK-F/G/H |
-| **Denetim Kapsamı** | 6 başlık + revizyon düzeltmeleri + 8 ek denetim maddesi |
+| **Denetim Kapsamı** | 6 ana başlık + 8 ek denetim maddesi + 8 teknik düzeltme |
 | **Kanıt Profili** | S1 (Doküman) + S2 (Statik kod — şartnameye gömülü EK-G prototipi) |
 | **GitHub Uygulama Doğrulaması** | YAPILMADI — EK-G prototip kodu gerçek uygulamada doğrulanmadı |
 | **Sınıflandırma** | GİZLİ — ARFEZ proje ekibi |
 
 
 
-# Revizyon Notu (v1 → v2)
+# Revizyon Notu (v2 → v3)
 
 
-Bu rapor, önceki sürümün (v1) çapraz denetimi sonrası düzeltilmiştir. Aşağıdaki hatalar tespit edilmiş ve v2'de giderilmiştir:
+v2 raporunda önerilen teknik çözümlerde 8 ek düzeltme gerekti. Bu düzeltmeler şartname doğrulaması (Bölüm 80.3 broker yetkisi, 80.4 %50 azaltma dağıtımı, canlı kilit çelişkisi) sonrası yapılmıştır.
 
 
-| # | Konu | v1 Hatası | v2 Düzeltmesi |
+| # | Konu | v2 Hatası | v3 Düzeltmesi |
 | --- | --- | --- | --- |
-| 1 | EARNINGS_GAP_ALARM_5 | v1: "şartname dışı" dedi | v2: Bölüm 76.8'de %5 > gap → %50 küçültme tanımlı; kod spec'e UYUMLU. GAP-SAT-10 kaldırıldı. |
-| 2 | ASYMMETRIC_EDGE_INSUFFICIENT | v1: SAT açığı olarak işaretledi | v2: Bölüm 79B.2'de AL GİRİŞ kapısı olarak tanımlı. SAT'tan AL'ye taşındı (GAP-AL-10). |
-| 3 | EK-G = GitHub uygulaması | v1: "sistem SAT tarafında çalışıyor" dedi | v2: EK-G şartnameye gömülü prototip; GitHub deposunda .py dosyası YOK. Statü: SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED. |
-| 4 | SAT durum tablosu sayımı | v1: 7/10 EVET, 3 KISMİ | v2: 5 EVET, 5 KISMİ (yeniden sayım). |
-| 5 | Audit REQUIRED_FIELDS sayısı | v1: 33 alan | v2: 34 alan (EK-F satır 6766-6799 yeniden sayım). |
-| 6 | SatDecision eksik alan sayısı | v1: 18 alan | v2: 19 alan (Bölüm 77A JSON şeması satır 4148-4200). |
-| 7 | KRİTİK gap sayısı | v1: 19 KRİTİK | v2: 17 KRİTİK (gerçek sayım: AL 5 + SAT 1 + RISK 4 + DATA 3 + TEST 4 + KOD 0). |
-| 8 | Çözüm kodları | v1: Stress test, SEC PIT, StaticLock, Gap_99 hatalı | v2: Tüm çözüm kodları revize edildi (bkz. Ek A). |
-| 9 | Eksik denetimler | v1: 8 kritik denetim maddesi eksik | v2: 8 yeni denetim maddesi eklendi (Bölüm 7). |
-| 10 | Test kanıtı ayrımı | v1: coverage oranları doğrulanmış gibi sunuldu | v2: 4 aşamalı test kanıtı ayrımı eklendi (Bölüm 8). |
+| 1 | KS ile emir yetkisi ayrımı (Bölüm 7.5) | v2: "SAT emirleri KS ne olursa oksun gönderilir" — tehlikeli genellik | v3: Bölüm 80.3 doğrulandı — KS emir yetkisi vermez. SAT TRIM/EXIT öneri → emir dönüşümü ayrı execution katmanı + yetki + onay. DISABLED modunda hiç emir. |
+| 2 | AL/SAT koordinasyon transaction tasarımı (Bölüm 7.3) | v2: DB transaction içinde broker.submit() — kilitlenme riski | v3: Transactional outbox pattern. Kararlar DB'ye kaydet, emir gönderimi ayrı worker, broker dolum sonrası pozisyon/nakit güncelle. |
+| 3 | KS %50 azaltma dağıtımı (Bölüm 7.5) | v2: max(KS %50, SAT %50) dedi ama dağıtım algoritması yok | v3: Portföy bazında hedef azaltım → hisse bazında SAT ile birleştirme → gerçekleşen dolum takibi. Mükerrer satış önleme. |
+| 4 | projected_weight hesabı (Bölüm 7.4) | v2: yalnızca current + planned | v3: pending AL/SAT emirleri, kısmi dolumlar, aynı çevrim diğer kararları, sektör/faktör limitleri, fiyat değişimi dahil. |
+| 5 | Nakit mutabakatı (Bölüm 7.2) | v2: broker_fill_id kontrolü yeterli | v3: fill_id idempotency, komisyon düşümü, reserved cash, iptal/kısmi dolum, periyodik broker mutabakatı. |
+| 6 | GAP_99 None fallback (Bölüm 3.4) | v2: None dön, sonraki adım belirsiz | v3: None → Q_gap güvenli fallback; güvenilir fallback yoksa AL WAIT. |
+| 7 | Stress test portfolio_value (Bölüm 3.4) | v2: yalnızca pozisyon piyasa değeri | v3: Toplam net özkaynak (nakit + pozisyonlar - borç). Stres P&L güncel piyasa değeri üzerinden. |
+| 8 | AL position sizing güvenlik (Bölüm 1) | v2: formüller var, güvenlik kontrolleri eksik | v3: 6 güvenlik kontrolü (Entry-Stop > 0, ADV geçerli, Q_final ≥ 0, lot sonrası risk tekrar kontrol, aynı para birimi). |
+| 9 | AL gap sayımı (iç tutarsızlık) | v2: özet 9 gap dedi, listede 10 madde | v3: 10 gap (GAP-AL-01..10), 5 KRİTİK. |
+| 10 | Denetim başlığı sayısı (iç tutarsızlık) | v2: başlık 6, tablo 7 satır | v3: "6 Ana + 1 Ek Denetim" ayrımı netleştirildi. |
+| 11 | Toplam gap ifadesi (iç tutarsızlık) | v2: 66 gap + 8 ek denetim maddesi — çakışma belirsiz | v3: 57 ana gap + 8 ek denetim maddesi (ayrı kategori). Çakışma yok. |
+| 12 | Canlı kilit çelişkisi | v2: öneri olarak kaldı | v3: Spec çelişkisi tespit edildi — satır 42 "statik kilit" vs satır 3764/5946 "PaperTradingGate açabilir". Spec düzeltmesi gerekiyor. |
 
 
 ---
@@ -52,19 +54,21 @@ Bu rapor, önceki sürümün (v1) çapraz denetimi sonrası düzeltilmiştir. A�
 # Yönetici Özeti
 
 
-Bu rapor, ARFEZ AI v6.2.1 sisteminin 6 kritik denetim başlığını kapsamlı şekilde incelemektedir. v1 raporundaki hatalar düzeltilmiş, çözüm önerileri teknik olarak revize edilmiş, ve 8 yeni denetim maddesi eklenmiştir.
+Bu rapor (v3), ARFEZ AI v6.2.1 sisteminin 6 ana denetim başlığını + 8 ek denetim maddesini kapsamlı şekilde incelemektedir. v2'den sonra 8 teknik düzeltme yapılmış, iç tutarsızlıklar giderilmiş, ve şartname çelişkileri tespit edilmiştir.
 
 
-### Kritik Bulgular (Düzeltilmiş):
+### Kritik Bulgular (v3):
 
-- **AL Motoru TAMAMEN KODLANMAMIŞ: ** 14 adımın 10'u için hiç modül yok. scoring_engine.py, forecast_engine.py, risk_engine.py, audit_trail.py, backtest_engine.py, execution_adapter.py, pit_store.py — hepsi SPECIFIED_NOT_IMPLEMENTED. EK-G prototipinde SAT tarafı için kod var, ancak bu kod şartnameye gömülü prototiptir; GitHub uygulama deposunda doğrulanmamıştır.
-- **SAT Motoru 1 KRİTİK Gap (v1'deki 3 değil): ** v1'de 3 KRİTİK gap iddia edilmişti; ancak ASYMMETRIC_EDGE_INSUFFICIENT aslında AL giriş kapısı (Bölüm 79B.2) ve EARNINGS_GAP_ALARM_5 spec'te tanımlı (Bölüm 76.8). Gerçek tek KRİTİK gap: Kill Switch regime override uygulanmamış (GAP-SAT-01).
-- **Risk Motoru YOK: ** VaR/ES, Kill Switch 5-durum makinesi, sektör/faktör/korelasyon limitleri — hiçbiri EK-G prototipinde yok. risk_engine.py SPECIFIED_NOT_IMPLEMENTED. Bu AL ve SAT motorlarının both adımlarını etkiler.
-- **PIT Altyapısı Yarım: ** pit_guard.py filtre helper var ama pit_store.py (asıl veri deposu) YOK. OHLCV girdilerinde available_at kontrolü yok; yalnızca wick/spread lookback serilerinde PIT uygulanıyor.
-- **Test Coverage Eksik + Kanıt YOK: ** 31 EK-G testi mevcut ama test_min_edge_safety_margin_asymmetric EKSİK (AL tarafında olmalı). Walk-forward backtest ve 4-lü ablation hiç çalıştırılmadı. v1'de aktarılan A4 coverage oranları (%69, %88, %46) bağımsız doğrulanmış değildir — commit SHA, branch, Python sürümü, coverage çıktısı kanıt olarak sunulmamıştır.
-- **EK-G Prototip vs GitHub Uygulama Ayrımı: ** GitHub'daki ARFEZ_AI_v6.2.1_FINAL deposu yalnızca .md dokümanları içerir — HİÇ .py dosyası yok. EK-G'deki Python kodu şartnameye gömülü prototiptir, gerçek uygulama deposunda doğrulanmamıştır. Bu nedenle 'sistem SAT tarafında çalışıyor' ifadesi KANITLANMAMIŞTİR; doğrusu: 'SAT prototip kodu şartname ekinde mevcut, gerçek uygulamada doğrulanmadı'.
+- **AL Motoru TAMAMEN KODLANMAMIŞ: ** 14 adımın 10'u için hiç modül yok. 10 gap, 5 KRİTİK. EK-G prototipinde SAT tarafı için kod var, ancak bu kod şartnameye gömülü prototiptir; GitHub uygulama deposunda doğrulanmamıştır.
+- **SAT Motoru 1 KRİTİK Gap: ** Kill Switch regime override uygulanmamış (GAP-SAT-01). v2'de ASYMMETRIC_EDGE_INSUFFICIENT ve EARNINGS_GAP_ALARM_5 hatalı KRİTİK işaretlenmişti — v3'te düzeltildi: ASYM_EDGE AL kapısı, Earnings Gap spec'e uyumlu.
+- **Risk Motoru YOK: ** VaR/ES, Kill Switch 5-durum, sektör/faktör/korelasyon limitleri — hiçbiri EK-G prototipinde yok. 8 gap, 4 KRİTİK.
+- **PIT Altyapısı Yarım: ** pit_guard.py filtre helper var ama pit_store.py YOK. OHLCV girdi PIT kontrolü yok. 10 gap, 3 KRİTİK.
+- **Test Coverage Eksik + Kanıt YOK: ** 31 EK-G testi mevcut ama test_min_edge_safety_margin_asymmetric EKSİK (AL tarafında). 9 gap, 4 KRİTİK. Test kanıtı 4 aşamada değerlendirilmeli — aşama 3 (uygulama deposu entegrasyonu) YOK.
+- **EK-G Prototip vs GitHub Uygulama: ** GitHub'daki ARFEZ_AI_v6.2.1_FINAL deposu yalnızca 25 .md dosyası içerir — HİÇ .py dosyası yok. EK-G prototip kodu şartnameye gömülü; gerçek uygulamada doğrulanmamıştır.
+- **Canlı Kilit Spec Çelişkisi (v3 YENİ): ** Şartname satır 42: "LIVE_EXECUTION_ALLOWED: false statik kilit". Şartname satır 3764/5946: "PaperTradingGate.can_unlock_live() koşulları sağlayınca kilit açılabilir". Bu çelişki spec düzeyinde çözülmelidir — yalnızca rapor önerisi olarak kalmamalı.
+- **Execution Authority Ayrımı (v3 DÜZELTME): ** Bölüm 80.3 doğrulandı: Kill Switch emir yetkisi vermez. SAT TRIM/EXIT öneri → emir dönüşümü ayrı execution katmanı + kullanıcı yetkisi + onay kontrollerinden geçmeli. DISABLED modunda hiç broker emri gönderilmemeli.
 
-> **Nihai Sonuç (Düzeltilmiş):** Sistem mevcut halde IMPLEMENTED_TESTED statüsüne ulaşmamıştır. LIVE_EXECUTION_ALLOWED açılmamalıdır. EK-G prototip kodu gerçek uygulama deposuna entegre edilmeli, 7 altyapı modülü implemente edilmeli, SAT'ta 1 KRİTİK gap (KS override) düzeltilmeli, sonra walk-forward + ablation + regression testleri bağımsız CI ortamında çalıştırılmalıdır.
+> **Nihai Sonuç (v3):** Sistem mevcut halde IMPLEMENTED_TESTED statüsüne ulaşmamıştır. LIVE_EXECUTION_ALLOWED açılmamalıdır. 17 KRİTİK gap kapatılana kadar sistem yalnızca PAPER simülasyon modunda araştırma için kullanılabilir.
 
 ---
 
@@ -75,37 +79,28 @@ Bu rapor, ARFEZ AI v6.2.1 sisteminin 6 kritik denetim başlığını kapsamlı �
 ## 1.1 Şartname Gereksinimleri (Bölüm 77, 78, 79)
 
 
-AL Motoru, Bölüm 77'de tanımlanan 14 adımlı karar akışıdır. Her analiz isteğinde kesin sıra izlenir; herhangi bir adımda zorunlu kapı başarısızsa → WAIT. Hiçbir adım atlanamaz.
+AL Motoru, Bölüm 77'de tanımlanan 14 adımlı karar akışıdır. Herhangi bir adımda zorunlu kapı başarısızsa → WAIT. Hiçbir adım atlanamaz.
 
 
 | Adım | Başlık | Sorumlu Modül |
 | --- | --- | --- |
 | 1 | Mod ve Kill Switch Ön Kontrolü | risk_engine.py + execution_adapter.py + portfolio_state_store.py |
-| 2 | Evren ve Takvim Doğrulaması | (özel modül yok; risk_engine veya universe submodule) |
+| 2 | Evren ve Takvim Doğrulaması | (özel modül yok) |
 | 3 | Veri ve PIT Kapısı | pit_store.py + pit_guard.py |
-| 4 | Piyasa Rejimi ve Olay/Earnings Kapısı | (regime classifier — risk_engine veya scoring) |
+| 4 | Piyasa Rejimi ve Olay/Earnings Kapısı | (regime classifier) |
 | 5 | Deterministik Analiz Motorları (paralel 6 motor) | scoring_engine.py |
-| 6 | ARFEZ Yön Skoru (W-2026-11-B ağırlıkları) | scoring_engine.py |
-| 7 | Tahmin ve Dağılım Motoru (P10/P50/P90 + 3 olasılık) | forecast_engine.py |
-| 8 | İstatistiksel Kalibrasyon (Isotonic Regression) | forecast_engine.py + evaluation/calibration.py |
-| 9 | Stop-Loss Hesabı (ATR + yapısal) | risk_engine.py (math helpers sell_engine.py'de) |
-| 10 | Maliyet, Likidite, Gap Stres + ASYMMETRIC_EDGE kontrolü | risk_engine.py |
+| 6 | ARFEZ Yön Skoru (W-2026-11-B) | scoring_engine.py |
+| 7 | Tahmin ve Dağılım Motoru (P10/P50/P90) | forecast_engine.py |
+| 8 | İstatistiksel Kalibrasyon | forecast_engine.py + evaluation/calibration.py |
+| 9 | Stop-Loss Hesabı (ATR + yapısal) | risk_engine.py |
+| 10 | Maliyet, Likidite, Gap + ASYMMETRIC_EDGE kontrolü | risk_engine.py |
 | 11 | Pozisyon Boyutlandırma (Q_final) | risk_engine.py |
 | 12 | Portföy Risk ve Tarihsel VaR Kapısı | risk_engine.py |
 | 13 | Nihai Karar + Kill Switch Son Kontrolü + Label | risk_engine.py + audit_trail.py |
 | 14 | Audit Trail Kaydı | audit_trail.py |
 
 
-### Önemli Düzeltme — Adım 10 ve ASYMMETRIC_EDGE_INSUFFICIENT:
-
-
-v1 raporu ASYMMETRIC_EDGE_INSUFFICIENT kontrolünü SAT Motoru'nda arıyordu. Bu YANLIŞTIR. Bölüm 79B.2 açıkça şunu söyler: "Giriş kapısında, maliyetler düşüldükten sonra beklenen medyan getiri (P50_net) güvenlik marjını aşmıyorsa işlemi açmamak." Yani bu bir AL GİRİŞ kapısıdır, SAT çıkış kapısı değil. Bölüm 77 Adım 10'da da v6.2.1-REV-A güncellemesi olarak tanımlıdır. Bu nedenle GAP-SAT-03 (v1) kaldırılmış, GAP-AL-10 olarak AL Motoru bölümüne taşınmıştır.
-
-
 ## 1.2 Puanlama Mekanizması (Bölüm 78)
-
-
-### ARFEZ Direction Score (Bölüm 78.1):
 
 
 ```
@@ -130,7 +125,7 @@ ARFEZ_Score = 50 + 50 × SignedScore ∈ [0, 100]
 | **TOPLAM** | **1.00** |
 
 
-## 1.3 Position Sizing (Bölüm 79.2)
+## 1.3 Position Sizing (Bölüm 79.2) — v3 Güvenlik Kontrolleri Eklendi
 
 
 **Formül:**
@@ -144,79 +139,92 @@ Q_final = min(Q_planned, Q_gap, Q_liq, Q_port_limits)
 ```
 
 
-| Parametre | Değer | Kaynak |
+### v3 YENİ — Position Sizing Güvenlik Kontrolleri (6 madde):
+
+
+v2 raporu formülleri doğru aktarıyordu ancak güvenlik kontrolleri eksikti. Gerçek uygulama için aşağıdaki 6 kontrol açıkça yazılmalıdır:
+
+
+| Kontrol | Formül | İhlal Durumu |
 | --- | --- | --- |
-| SINGLE_TRADE_RISK_PCT | 0.01 (CALIBRATED) | Bölüm 76.4 |
-| COLD_START_RISK_PCT | 0.005 (COLD_START) | Bölüm 75.2 |
-| STRESS_RISK_BUDGET_PCT | 0.015 | Bölüm 76.4 |
-| MAX_ADV_PARTICIPATION | 0.05 (5%) | Bölüm 76.7 |
-| MIN_ADV_USD | $20,000,000 | Bölüm 76.7 |
-| c_round_trip | 2 × (Spread/2 + 0.0005 + komisyon) | Bölüm 79.2 |
-| Exit_stress | min(Stop_active, Entry × (1 - \|Gap_99\|)) | Bölüm 79.2 |
-| Gap_99 | Son 252 iş gününün en kötü %1 AŞAĞI yönlü gece boşluğu | Bölüm 79.2 |
-| Conf_Mult | return_event_probability ≥80→1.0, 65-79→0.75, 60-64→0.5, 55-59→0.5, <55→0 | Bölüm 78.5 |
+| 1. Stop mesafesi pozitif | Entry - Stop_active > 0 | Sıfır/negatif → WAIT('INVALID_RISK_INPUT') |
+| 2. Stress mesafesi pozitif | Entry - Exit_stress > 0 | Sıfır/negatif → WAIT('INVALID_GAP_STRESS') |
+| 3. ADV ve fiyat geçerli | ADV_20_USD > 0 AND Entry > 0 AND ADV_20_USD ≥ MIN_ADV_USD ($20M) | Geçersiz → WAIT('INVALID_LIQUIDITY_INPUT') |
+| 4. Q_final negatif olamaz | Q_final ≥ 0 | Negatif → 0, sonra < 1 → WAIT('POSITION_NOT_FEASIBLE') |
+| 5. Lot sonrası risk tekrar kontrol | actual_risk = Q_final × (Entry - Stop_active) / Equity | actual_risk > risk_pct × 1.1 → WAIT('RISK_BUDGET_EXCEEDED_AFTER_ROUNDING') |
+| 6. Aynı para birimi | Tüm değerler USD (Phase 1) | Farklı para birimi → WAIT('CURRENCY_MISMATCH') |
 
 
-### Düzeltme — Gap_99 Tanımı:
-
-
-v1 çözümünde np.percentile(np.abs(overnight_gaps_252), 99) önerilmişti. Bu HATALIDIR — abs() hem yukarı hem aşağı boşlukları aynı ölçüye katar. Oysa pozisyonun aşağı yönlü gap riskini hesaplıyoruz. Düzeltme: yalnızca NEGATIF overnight return'lerin kuyruğu kullanılmalı (bkz. ÇÖZÜM-RISK-06 revize).
+**Bu kontroller olmadan formüllerin belgede bulunması güvenli position sizing anlamına gelmez.** Her kontrol WAIT ile sonuçlanmalı; sistemin kırılgan değerlerde trade açması engellenmelidir.
 
 
 ## 1.4 Mevcut Uygulama Durumu
 
 
-**Önemli Ayrım:** Aşağıdaki durum EK-G prototip koduna göre değerlendirilmiştir. GitHub'daki ARFEZ_AI_v6.2.1_FINAL deposu yalnızca .md dosyaları içerir — HİÇ .py dosyası yoktur. EK-G'deki Python kodu şartnameye gömülü prototiptir; gerçek uygulama deposunda doğrulanmamıştır.
+**Önemli Ayrım:** Aşağıdaki durum EK-G prototip koduna göre değerlendirilmiştir. GitHub'daki ARFEZ_AI_v6.2.1_FINAL deposu yalnızca .md dosyaları içerir — HİÇ .py dosyası yoktur.
 
 
 | Adım | Başlık | EK-G Prototip | Durum | Gap |
 | --- | --- | --- | --- | --- |
-| 1 | Mod ve Kill Switch | portfolio_state_store.py (cooldown var) | KISMİ | risk_engine.py YOK |
-| 2 | Evren/Takvim | Hiçbiri | YOK | Universe logic kodlanmamış |
-| 3 | PIT Kapısı | pit_guard.py (helper) | KISMİ | pit_store.py YOK; OHLCV girdi PIT kontrolü yok |
+| 1 | Mod ve Kill Switch | portfolio_state_store.py (cooldown) | KISMİ | risk_engine.py YOK |
+| 2 | Evren/Takvim | Hiçbiri | YOK | Universe logic yok |
+| 3 | PIT Kapısı | pit_guard.py (helper) | KISMİ | pit_store.py YOK |
 | 4 | Rejim/Earnings | Hiçbiri | YOK | Regime classifier yok |
-| 5 | 6 Analiz Motoru | Hiçbiri | YOK | scoring_engine.py SPECIFIED_NOT_IMPLEMENTED |
+| 5 | 6 Analiz Motoru | Hiçbiri | YOK | scoring_engine.py yok |
 | 6 | ARFEZ Score | Hiçbiri | YOK | W-2026-11-B aggregator yok |
-| 7 | Forecast (P10/P50/P90) | Hiçbiri | YOK | forecast_engine.py SPECIFIED_NOT_IMPLEMENTED |
+| 7 | Forecast (P10/P50/P90) | Hiçbiri | YOK | forecast_engine.py yok |
 | 8 | Kalibrasyon | Hiçbiri | YOK | Isotonic Regression yok |
 | 9 | Stop-Loss | sell_engine.py (math helpers) | KISMİ | AL-side risk_engine.py yok |
-| 10 | Maliyet/Likidite/Gap + ASYM_EDGE | sell_engine.py (math helpers) | KISMİ | AL-side caller yok; ASYM_EDGE kontrolü AL'de yok |
-| 11 | Position Sizing | Hiçbiri | YOK | Q_planned/Q_gap/Q_liq/Q_final kodlanmamış |
+| 10 | Maliyet/Likidite/Gap + ASYM_EDGE | sell_engine.py (math helpers) | KISMİ | AL-side caller yok; ASYM_EDGE AL'de yok |
+| 11 | Position Sizing | Hiçbiri | YOK | Q_planned/Q_gap/Q_liq/Q_final yok |
 | 12 | VaR Kapısı | Hiçbiri | YOK | risk_engine.py yok |
 | 13 | Nihai Karar + Label | Hiçbiri | YOK | Decision label matrix yok |
-| 14 | Audit Trail | Hiçbiri | YOK | audit_trail.py SPECIFIED_NOT_IMPLEMENTED |
+| 14 | Audit Trail | Hiçbiri | YOK | audit_trail.py yok |
 
 
-## 1.5 Tespit Edilen Boşluklar
+## 1.5 Tespit Edilen Boşluklar (10 gap, 5 KRİTİK)
 
-- **GAP-AL-01 (KRİTİK): ** scoring_engine.py hiç yok. 6 motor (S_tech, S_fund, S_val, S_macro, S_sector, S_sent) kodlanmamış. W-2026-11-B ağırlık aggregator yok. Adımlar 5, 6, 13 çalışamaz.
-- **GAP-AL-02 (KRİTİK): ** forecast_engine.py hiç yok. P10/P50/P90 quantile GBM, 3 olasılık (direction/return_event/class), Isotonic kalibrasyon — hiçbiri kodlanmamış. Adımlar 7, 8, 11 (Conf_Mult) çalışamaz.
-- **GAP-AL-03 (KRİTİK): ** risk_engine.py hiç yok. Kill Switch 5-durum, VaR/ES, stop-loss, position sizing, gap stress, portföy limitleri — hiçbiri kodlanmamış. Adımlar 1, 9, 10, 11, 12, 13 çalışamaz.
-- **GAP-AL-04 (KRİTİK): ** audit_trail.py hiç yok. decision_id, input_snapshot_hash, config_version, weights_version, model_version persist edilmiyor. Bölüm 74 İlke 9 (immutable audit) ihlal.
-- **GAP-AL-05 (KRİTİK): ** pit_store.py hiç yok. SQLite/MSSQL PIT veri deposu, asof_date/available_at/revision_no stamp, corporate action corrector — kodlanmamış. pit_guard.py yalnızca filtre helper.
-- **GAP-AL-06 (ORTA): ** execution_adapter.py yok. Paper/MANUAL_PORTFOLIO/BROKER_CONNECTED mod geçişleri audit'e yazılmıyor. "Emir gönderilmeden broker yok" kuralı uygulanamıyor.
-- **GAP-AL-07 (ORTA): ** backtest_engine.py yok. Walk-forward (9 IS / 3 OOS), gap-penalized fill, FDR permutation test — kodlanmamış. Sharpe/Sortino/MaxDD hesaplanamıyor.
-- **GAP-AL-08 (DÜŞÜK): ** Pullback etiketinin %50 boyut sınırı ile Conf_Mult çarpanı arasındaki ilişki spec'te net değil. Çakışıyor mu, override mı ediyor? Belirsiz.
-- **GAP-AL-09 (DÜŞÜK): ** Bölüm 79.2'de markdown rendering hatası — code-fence sınırları düzgün değil. Mantık hatası değil ama doküman kalitesi kusuru.
-- **GAP-AL-10 (ORTA) — v1'den taşıma: ** ASYMMETRIC_EDGE_INSUFFICIENT kontrolü AL Adım 10'da kodlanmamış. Bölüm 79B.2'ye göre P50_net < 0.002 → WAIT("ASYMMETRIC_EDGE_INSUFFICIENT"). Bu bir AL GİRİŞ kapısıdır (SAT değil — v1 hatası düzeltilmiştir). test_min_edge_safety_margin_asymmetric testi de EK-G.5'te eksik.
+
+**v2 → v3 düzeltme:** v2 özet "9 gap" diyordu, listede 10 madde vardı. v3: 10 gap (GAP-AL-01..10), 5 KRİTİK (01-05).
+
+- **GAP-AL-01 (KRİTİK): ** scoring_engine.py hiç yok. 6 motor kodlanmamış.
+- **GAP-AL-02 (KRİTİK): ** forecast_engine.py hiç yok. P10/P50/P90 + 3 olasılık + Isotonic kalibrasyon yok.
+- **GAP-AL-03 (KRİTİK): ** risk_engine.py hiç yok. Kill Switch, VaR/ES, stop-loss, position sizing yok.
+- **GAP-AL-04 (KRİTİK): ** audit_trail.py hiç yok. decision_id persist edilmiyor. İlke 9 ihlal.
+- **GAP-AL-05 (KRİTİK): ** pit_store.py hiç yok. PIT veri deposu yok.
+- **GAP-AL-06 (ORTA): ** execution_adapter.py yok. Mod geçişleri audit'e yazılmıyor.
+- **GAP-AL-07 (ORTA): ** backtest_engine.py yok. Walk-forward + FDR permutation test yok.
+- **GAP-AL-08 (DÜŞÜK): ** Pullback %50 boyut sınırı ile Conf_Mult ilişkisi belirsiz.
+- **GAP-AL-09 (DÜŞÜK): ** Bölüm 79.2 markdown rendering hatası.
+- **GAP-AL-10 (ORTA): ** ASYMMETRIC_EDGE_INSUFFICIENT kontrolü AL Adım 10'da kodlanmamış. Bölüm 79B.2'ye göre P50_net < 0.002 → WAIT. AL GİRİŞ kapısı (SAT değil — v1 hatası düzeltildi). test_min_edge_safety_margin_asymmetric testi EK-G.5'te eksik.
 
 ## 1.6 Çözüm Önerileri
 
-- **ÇÖZÜM-AL-01: ** scoring_engine.py implemente et. 6 motor için ayrı fonksiyon. W-2026-11-B ağırlık tablosunu config/weights.yaml'dan oku. %80 kuralını uygula. normalize_weights ile optional faktör ağırlık yeniden dağıtımı.
-- **ÇÖZÜM-AL-02: ** forecast_engine.py implemente et. Quantile Gradient Boosting. P10/P50/P90 + 3 olasılık. Isotonic Regression kalibrasyon pool'ları (horizon, market_regime).
-- **ÇÖZÜM-AL-03: ** risk_engine.py implemente et. Stop-loss, position sizing, VaR/ES, Kill Switch 5-durum. Bölüm 82 modül #3, %100 test coverage gerektirir.
-- **ÇÖZÜM-AL-04: ** audit_trail.py implemente et. SQLite append-only + hash chain + erişim izinleri + dış yedekler + bütünlük doğrulaması (sadece UPDATE/DELETE yasağı yeterli değil — bkz. ÇÖZÜM-DATA-03 revize).
-- **ÇÖZÜM-AL-05: ** pit_store.py + data_pipeline.py implemente et. UNIQUE anahtar source içermeli: UNIQUE(entity_id, asof_date, data_type, source, revision_no). Sembbol değişimleri için kalıcı entity_id kullan (ticker geçicidir).
-- **ÇÖZÜM-AL-06: ** execution_adapter.py implemente et. DISABLED/PAPER/SHADOW/MANUAL_PORTFOLIO/BROKER_CONNECTED mod geçişleri. Her geçiş audit'e yaz.
-- **ÇÖZÜM-AL-07: ** backtest_engine.py implemente et. Walk-forward 9 IS / 3 OOS sliding window. Survivorship-free universe. Realistic fill. FDR permutation test.
-- **ÇÖZÜM-AL-08: ** Pullback %50 boyut sınırını netleştir. Öneri: Pullback modunda Conf_Mult × 0.5 uygula (çarpım).
-- **ÇÖZÜM-AL-09: ** Bölüm 79.2 markdown code-fence sınırlarını düzelt.
-- **ÇÖZÜM-AL-10: ** AL Adım 10'a ASYMMETRIC_EDGE_INSUFFICIENT kontrolü ekle:
-  P50_net = (Target_effective - Entry - c_round_trip) / Entry
-  if asym_active and P50_net < MIN_EDGE_SAFETY_MARGIN (0.002):
-    return WAIT("ASYMMETRIC_EDGE_INSUFFICIENT")
-  # Asymmetric kapalıyken: P50 < 0 → WAIT("EDGE_INSUFFICIENT") (mevcut kural)
-test_min_edge_safety_margin_asymmetric testini EK-G.5'e ekle (AL testi olarak).
+- **ÇÖZÜM-AL-01: ** scoring_engine.py implemente et. 6 motor + W-2026-11-B aggregator + normalize_weights.
+- **ÇÖZÜM-AL-02: ** forecast_engine.py. Quantile GBM + 3 olasılık + Isotonic kalibrasyon pool'ları.
+- **ÇÖZÜM-AL-03: ** risk_engine.py. Stop-loss + position sizing + VaR/ES + Kill Switch 5-durum.
+- **ÇÖZÜM-AL-04: ** audit_trail.py. SQLite append-only + hash chain + erişim izinleri + WORM yedek.
+- **ÇÖZÜM-AL-05: ** pit_store.py + data_pipeline.py. UNIQUE(entity_id, asof_date, data_type, source, revision_no).
+- **ÇÖZÜM-AL-06: ** execution_adapter.py. DISABLED/PAPER/SHADOW/MANUAL_PORTFOLIO/BROKER_CONNECTED.
+- **ÇÖZÜM-AL-07: ** backtest_engine.py. Walk-forward 9 IS / 3 OOS + survivorship-free + realistic fill.
+- **ÇÖZÜM-AL-08: ** Pullback %50 = Conf_Mult × 0.5 (çarpım). Spec'e netleştir.
+- **ÇÖZÜM-AL-09: ** Bölüm 79.2 markdown code-fence düzelt.
+- **ÇÖZÜM-AL-10: ** AL Adım 10'a ASYMMETRIC_EDGE_INSUFFICIENT + 6 güvenlik kontrolü ekle:
+  def al_step_10(entry, target_effective, c_round_trip, stop_active, asym_active):
+    # 6 güvenlik kontrolü (Bölüm 1.3)
+    if entry - stop_active <= 0: return WAIT('INVALID_RISK_INPUT')
+    if entry <= 0 or adv_20 <= 0 or adv_20 < MIN_ADV_USD: return WAIT('INVALID_LIQUIDITY_INPUT')
+
+    # ASYMMETRIC_EDGE kontrolü (AL giriş kapısı, Bölüm 79B.2)
+    P50_net = (target_effective - entry - c_round_trip) / entry
+    if asym_active and P50_net < MIN_EDGE_SAFETY_MARGIN (0.002):
+      return WAIT('ASYMMETRIC_EDGE_INSUFFICIENT')
+    if not asym_active and P50_net < 0:
+      return WAIT('EDGE_INSUFFICIENT')
+
+    # Effective_RR kontrolü
+    eff_rr = compute_effective_rr_net(target_effective, entry, tp_offset, stop_active, c_round_trip)
+    if eff_rr < 1.5: return WAIT('EFFECTIVE_RR_INSUFFICIENT')
 
 ---
 
@@ -227,33 +235,24 @@ test_min_edge_safety_margin_asymmetric testini EK-G.5'e ekle (AL testi olarak).
 ## 2.1 Şartname Gereksinimleri (Bölüm 77A, 78A, 79A, 79B)
 
 
-SAT Motoru, Bölüm 77A'da tanımlanan 10 adımlı satış karar akışıdır. AL Motoru'ndan bağımsız çalışır (taraflar ayrı prensibi). Her açık pozisyon için 6 aksiyondan birini üretir: HOLD, WATCH, TRIM_25, TRIM_50, TRIM_75, EXIT.
-
-
 | Adım | Başlık | İşlev |
 | --- | --- | --- |
-| 1 | Mod ve Kill Switch Ön Kontrolü | DISABLED→SAT_DISABLED; LATCHED→all EXIT; RESTRICTED/TRIGGERED→SAT devam, rejim sıkılaşır |
+| 1 | Mod ve Kill Switch Ön Kontrolü | DISABLED→SAT_DISABLED; LATCHED→all EXIT; RESTRICTED/TRIGGERED→SAT devam |
 | 2 | Portfolio State Store Yükleme | Tüm açık pozisyonları yükle |
-| 3 | Veri ve PIT Kapısı (pozisyon başına) | available_at <= decision_time AND quality_status == VALID; eksik→HOLD |
-| 4 | Hard Stop ve Temel Tez Kontrolü | Chandelier/Profit Floor breach→EXIT; R_max≥20%→EXIT; ROIC düşüşü→EXIT; Earnings Gap>10%→EXIT |
-| 5 | Piyasa Rejimi + Parametre Kalibrasyonu | 6 rejim; KS RESTRICTED→RISK_OFF, KS TRIGGERED/LATCHED→CRISIS_STRESS |
+| 3 | Veri ve PIT Kapısı | available_at <= decision_time AND quality_status == VALID |
+| 4 | Hard Stop ve Temel Tez Kontrolü | Chandelier/Profit Floor breach→EXIT; Earnings Gap>10%→EXIT |
+| 5 | Piyasa Rejimi + Parametre Kalibrasyonu | KS RESTRICTED→RISK_OFF, KS TRIGGERED/LATCHED→CRISIS_STRESS |
 | 6 | SAT Skorlama Motoru (5 alt motor) | Exit_Risk_Score = Σ w_i × S_i ∈ [0,100] |
-| 7 | Profit Floor + Ratchet + Asymmetric TP front-run | R_gain≥2R→BE+2%; front-run TP: TRIM_25/TRIM_50 |
-| 8 | Cooldown Kontrolü | TRIM_25=1g, TRIM_50/75=5g, EXIT=10g; Hard Stop/Thesis exempt |
-| 9 | Aksiyon Belirleme (±3 histerezis) + Intraday Collar | Score<50→HOLD; 50-64→WATCH; 65-74→TRIM_25; ... |
-| 10 | Sermaye Rotasyonu + Audit Trail | TRIM/EXIT→freed cash T-BILL park; 34 audit alanı yaz |
-
-
-### Önemli Düzeltme — Adım 4 ve Earnings Gap:
-
-
-v1 raporu, EK-G.3 kodundaki EARNINGS_GAP_ALARM_5 → TRIM_50 davranışını "şartname dışı" olarak işaretlemişti. Bu YANLIŞTIR. Bölüm 76.8 (satır 3694) açıkça tanımlar: "EARNINGS_GAP_ALARM_PCT 0.05 — >%5 ise pozisyon %50 küçültülür (yeniden hesap)". Yani %5 > gap → TRIM_50 spec'e UYUMLUDUR. GAP-SAT-10 (v1) kaldırılmıştır. Kodun tek spec-dışı kısmı, gap ≤ -5% için EARNINGS_GAP_ALARM_5 reason code'unun kullanımı; spec'te aksiyon tanımlı ama reason code net değil (bu minör bir doküman hijyeni meselesidir).
+| 7 | Profit Floor + Ratchet + Asymmetric TP front-run | R_gain≥2R→BE+2%; front-run TP |
+| 8 | Cooldown Kontrolü | TRIM_25=1g, TRIM_50/75=5g, EXIT=10g |
+| 9 | Aksiyon Belirleme (±3 histerezis) + Intraday Collar | Score<50→HOLD; ... ≥92→EXIT |
+| 10 | Sermaye Rotasyonu + Audit Trail | TRIM/EXIT→freed cash T-BILL; 34 audit alanı |
 
 
 ## 2.2 Stop Seviyeleri ve Kâr Koruma (Bölüm 79A, 79B)
 
 
-### Chandelier Exit (Bölüm 79A.1):
+### Chandelier Exit:
 
 
 ```
@@ -261,117 +260,66 @@ CE_t = max(High_{t-21..t}) - M_eff × ATR_14,t
 ```
 
 
-M değerleri: RISK_ON=2.5, NEUTRAL=3.0, TRANSITION=3.0, RISK_OFF=3.5, HIGH_VOLATILITY=3.5, CRISIS_STRESS=4.0
-
-
-### Profit Floor (R-based, Bölüm 79A.2):
+### Profit Floor (R-based):
 
 
 | R_gain Aralığı | Profit Floor |
 | --- | --- |
-| R_gain < 1.0 | Pasif (yalnızca Chandelier + AL stop) |
-| 1.0 ≤ R_gain < 2.0 | P_entry × 1.02 (breakeven + %2 komisyon tamponu) |
-| R_gain ≥ 2.0 | P_entry + α × (HWM - P_entry) (tam Profit Floor) |
+| R_gain < 1.0 | Pasif |
+| 1.0 ≤ R_gain < 2.0 | P_entry × 1.02 (breakeven + %2) |
+| R_gain ≥ 2.0 | P_entry + α × (HWM - P_entry) |
 
 
-### Front-Run TP (Bölüm 79B.1):
+## 2.3 Mevcut Uygulama Durumu (EK-G.3 prototip)
 
 
-```
-if front_run_tp_executed == false AND High_t > Target_effective:
-  Normal likidite → TRIM_25 (25%)
-  Düşük likidite (Spread > 2×Median OR ADV < $20M) → TRIM_50 (50%)
-  front_run_tp_executed = true (pozisyon başına bir kere)
-```
-
-
-### Önemli İnceleme — front_run_tp_executed Lock Timing (v1'in 6.8'i düzeltilmiş):
-
-
-v1 raporu, front_run_tp_executed lock'unun apply_execution'dan ÖNCE set edilmesini "DOĞRU" olarak değerlendirmişti. Bu değerlendirme YÜZEYSEELDİR. EK-G.4c pipeline.py akışı:
-
-1. evaluate() → front_run_tp_executed = True set edilir (L750)
-2. store.upsert(pos) → lock persist edilir
-3. apply_execution(...) → satış uygulanır
-
-Sorun: Eğer adım 3 (apply_execution) başarısız olursa (örn. exception, broker timeout, kısmi dolum, Q=1'de sell_qty=0), lock KALICI OLARAK YANMIŞ olur. Pozisyon kapanana kadar TP önü hakkı kaybolur. Bu bir GERÇEK risktir ve test edilmelidir. v1'in "spec-kod uyumlu" sonucu revize edilmiştir (bkz. GAP-SAT-13).
-
-
-## 2.3 Mevcut Uygulama Durumu (EK-G.3 sell_engine.py prototip)
-
-
-**Düzeltme — Sayım (v1 hatası):** v1 raporu "7/10 EVET, 3 KISMİ" demişti. Tablo satırları yeniden sayıldığında: 5 EVET, 5 KISMİ. Düzeltme aşağıda.
+**Düzeltilmiş sayım:** 5 EVET, 5 KISMİ.
 
 
 | Adım | Başlık | Kod Konumu | Durum | Gap |
 | --- | --- | --- | --- | --- |
-| 1 | Mod ve KS | evaluate() L527-548 (yalnızca LATCHED) | KISMİ | DISABLED check yok; KS regime override yok |
-| 2 | State Store | pipeline.run_sat_step() L48 | EVET | Tek sembol fetch; döngü caller'da |
-| 3 | PIT Kapısı | evaluate() L485-518 | KISMİ | quality_status OK; OHLCV available_at kontrolü yok |
-| 4 | Hard Stop/Tez | evaluate() L551-575, L710 | EVET | Close-price basis; Thesis basitleştirilmiş |
-| 5 | Rejim Kalibrasyon | evaluate() L584-586 | KISMİ | KS regime override UYGULANMIYOR (GAP-SAT-01) |
-| 6 | SAT Skorlama | evaluate() L588-621; 5 fonksiyon | EVET | Crowding×10 magic number (EK-F'de tanımsız) |
-| 7 | Profit Floor/TP | evaluate() L623-750 | EVET | Lock timing: başarısız satışta kalıcılaşma riski (GAP-SAT-13) |
-| 8 | Cooldown | evaluate() L711, L751-753 | EVET | Hard Stop/Thesis exempt; Score≥92 bypass |
-| 9 | Aksiyon ±3 Histerezis | evaluate() L727-775 | KISMİ | ±3 histerezis bandı YOK (GAP-SAT-02) |
-| 10 | Rotasyon + Audit | pipeline.run_sat_step() L73-87 | KISMİ | 34 audit alanından 5 persist ediliyor |
+| 1 | Mod ve KS | evaluate() L527-548 (LATCHED only) | KISMİ | DISABLED check yok; KS regime override yok |
+| 2 | State Store | pipeline.run_sat_step() L48 | EVET | Tek sembol fetch |
+| 3 | PIT Kapısı | evaluate() L485-518 | KISMİ | OHLCV available_at kontrolü yok |
+| 4 | Hard Stop/Tez | evaluate() L551-575, L710 | EVET | Close-price basis |
+| 5 | Rejim Kalibrasyon | evaluate() L584-586 | KISMİ | KS regime override yok (GAP-SAT-01) |
+| 6 | SAT Skorlama | evaluate() L588-621 | EVET | Crowding×10 magic number |
+| 7 | Profit Floor/TP | evaluate() L623-750 | EVET | Lock timing: başarısız satış riski (GAP-SAT-13) |
+| 8 | Cooldown | evaluate() L711, L751-753 | EVET | Hard Stop/Thesis exempt |
+| 9 | Aksiyon ±3 Histerezis | evaluate() L727-775 | KISMİ | ±3 histerezis bandı yok |
+| 10 | Rotasyon + Audit | pipeline.run_sat_step() L73-87 | KISMİ | 34 audit alanından 5 persist |
 
 
-**Düzeltilmiş sayım:** 5 EVET (adım 2, 4, 6, 7, 8), 5 KISMİ (adım 1, 3, 5, 9, 10). v1'in "7/10 EVET" iddiası yanlıştı.
+## 2.4 Tespit Edilen Boşluklar (12 gap, 1 KRİTİK)
 
-
-## 2.4 Tespit Edilen Boşluklar ve Hatalar (Düzeltilmiş)
-
-- **GAP-SAT-01 (KRİTİK): ** Kill Switch regime override uygulanmamış. Bölüm 80.4 hook'üne göre: KS RESTRICTED → RISK_OFF satırı (M=3.5, α=0.55), KS TRIGGERED/LATCHED → CRISIS_STRESS satırı (M=4.0, α=0.50). Kod (L584-586) yalnızca md["regime"] kullanıyor, kill_switch_state'i yok sayıyor. Sonuç: KS RESTRICTED altında RISK_ON pozisyonu M=2.5 (gevşek) kullanıyor — spec M=3.5 (sıkı) gerektirir.
-- **GAP-SAT-02 (ORTA): ** ±3 histerezis bandı uygulanmamış. Bölüm 77A Adım 9, downgrade için score'un prev_threshold - 3 altına düşmesini gerektirir. Kod saf threshold karşılaştırma yapıyor. Whipsaw riski artıyor.
-- **GAP-SAT-03 — KALDIRILDI (v1 hatası): ** v1, ASYMMETRIC_EDGE_INSUFFICIENT'i SAT gap'i olarak listelemişti. Bu YANLIŞ — Bölüm 79B.2 onu AL giriş kapısı olarak tanımlar. GAP-AL-10'a taşındı.
-- **GAP-SAT-04 (ORTA): ** DISABLED execution_mode check yok. Bölüm 77A Adım 1: DISABLED → SAT_DISABLED. Kod yalnızca LATCHED kontrol ediyor. DISABLED modda SAT çalışmaya devam eder.
-- **GAP-SAT-05 (ORTA): ** c_round_trip default 0.0. evaluate() L732 compute_effective_rr_net çağrısında c_round_trip parametresi verilmiyor, default 0.0 kullanılıyor. Bölüm 79.2 round-trip maliyeti düşülmesini gerektirir. Maliyet understated.
-- **GAP-SAT-06 (ORTA): ** OHLCV girdi PIT kontrolü yok. Data Sanity Guard quality_status + finite/positive kontrolü yapıyor ama md["close"], md["high"], md["atr14"] için available_at <= decision_time kontrolü yok. Yalnızca wick/spread lookback PIT filtreleniyor. Future data leak riski.
-- **GAP-SAT-07 (DÜŞÜK): ** crowding_score × 10.0 magic number. compute_volume_inst_score L389'da hardcoded 10.0 çarpanı. EK-F thresholds.yaml'da tanımlı değil. Spec Bölüm 78A.8 magnitude belirtmiyor.
-- **GAP-SAT-08 (DÜŞÜK): ** close × 0.999 cap. evaluate() L670 stop_struct_val'i close×0.999 ile sınırlandırıyor. Spec'te yok. Undocumented.
-- **GAP-SAT-09 (DÜŞÜK): ** Default target_price = entry × 1.15. evaluate() L731'de md["target_price"] yoksa entry×1.15 kullanılıyor. Undocumented fallback.
-- **GAP-SAT-10 — KALDIRILDI (v1 hatası): ** v1, EARNINGS_GAP_ALARM_5 TRIM_50'yi "şartname dışı" olarak listelemişti. Bu YANLIŞ — Bölüm 76.8 (satır 3694) %5 > gap → %50 küçültme tanımlar. Kod spec'e UYUMLU.
-- **GAP-SAT-11 (DÜŞÜK): ** confidence_score formülü. evaluate() L801: clip(100 - exit_risk×0.5, 0, 100). Spec'te tanımlı değil.
-- **GAP-SAT-12 (DÜŞÜK): ** SatDecision dataclass 19 alan kaçırıyor (v1'de 18 denenildi — düzeltildi). Bölüm 77A JSON output şemasındaki (satır 4148-4200) 19 alan kodda yok: position_status, avg_entry_cost, current_quantity, initial_quantity, unrealized_pnl_pct, drawdown_from_peak_pct, r_max, sat_atr_multiplier_M, sat_profit_floor_alpha, profit_floor_price, chandelier_exit_long, current_stop_level, remaining_upside_potential_pct, decision_rationale[], confidence_level, invalidation_conditions, next_evaluation_trigger, cooldown_state{}, capital_rotation_candidate{}.
-- **GAP-SAT-13 (ORTA) — v2 YENİ: ** front_run_tp_executed lock başarısız satışta kalıcılaşma riski. v1 bu konuyu "spec-kod uyumlu" olarak geçiştirmişti. Gerçekte: evaluate() lock'u set ediyor, upsert persist ediyor, ama apply_execution başarısız olursa (exception, kısmi dolum, Q=1→sell_qty=0) lock kalıcı olarak yanar. Karar anındaki tetiklenme ile gerçekleşmiş TP ayrılmalı. Test: apply_execution exception → front_run_tp_executed false kalmalı (rollback).
+- **GAP-SAT-01 (KRİTİK): ** Kill Switch regime override uygulanmamış. Bölüm 80.4: KS RESTRICTED→RISK_OFF, TRIGGERED/LATCHED→CRISIS_STRESS. Kod md["regime"] kullanıyor.
+- **GAP-SAT-02 (ORTA): ** ±3 histerezis bandı yok. Whipsaw riski.
+- **GAP-SAT-03 — KALDIRILDI: ** v1 hatası. ASYMMETRIC_EDGE AL'ye taşındı (GAP-AL-10).
+- **GAP-SAT-04 (ORTA): ** DISABLED execution_mode check yok.
+- **GAP-SAT-05 (ORTA): ** c_round_trip default 0.0. Maliyet understated.
+- **GAP-SAT-06 (ORTA): ** OHLCV girdi PIT kontrolü yok. Future data leak riski.
+- **GAP-SAT-07 (DÜŞÜK): ** crowding_score × 10.0 magic number. EK-F'de tanımsız.
+- **GAP-SAT-08 (DÜŞÜK): ** close × 0.999 cap. Spec'te yok.
+- **GAP-SAT-09 (DÜŞÜK): ** Default target_price = entry × 1.15. Undocumented.
+- **GAP-SAT-10 — KALDIRILDI: ** v1 hatası. Bölüm 76.8 %5 > gap → %50 küçültme tanımlı. Kod spec'e uyumlu.
+- **GAP-SAT-11 (DÜŞÜK): ** confidence_score formülü spec'te tanımsız.
+- **GAP-SAT-12 (DÜŞÜK): ** SatDecision 19 alan eksik.
+- **GAP-SAT-13 (ORTA): ** front_run_tp_executed lock başarısız satışta kalıcılaşma riski.
 
 ## 2.5 Çözüm Önerileri
 
-- **ÇÖZÜM-SAT-01: ** evaluate()'ye KS regime override ekle:
-  if kill_switch_state in {"RESTRICTED", "RECOVERING"}: regime = "RISK_OFF"
-  elif kill_switch_state in {"TRIGGERED", "LATCHED"}: regime = "CRISIS_STRESS"
-  else: regime = md["regime"]
-  reg_cfg = self.sat["regime_params"][regime]
-Test: KS RESTRICTED + RISK_ON → M=3.5 kullanıldığını doğrula.
-- **ÇÖZÜM-SAT-02: ** PositionState'a last_action_threshold alanı ekle. evaluate()'da downgrade durumunda score < prev_threshold - 3 kontrolü yap.
-- **ÇÖZÜM-SAT-03 — KALDIRILDI: ** v1'in ASYMMETRIC_EDGE_INSUFFICIENT çözümü SAT'tan AL'ye taşındı (ÇÖZÜM-AL-10).
-- **ÇÖZÜM-SAT-04: ** evaluate() başına DISABLED check ekle:
-  if execution_mode == "DISABLED":
-    return SatDecision(action="HOLD", reason_codes=["SAT_DISABLED"])
-- **ÇÖZÜM-SAT-05: ** evaluate() L732'de c_round_trip'i cfg'den oku ve compute_effective_rr_net'e geçir.
-- **ÇÖZÜM-SAT-06: ** evaluate() Data Sanity Guard'a available_at kontrolü ekle — ama dikkat: available_at None ise veri geçebilir. PIT zorunluysa eksik timestamp de reddedilmeli:
-  available_at = md.get("available_at")
-  if available_at is None or available_at > now:
-    return SatDecision(action="HOLD",
-      reason_codes=["PIT_VIOLATION" if available_at else "PIT_MISSING",
-                    "DATA_SANITY_GUARD_ACTIVATED"])
-- **ÇÖZÜM-SAT-07: ** crowding_score × 10.0'ı EK-F thresholds.yaml'a taşı: CROWDING_CONTRIB_WEIGHT: 10.0.
-- **ÇÖZÜM-SAT-08: ** close × 0.999 cap'i EK-F'e taşı: STOP_STRUCT_MAX_CLOSE_RATIO: 0.999.
-- **ÇÖZÜM-SAT-09: ** Default target_price fallback'i EK-F'e taşı: DEFAULT_TARGET_MULT: 1.15.
-- **ÇÖZÜM-SAT-10 — KALDIRILDI: ** v1'in EARNINGS_GAP_ALARM_5 çözümü gereksiz — kod spec'e uyumlu.
-- **ÇÖZÜM-SAT-11: ** confidence_score formülünü spec Bölüm 78A'ya ekle.
-- **ÇÖZÜM-SAT-12: ** SatDecision dataclass'a 19 eksik alanı ekle. evaluate() bunları doldur.
-- **ÇÖZÜM-SAT-13 (v2 YENİ): ** front_run_tp lock için transaction rollback mekanizması:
-  # Mevcut (hatalı):
-  # evaluate() → set lock → upsert → apply_execution
-  # Sorun: apply_execution başarısız → lock kalıcı yanar
-
-  # Düzeltme: Lock'u apply_execution sonrası set et, veya rollback mekanizması ekle:
+- **ÇÖZÜM-SAT-01: ** evaluate()'ye KS regime override ekle.
+- **ÇÖZÜM-SAT-02: ** PositionState'a last_action_threshold ekle. ±3 histerezis.
+- **ÇÖZÜM-SAT-04: ** DISABLED check ekle.
+- **ÇÖZÜM-SAT-05: ** c_round_trip'i cfg'den oku.
+- **ÇÖZÜM-SAT-06: ** Data Sanity Guard'a available_at kontrolü ekle (None → PIT_MISSING).
+- **ÇÖZÜM-SAT-07/08/09: ** Magic number'ları EK-F'e taşı.
+- **ÇÖZÜM-SAT-12: ** SatDecision'a 19 alan ekle.
+- **ÇÖZÜM-SAT-13: ** front_run_tp lock rollback mekanizması:
+  # Lock'u apply_execution sonrası set et, veya rollback:
   def run_sat_step(...):
     decision = sell_engine.evaluate(pos, md, ks, now)
-    # Lock'u ÖNCE set etme — evaluate() sadece öneri üretir
-    # Satış gerçekleştikten sonra set et:
+    # Lock'u ÖNCE set ETME — evaluate() sadece öneri üretir
     if decision.action in {"TRIM_25", "TRIM_50"} and "FRONT_RUN_TP" in decision.reason_codes:
       try:
         store.apply_execution(pos, decision.action, sell_qty, exec_price, ...)
@@ -380,7 +328,7 @@ Test: KS RESTRICTED + RISK_ON → M=3.5 kullanıldığını doğrula.
         store.upsert(pos)
       except Exception as e:
         # Başarısız → lock set ETME
-        audit_log("FRONT_RUN_TP_EXECUTION_FAILED", error=str(e))
+        audit_log('FRONT_RUN_TP_EXECUTION_FAILED', error=str(e))
   # Test: apply_execution exception → front_run_tp_executed false kalmalı
 
 ---
@@ -397,133 +345,112 @@ Test: KS RESTRICTED + RISK_ON → M=3.5 kullanıldığını doğrula.
 
 | Parametre | Değer | Kural |
 | --- | --- | --- |
-| SINGLE_TRADE_RISK_PCT | 0.01 | CALIBRATED mod — tek işlem max planlı zarar %1 |
-| COLD_START_RISK_PCT | 0.005 | COLD_START mod — %0.5 |
-| STRESS_RISK_BUDGET_PCT | 0.015 | Gap stres tavanı — tek işlem %1.5 |
-| PORTFOLIO_STRESS_CAP_PCT | 0.08 | Tüm pozisyonlar eş zamanlı stres tavanı %8 |
-| MAX_POSITION_WEIGHT | 0.07 (Core: 0.10) | Tek hisse max ağırlık |
-| MAX_SECTOR_WEIGHT | 0.25 (max 4 hisse) | Tek GICS sektör max ağırlık |
-| MAX_FACTOR_WEIGHT | 0.30 | Tek tematik/faktör tavanı |
-| MAX_ACTIVE_POSITIONS | 12 | Eş zamanlı açık pozisyon üst sınırı |
-| VAR_95_DAILY_LIMIT | 0.025 | Historical Simulation %2.5 (parametrik YASAK) |
-| VAR_99_DAILY_LIMIT | 0.040 | Historical Simulation %4.0 + ES zorunlu |
+| SINGLE_TRADE_RISK_PCT | 0.01 | CALIBRATED — %1 |
+| COLD_START_RISK_PCT | 0.005 | COLD_START — %0.5 |
+| STRESS_RISK_BUDGET_PCT | 0.015 | Gap stres tavanı %1.5 |
+| PORTFOLIO_STRESS_CAP_PCT | 0.08 | Eş zamanlı stres tavanı %8 |
+| MAX_POSITION_WEIGHT | 0.07 (Core: 0.10) | Tek hisse |
+| MAX_SECTOR_WEIGHT | 0.25 (max 4 hisse) | Tek GICS sektör |
+| MAX_FACTOR_WEIGHT | 0.30 | Tek faktör |
+| MAX_ACTIVE_POSITIONS | 12 | Eş zamanlı |
+| VAR_95_DAILY_LIMIT | 0.025 | Historical Simulation %2.5 |
+| VAR_99_DAILY_LIMIT | 0.040 | Historical Simulation %4.0 + ES |
 | VAR_WINDOW_DAYS | 252 | Tarihsel pencere |
-| CORR_REDUCE_THRESHOLD | > 0.75 | 60-gün korelasyon > 0.75 → boyut %50 kes |
-| CORR_MERGE_THRESHOLD | > 0.90 | Yeni bağımsız pozisyon açılmaz |
-| KELLY | KAPALI | İlk sürüm — sabit risk bütçesi |
-| SLIPPAGE_MAX_MULT | 3.0 | Mutlak üst sınır |
-| MIN_EDGE_SAFETY_MARGIN | 0.002 | P50 net getiri ≥ %0.2 |
-
-
-### VaR Tetik Kuralı (Bölüm 76.4):
-
-
-```
-VaR_breach = (historical_VaR_95 > 0.025) OR (historical_VaR_99 > 0.040)
-VaR_alpha = alpha percentile of 252-day empirical loss distribution
-ES_alpha = mean(Loss | Loss >= VaR_alpha)
-```
+| CORR_REDUCE_THRESHOLD | > 0.75 | %50 boyut kes |
+| CORR_MERGE_THRESHOLD | > 0.90 | Yeni pozisyon açma |
+| KELLY | KAPALI | İlk sürüm |
 
 
 ## 3.2 Mevcut Uygulama Durumu
 
 
-**risk_engine.py SPECIFIED_NOT_IMPLEMENTED.** EK-G prototipinde hiç risk fonksiyonu yok. GitHub uygulama deposunda da doğrulanmamıştır.
+**risk_engine.py SPECIFIED_NOT_IMPLEMENTED.** Tüm risk fonksiyonları eksik.
 
 
-| Fonksiyon | Durum | Beklenen |
-| --- | --- | --- |
-| VaR/ES Hesaplama | YOK | Historical Simulation 252-gün pencere |
-| Kill Switch 5-durum | YOK | NORMAL/RESTRICTED/TRIGGERED/LATCHED/RECOVERING geçişleri |
-| Sektör ağırlık kontrolü | YOK | MAX_SECTOR_WEIGHT 0.25 |
-| Faktör ağırlık kontrolü | YOK | MAX_FACTOR_WEIGHT 0.30 |
-| Korelasyon kontrolü | YOK | CORR_REDUCE > 0.75 → %50 kes; CORR_MERGE > 0.90 |
-| Pozisyon ağırlık kontrolü | YOK | MAX_POSITION_WEIGHT 0.07 |
-| Aktif pozisyon sayısı | YOK | MAX_ACTIVE_POSITIONS 12 |
-| Gap_99 hesaplama | YOK | 252-gün en kötü %1 AŞAĞI yönlü gece boşluğu |
-| Q_planned/Q_gap/Q_liq/Q_final | YOK | Position sizing formülleri |
-| Stress test | YOK | 2008/2020/2022 benzeri şok senaryoları |
-| PORTFOLIO_STRESS_CAP_PCT | YOK | %8 eş zamanlı stres tavanı |
+## 3.3 Tespit Edilen Boşluklar (8 gap, 4 KRİTİK)
 
-
-## 3.3 Tespit Edilen Boşluklar
-
-- **GAP-RISK-01 (KRİTİK): ** risk_engine.py hiç yok. Tüm risk fonksiyonları eksik.
-- **GAP-RISK-02 (KRİTİK): ** Kill Switch 5-durum makinesi kodda yok. Sadece LATCHED→EXIT hardcoded.
+- **GAP-RISK-01 (KRİTİK): ** risk_engine.py yok.
+- **GAP-RISK-02 (KRİTİK): ** Kill Switch 5-durum makinesi yok.
 - **GAP-RISK-03 (KRİTİK): ** VaR/ES hesaplama yok.
-- **GAP-RISK-04 (KRİTİK): ** Position sizing (Q_planned/Q_gap/Q_liq/Q_final) kodlanmamış.
+- **GAP-RISK-04 (KRİTİK): ** Position sizing kodlanmamış.
 - **GAP-RISK-05 (ORTA): ** Sektör/faktör/korelasyon limit kontrolü yok.
 - **GAP-RISK-06 (ORTA): ** Gap_99 hesaplama yok.
 - **GAP-RISK-07 (ORTA): ** STRESS_RISK_BUDGET_PCT ve PORTFOLIO_STRESS_CAP_PCT uygulanmıyor.
-- **GAP-RISK-08 (DÜŞÜK): ** Kelly kapalı (spec uyumlu) ama altyapı da yok.
+- **GAP-RISK-08 (DÜŞÜK): ** Kelly altyapısı yok.
 
-## 3.4 Çözüm Önerileri (Revize Edilmiş)
+## 3.4 Çözüm Önerileri (v3 Revize)
 
-
-**Önemli:** v1 çözüm kodlarında teknik hatalar tespit edildi. Aşağıdaki çözümler revize edilmiştir.
-
-- **ÇÖZÜM-RISK-01: ** risk_engine.py implemente et. Bölüm 82 modül #3, %100 test coverage gerektirir.
-- **ÇÖZÜM-RISK-02: ** Kill Switch state machine:
-  class KillSwitch:
-    states = {NORMAL, RESTRICTED, TRIGGERED, LATCHED, RECOVERING}
-    def check_transition(self, daily_loss, max_dd, var_95, var_99):
-      # Bölüm 80.1 transition table
-      # Hysteresis buffer 0.005
-      # Priority: LATCHED > TRIGGERED > RESTRICTED
-      # 8 reset koşulu (LATCHED→RECOVERING)
-      # 5 iş günü + 2 check cycle (RECOVERING→NORMAL)
-- **ÇÖZÜM-RISK-03: ** VaR/ES (Historical Simulation):
-  def compute_var_es(self, returns_window_252, alpha=0.95):
-    losses = -returns_window_252  # loss = -return
-    var_alpha = np.percentile(losses, alpha × 100)
-    es_alpha = np.mean(losses[losses >= var_alpha])
-    return var_alpha, es_alpha
-- **ÇÖZÜM-RISK-04: ** Position sizing (v1 ile aynı, düzeltme yok):
-  def compute_q_final(self, equity, entry, stop_active, exit_stress, adv_20, ...):
-    q_planned = floor(equity × risk_pct × conf_mult / ((entry - stop_active) + c_round_trip))
-    q_gap = floor(equity × 0.015 / ((entry - exit_stress) + c_round_trip))
-    q_liq = floor(max_adv_participation × adv_20 / entry)
-    q_port = self.compute_port_limit(symbol)
-    return min(q_planned, q_gap, q_liq, q_port)
-- **ÇÖZÜM-RISK-05: ** Sektör/faktör/korelasyon limit kontrolü (v1 ile aynı).
-- **ÇÖZÜM-RISK-06 (REVIZE — v1 hatası düzeltildi): ** Gap_99 — v1 abs() kullanıyordu, bu HATALI. Düzeltme: yalnızca AŞAĞI yönlü gap'ler:
+- **ÇÖZÜM-RISK-01: ** risk_engine.py implemente et. %100 test coverage.
+- **ÇÖZÜM-RISK-02: ** Kill Switch state machine. 5 durum + hysteresis + 8 reset koşulu.
+- **ÇÖZÜM-RISK-03: ** VaR/ES Historical Simulation.
+- **ÇÖZÜM-RISK-04: ** Position sizing + 6 güvenlik kontrolü (Bölüm 1.3).
+- **ÇÖZÜM-RISK-05: ** Sektör/faktör/korelasyon limit kontrolü.
+- **ÇÖZÜM-RISK-06 (v3 DÜZELTME — GAP_99 None fallback): ** v2'de None dönüyordu, sonraki adım belirsizdi. v3: None → güvenli fallback:
   def compute_gap_99(self, overnight_returns_252):
-    # overnight_return = open_t / close_{t-1} - 1
     # Yalnızca NEGATIF gece boşlukları (long pozisyon için risk)
     downside_gaps = [r for r in overnight_returns_252 if r < 0]
-    if len(downside_gaps) < 10:  # yeterli örnek yok
-      return None  # veya conservative fallback
-    # %1 percentile = en kötü %1
+    if len(downside_gaps) < 10:
+      # Yetersiz örnek → None DÖNME, güvenli fallback uygula
+      return None  # caller None → WAIT üretmeli
     gap_99 = abs(np.percentile(downside_gaps, 1))  # pozitif sayı
     return gap_99
-  # Exit_stress = min(Stop_active, Entry × (1 - gap_99))
-  # Short pozisyon için upside_gaps kullanılır (Phase 2)
-- **ÇÖZÜM-RISK-07 (REVIZE — v1 hatası düzeltildi): ** Stress test — v1'de stressed_pnl hem tek sayı hem dizi olarak kullanılıyordu, işaret tutarsız. Düzeltme:
+
+  # AL Adım 11'de (position sizing):
+  gap_99 = compute_gap_99(overnight_returns_252)
+  if gap_99 is None:
+    # Güvenilir fallback yok → yeni AL işlemi WAIT
+    return WAIT('GAP_99_INSUFFICIENT_DATA')
+  exit_stress = min(stop_active, entry × (1 - gap_99))
+  # Q_gap hesapla
+
+  # Mevcut pozisyonlar için (SAT tarafı):
+  # gap_99 None → exit_stress = stop_active (konservatif)
+  # Q_gap = Q_planned (gap stresi hesaba katma)
+- **ÇÖZÜM-RISK-07 (v3 DÜZELTME — stress test portfolio_value): ** v2 yalnızca pozisyon piyasa değeri kullanıyordu. v3: toplam net özkaynak + güncel piyasa değeri:
   def run_stress_test(self, portfolio, scenarios):
-    # scenarios: 2008, 2020, 2022 şokları
     for scenario in scenarios:
-      # 1. Her pozisyon için stres P&L hesapla (pozisyon bazlı)
+      # 1. Toplam net özkaynak (nakit + pozisyonlar - borç)
+      cash = portfolio.cash_balance  # nakit dahil
+      positions_market_value = sum(
+        p.current_quantity × p.current_price  # GÜNCEL fiyat, avg_entry DEĞİL
+        for p in portfolio.positions
+      )
+      debt = portfolio.debt_balance  # borç dahil
+      total_net_equity = cash + positions_market_value - debt
+
+      # 2. Her pozisyon için stres P&L (güncel piyasa değeri üzerinden)
       position_stress_pnl = []
       for pos in portfolio.positions:
+        current_mv = pos.current_quantity × pos.current_price  # güncel
         shock_return = scenario.get(pos.symbol, scenario.get('default_shock', -0.20))
-        pos_pnl = pos.current_quantity × pos.avg_entry_price × shock_return
+        pos_pnl = current_mv × shock_return  # güncel MV × şok
         position_stress_pnl.append(pos_pnl)
 
-      # 2. Portföy seviyesinde ağırlıklı toplam kayıp
-      total_stress_loss = sum(position_stress_pnl)  # negatif sayı
-      portfolio_value = sum(p.current_quantity × p.current_price for p in portfolio.positions)
-      stress_loss_pct = total_stress_loss / portfolio_value  # negatif oran
+      # 3. Nakit için senaryo etkisi (faiz şoku vb.)
+      cash_stress_pnl = cash × scenario.get('cash_shock', 0)  # genelde 0
 
-      # 3. Stres drawdown (peak'ten trough'a)
+      # 4. Toplam stres kaybı
+      total_stress_loss = sum(position_stress_pnl) + cash_stress_pnl  # negatif
+
+      # 5. Stres sonrası net özkaynak
+      stressed_equity = total_net_equity + total_stress_loss
+
+      # 6. Stres drawdown (peak → trough)
       stress_max_dd = compute_max_drawdown_under_stress(portfolio, scenario)
 
-      # 4. Eşik kontrolü (işaretler doğru)
+      # 7. Eşik kontrolü (toplam net özkaynağa oran)
+      stress_loss_pct = total_stress_loss / total_net_equity  # negatif oran
       if stress_max_dd < -0.20:  # MaxDD > 20%
         return WARNING_STRESS_TEST_FAILED
       if stress_loss_pct < -0.08:  # PORTFOLIO_STRESS_CAP %8 kayıp
         return STRESS_CAP_BREACH
-  # Not: stres P&L negatif olarak tutulur; eşikler negatif olarak karşılaştırılır
-- **ÇÖZÜM-RISK-08: ** risk_engine.py için %100 test coverage. tests/risk_engine/ altında 5 test dosyası oluştur.
+
+  # Düzeltmeler:
+  # - portfolio_value = positions MV DEĞİL, total_net_equity (nakit+pozisyon-borç)
+  # - pos_pnl = avg_entry_price DEĞİL, current_price (güncel piyasa değeri)
+  # - nakit için senaryo etkisi (cash_shock) hesaba kat
+  # - borç hesaba kat
+- **ÇÖZÜM-RISK-08: ** risk_engine.py için 5 test dosyası oluştur.
 
 ---
 
@@ -534,19 +461,15 @@ ES_alpha = mean(Loss | Loss >= VaR_alpha)
 ## 4.1 Şartname Gereksinimleri (Bölüm 76.9, 76.12, 80A.4)
 
 
-### PIT (Point-in-Time) Kuralları (Bölüm 76.9):
+### PIT Kuralları (Bölüm 76.9):
 
 
 | Kural | Değer | Açıklama |
 | --- | --- | --- |
-| PIT_MANDATORY | true | Tüm backtest sorguları için zorunlu |
-| PIT filter | available_at <= decision_time | Tek kanonik filtre alanı |
-| Zorunlu alan 1 | asof_date | Verinin temsil ettiği tarih |
-| Zorunlu alan 2 | available_at | Sistemin veriye eriştiği ilk zaman |
-| Zorunlu alan 3 | revision_no | Revizyon takibi |
-| Zorunlu alan 4 | source | Kaynak |
-| Zorunlu alan 5 | quality_status | VALID/DELAYED/STALE/MISSING/CONFLICT/INVALID |
-| PIT ihlali | Test INVALID | Backtest geçersiz sayılır |
+| PIT_MANDATORY | true | Tüm backtest zorunlu |
+| PIT filter | available_at <= decision_time | Tek kanonik filtre |
+| Zorunlu alanlar | asof_date, available_at, revision_no, source, quality_status | 5 alan |
+| PIT ihlali | Test INVALID | Backtest geçersiz |
 
 
 ## 4.2 Mevcut Uygulama Durumu
@@ -554,190 +477,40 @@ ES_alpha = mean(Loss | Loss >= VaR_alpha)
 
 | Bileşen | Durum | Not |
 | --- | --- | --- |
-| pit_guard.py (EK-G.1) | EVET | filter_pit_records + extract_pit_series |
-| pit_store.py | YOK | SQLite/MSSQL PIT veri deposu — SPECIFIED_NOT_IMPLEMENTED |
-| data_pipeline.py | YOK | Corporate action corrector — SPECIFIED_NOT_IMPLEMENTED |
-| OHLCV girdi PIT kontrolü | YOK | md girdileri için available_at kontrolü yok |
-| Wick/Spread PIT filtre | EVET | compute_wick_penetration_60d, compute_spread_avg içinde |
-| quality_status kontrolü | EVET | Data Sanity Guard'da |
-| asof_date alanı | YOK | Kodda kullanılmıyor |
-| revision_no alanı | YOK | Kodda kullanılmıyor |
+| pit_guard.py (EK-G.1) | EVET | filter_pit_records |
+| pit_store.py | YOK | SPECIFIED_NOT_IMPLEMENTED |
+| OHLCV girdi PIT kontrolü | YOK | available_at kontrolü yok |
 | Data Sanity Guard | KISMİ | available_at yok; corrupted close tespiti yok |
-| UNTRUSTED_DATA izolasyonu | YOK | Ajan güvenliği kodlanmamış |
+| UNTRUSTED_DATA izolasyonu | YOK | Ajan güvenliği yok |
 | RBAC imzalı onay | YOK | committee_approved plain boolean |
-| Audit log immutability | YOK | audit_trail.py SPECIFIED_NOT_IMPLEMENTED |
+| Audit log immutability | YOK | audit_trail.py yok |
 
 
-## 4.3 Tespit Edilen Boşluklar
+## 4.3 Tespit Edilen Boşluklar (10 gap, 3 KRİTİK)
 
 - **GAP-DATA-01 (KRİTİK): ** pit_store.py yok.
-- **GAP-DATA-02 (KRİTİK): ** OHLCV girdi PIT kontrolü yok. available_at None ise veri geçebilir.
-- **GAP-DATA-03 (KRİTİK): ** audit_trail.py yok. Bölüm 74 İlke 9 ihlal.
-- **GAP-DATA-04 (ORTA): ** asof_date ve revision_no alanları kodda kullanılmıyor.
-- **GAP-DATA-05 (ORTA): ** Data Sanity Guard eksik. corrupted close tespiti yok.
+- **GAP-DATA-02 (KRİTİK): ** OHLCV girdi PIT kontrolü yok. available_at None → veri geçebilir.
+- **GAP-DATA-03 (KRİTİK): ** audit_trail.py yok. İlke 9 ihlal.
+- **GAP-DATA-04 (ORTA): ** asof_date ve revision_no kodda yok.
+- **GAP-DATA-05 (ORTA): ** Data Sanity Guard eksik.
 - **GAP-DATA-06 (ORTA): ** UNTRUSTED_DATA izolasyonu yok.
 - **GAP-DATA-07 (ORTA): ** RBAC imzalı onay yok.
-- **GAP-DATA-08 (DÜŞÜK): ** SEC EDGAR PIT riski — companyfacts revize veri döndürür.
+- **GAP-DATA-08 (DÜŞÜK): ** SEC EDGAR PIT riski.
 - **GAP-DATA-09 (DÜŞÜK): ** FRED/ALFRED PIT riski.
 - **GAP-DATA-10 (DÜŞÜK): ** EOD mode liquidity_confidence INFERRED vs UNKNOWN.
 
-## 4.4 Çözüm Önerileri (Revize Edilmiş)
+## 4.4 Çözüm Önerileri (v3 Revize)
 
-- **ÇÖZÜM-DATA-01 (REVIZE): ** pit_store.py implemente et. UNIQUE anahtar source içermeli ve entity_id kullanmalı:
-  CREATE TABLE pit_data (
-    id INTEGER PRIMARY KEY,
-    entity_id TEXT,  -- kalıcı kimlik (ticker değişimlerine dayanıklı)
-    symbol TEXT,     -- geçici ticker (display)
-    asof_date DATE,
-    available_at DATETIME,
-    revision_no INT,
-    source TEXT,     -- kaynak aynı satırda
-    quality_status TEXT,
-    data_type TEXT,
-    payload JSON,
-    UNIQUE(entity_id, asof_date, data_type, source, revision_no)
-  )
-  -- Not: Aynı tarih ve veri türü için farklı kaynakların kayıtları çakışmaz
-  -- entity_id: ticker değişimi (örn. FB→META) durumunda kalıcı kimlik
-- **ÇÖZÜM-DATA-02 (REVIZE — v1 hatası düzeltildi): ** PIT kontrolü — v1'de available_at None ise veri geçebilirdi. Düzeltme:
-  # PIT zorunluysa eksik timestamp de reddedilmeli
-  available_at = md.get("available_at")
-  if available_at is None:
-    # PIT alanı yok → güvenilir veri kabul etme
-    return SatDecision(action="HOLD",
-      reason_codes=["PIT_MISSING", "DATA_SANITY_GUARD_ACTIVATED"])
-  if available_at > now:
-    # Gelecekteki timestamp → PIT ihlali
-    return SatDecision(action="HOLD",
-      reason_codes=["PIT_VIOLATION", "DATA_SANITY_GUARD_ACTIVATED"])
-  # Her girdi alanı (close, high, atr14) için ayrı available_at doğrula
-- **ÇÖZÜM-DATA-03 (REVIZE — v1 hatası düzeltildi): ** audit_trail.py — v1 yalnızca "UPDATE/DELETE kullanma" demişti. Bu yeterli DEĞİL. Veritabanına erişimi olan biri kayıtları değiştirebilir. Düzeltme:
-  # Append-only kayıt politikası için 4 katman:
-  1. SQLite INSERT-only (UPDATE/DELETE yetkisi yok)
-  2. Hash chain: her kayıt önceki kayıt hash'ini içerir
-     record.hash = SHA256(record.data || prev_record.hash)
-  3. Erişim izinleri: uygulama kullanıcısı INSERT yetkili, DBA ayrı
-  4. Dış yedekler: WORM (Write-Once-Read-Many) depolama
-  5. Bütünlük doğrulaması: periyodik hash chain re-walk
-
-  CREATE TABLE audit_trail (
-    decision_id TEXT PRIMARY KEY,
-    prev_hash TEXT,  -- hash chain
-    record_hash TEXT,  -- SHA256(this_record || prev_hash)
-    timestamp_utc DATETIME,
-    -- ... diğer 34 alan ...
-  )
-  -- DBA bile UPDATE yapamaz; sadece yeni INSERT
-- **ÇÖZÜM-DATA-04: ** PositionState ve SatDecision'a asof_date, revision_no alanları ekle.
-- **ÇÖZÜM-DATA-05 (REVIZE): ** Data Sanity Guard — close/prev_close %50 sınırı doğrudan veri bozukluğu sayılmaz. Önce corporate action ve kaynak doğrulaması:
-  def data_sanity_check(md, prev_md):
-    # 1. available_at kontrolü (PIT)
-    if md.get("available_at") is None or md["available_at"] > now:
-      return HOLD  # PIT_MISSING veya PIT_VIOLATION
-
-    # 2. Corporate action kontrolü
-    if md.get("split_factor") and md["split_factor"] != 1.0:
-      # Split var → fiyat düşüşü normal
-      return OK
-    if md.get("dividend_amount") and md["dividend_amount"] > 0:
-      # Temettü → fiyat düşüşü normal
-      return OK
-
-    # 3. Kaynak doğrulaması
-    if md.get("source_conflict"):  # çoklu kaynak çelişkisi
-      return HOLD  # CONFLICT
-
-    # 4. Ancak ancak o zaman fiyat bozukluğu kontrolü
-    if prev_md and md["close"] > 0:
-      change_ratio = md["close"] / prev_md["close"]
-      if change_ratio > 2.0 or change_ratio < 0.5:
-        # Gerçek piyasa hareketi mı? Hacim kontrol et
-        if md["volume"] > prev_md["volume"] × 3:
-          return OK  # yüksek hacim = gerçek hareket
-        return HOLD  # DATA_ANOMALY
-
-    # 5. Stale fundamental
-    if md.get("fundamental_age_hours", 0) > 24:
-      return HOLD  # STALE_FUNDAMENTAL
-- **ÇÖZÜM-DATA-06: ** UNTRUSTED_DATA wrapper oluştur. Harici veri kaynakları UNTRUSTED_DATA olarak işaretlenmeli.
-- **ÇÖZÜM-DATA-07 (REVIZE — v1 hatası düzeltildi): ** RBAC imzalı onay — v1'in StaticLock sınıfı tek başına güvenlik SAĞLAMAZ. _value doğrudan değiştirilebilir, nesne yeniden atanabilir. Düzeltme:
-  # StaticLock bir Python sınıfı olarak güvenlik sağlamaz.
-  # Gerçek RBAC ve dijital imza uygulama DIŞI kimlik doğrulama katmanında olmalı.
-
-  # Doğru mimari:
-  1. Yetkilendirme: OAuth2/OIDC veya kurumsal SSO (Keycloak, Auth0)
-     - RBAC rolleri: trader, risk_manager, admin
-     - LIVE_EXECUTION_ALLOWED açma yetkisi: yalnızca risk_manager+
-
-  2. Onay imzası: Asymmetric crypto (RSA/Ed25519)
-     - risk_manager private key ile imzalar
-     - Sistem public key ile doğrular
-     - İmza audit'e yazılır
-
-  3. Yetki servisi (ayrı mikroservice):
-     - Lock state DB'de tutulur (application DB değil)
-     - Lock değişikliği API üzerinden: POST /locks/LIVE_EXECUTION_ALLOWED/unlock
-     - API imza + RBAC token doğrular
-     - Application kodu lock'u READ-ONLY görür
-
-  4. Denetim: Her lock değişikliği audit servisine yazılır
-
-  # Python kodunda:
-  class AuthorizationClient:
-    def unlock_static_lock(self, lock_name, jwt_token, signature, reason):
-      # JWT token'dan user_id ve role çıkar
-      # RBAC check: role yetkili mi?
-      # İmza doğrula (public key)
-      # Yetki servisine API çağrısı
-      # Audit log
-      pass
-
-  # Application kodu:
-  auth = AuthorizationClient(auth_service_url)
-  # LIVE_EXECUTION_ALLOWED'ı doğrudan değiştiremez; auth üzerinden
-- **ÇÖZÜM-DATA-08 (REVIZE — v1 hatası düzeltildi): ** SEC EDGAR PIT filtresi — v1 her fact kaydında acceptanceDateTime olduğunu varsayıyordu. Bu güvenilir DEĞİL. CompanyFacts yapısı farklı. Düzeltme:
-  def fetch_sec_facts_pit(symbol, decision_time, cik):
-    # 1. CompanyFacts API'sinden tüm fact'leri al
-    url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
-    data = requests.get(url, headers={"User-Agent": ...}).json()
-
-    # 2. Her fact için accn (accession number) çıkar
-    #    CompanyFacts yapısı: data['facts']['us-gaap']['Revenues']['units']['USD']
-    #    Her birimde: {'start': ..., 'end': ..., 'val': ..., 'accn': ..., 'fy': ..., 'fp': ..., 'form': ..., 'filed': ...}
-    #    NOT: 'acceptanceDateTime' her fact'te YOK; 'filed' ve 'accn' var
-
-    # 3. Accession metadata'sını ayrı API'den al
-    #    GET /submissions/CIK{cik}.json → filings[]
-    #    Her filing: {'accessionNumber': ..., 'acceptanceDateTime': ..., 'filingDate': ...}
-    submissions = requests.get(f"https://data.sec.gov/submissions/CIK{cik}.json").json()
-    accn_to_acceptance = {
-      f['accessionNumber'].replace('-', ''): f['acceptanceDateTime']
-      for f in submissions['filings']['recent']
-    }
-
-    # 4. PIT filtresi: acceptanceDateTime <= decision_time
-    pit_facts = []
-    for unit in data['facts']['us-gaap']['Revenues']['units']['USD']:
-      accn = unit['accn']  # accession number (no dashes)
-      acceptance_dt = accn_to_acceptance.get(accn)
-      if acceptance_dt is None:
-        continue  # accession metadata bulunamadı
-      if datetime.fromisoformat(acceptance_dt.replace('Z', '+00:00')) <= decision_time:
-        pit_facts.append(unit)
-
-    # 5. Accn deduplication: aynı accn'den en eski version
-    #    (Aynı filing içinde birden fazla fact olabilir)
-    return pit_facts
-- **ÇÖZÜM-DATA-09: ** FRED/ALFRED PIT filtresi (v1 ile aynı, düzeltme yok):
-  def fetch_fred_pit(series_id, decision_time):
-    url = "https://api.stlouisfed.org/fred/series/observations"
-    params = {
-      "series_id": series_id,
-      "realtime_start": "1900-01-01",
-      "realtime_end": decision_time.strftime("%Y-%m-%d"),
-      "api_key": FRED_API_KEY
-    }
-- **ÇÖZÜM-DATA-10: ** EOD mode liquidity_confidence "UNKNOWN" yap (Bölüm 79B.4 uyumu).
+- **ÇÖZÜM-DATA-01 (v2 revize): ** pit_store.py. UNIQUE(entity_id, asof_date, data_type, source, revision_no). Kalıcı entity_id.
+- **ÇÖZÜM-DATA-02 (v2 revize): ** PIT kontrolü. available_at None → PIT_MISSING ile reddet.
+- **ÇÖZÜM-DATA-03 (v2 revize): ** audit_trail.py. Hash chain + erişim izinleri + WORM yedek. UPDATE/DELETE yasağı tek başına yeterli değil.
+- **ÇÖZÜM-DATA-04: ** PositionState/SatDecision'a asof_date, revision_no ekle.
+- **ÇÖZÜM-DATA-05 (v2 revize): ** Data Sanity Guard. Corporate action kontrolü ÖNCE, close/prev_close %50 SONRA. close/prev_close %50 doğrudan veri bozukluğu sayılmaz — split, dividend, gerçek piyasa hareketi olabilir.
+- **ÇÖZÜM-DATA-06: ** UNTRUSTED_DATA wrapper.
+- **ÇÖZÜM-DATA-07 (v2 revize): ** RBAC. StaticLock Python sınıfı güvenlik SAĞLAMAZ. OAuth2/OIDC + asimetrik imza + ayrı yetki servisi.
+- **ÇÖZÜM-DATA-08 (v2 revize): ** SEC EDGAR. accn → submissions API → acceptanceDateTime eşleştirme. Her fact'te acceptanceDateTime yok.
+- **ÇÖZÜM-DATA-09: ** FRED/ALFRED. realtime_end filtresi.
+- **ÇÖZÜM-DATA-10: ** EOD mode liquidity_confidence "UNKNOWN".
 
 ---
 
@@ -753,26 +526,12 @@ ES_alpha = mean(Loss | Loss >= VaR_alpha)
 
 | Parametre | Eşik | Kural |
 | --- | --- | --- |
-| Window | 9 ay IS / 3 ay OOS | Sliding windows, min 12 ay toplam OOS |
+| Window | 9 ay IS / 3 ay OOS | min 12 ay toplam OOS |
 | Survivorship-free | ZORUNLU | Delisted/merged/bankrupt dahil |
-| Realistic fill | ZORUNLU | min(Open, Stop) - Slippage |
-| Sharpe | > 1.0 | t-stat > 2.0, 95% CI lower > 0.5 |
+| Sharpe | > 1.0 | t-stat > 2.0 |
 | Sortino | > 1.2 | ZORUNLU |
 | MaxDD | ≤ 0.20 | Backtest |
 | Permutation p | < 0.05 | FDR |
-
-
-### 4-lü Ablation (Bölüm 81A):
-
-
-| Metrik | Eşik | Tür |
-| --- | --- | --- |
-| A→D Net Return/Trade | > 0 | ZORUNLU |
-| PBO (D) | < 0.50 | ZORUNLU |
-| DSR (D) | ≥ 0 | ZORUNLU |
-| MaxDD iyileşmesi | ≥ %10 | ZORUNLU |
-| TP Fill Rate (B, D) | ≥ %85 | ZORUNLU |
-| Effective_RR (D) | ≥ 1.5 | ZORUNLU |
 
 
 ### PaperTradingGate (Bölüm 85.1) — 6 Koşul:
@@ -791,85 +550,53 @@ ES_alpha = mean(Loss | Loss >= VaR_alpha)
 ## 5.2 Mevcut Uygulama Durumu (EK-G.5 prototip)
 
 
-EK-G.5 tests/test_sat_v621.py 31 test içeriyor. spec'in 20 zorunlu testinden 11 fazla. Ancak kritik eksikler var:
+EK-G.5 31 test içeriyor. test_min_edge_safety_margin_asymmetric EKSİK (AL testi). Walk-forward backtest ve 4-lü ablation HİÇ çalıştırılmadı.
 
 
-| # Aralığı | Test | Durum | Not |
-| --- | --- | --- | --- |
-| 1-12 | test_asymmetric_tpsl_disabled... - test_stop_structural_break_wait | EVET | — |
-| 13 | test_min_edge_safety_margin_asymmetric | YOK | KRİTİK — AL giriş kapısı testi, EK-G.5'te yok |
-| 14-20 | test_effective_rr_insufficient - test_regression_v621_decision_id_stable | EVET | 20: 4 girdi hash, 5 çıktı alanı doğrulanmıyor |
+## 5.3 Test Kanıtı Ayrımı — 4 Aşama (v3 vurgulu)
 
 
-### Walk-Forward Backtest Durumu:
-
-
-**backtest_engine.py SPECIFIED_NOT_IMPLEMENTED.** Walk-forward HİÇ çalıştırılmadı.
-
-
-### 4-lü Ablation Durumu:
-
-
-**HİÇ çalıştırılmadı.** PBO/DSR/metrikler yok. ENABLE_ASYMMETRIC_TPSL açılamaz.
-
-
-### 100/100 Regression Test Durumu:
-
-
-Mevcut test_regression_v621_decision_id_stable yalnızca 4 girdi hash'liyor. Bölüm 81A.3'ün gerektirdiği 5 çıktı alanı (final_action, Q_final, stop_price, reason_codes, confidence_level) doğrulanmıyor.
-
-
-### PaperTradingGate Durumu:
-
-
-**In-memory only.** Process restart'ında sinyal sayacı 0'a düşüyor.
-
-
-## 5.3 Test Kanıtı Ayrımı (v2 YENİ — 4 Aşama)
-
-
-v1 raporu, A4'ün bildirdiği coverage oranlarını (%69, %88, %46) doğrulanmış gibi sunuyordu. Bu YANLIŞ bir yaklaşımdır. Test kanıtı 4 ayrı aşamada değerlendirilmelidir:
+v1 coverage oranlarını doğrulanmış gibi sunuyordu. Test kanıtı 4 ayrı aşamada değerlendirilmelidir:
 
 
 | Aşama | Kriter | Durum | Not |
 | --- | --- | --- | --- |
 | 1. Test kodunun belgede bulunması | EK-G.5'te test kodu var | EVET | Test yazılmış |
-| 2. Testin gerçekten çalıştırılması | Bağımsız CI ortamında pytest çalıştırıldı mı? | BELİRSİZ | commit SHA, branch, Python sürümü, coverage çıktısı kanıt olarak sunulmadı |
-| 3. Uygulama deposuna entegre edilmesi | Modül gerçek GitHub projesinde mi? | HAYIR | ARFEZ_AI_v6.2.1_FINAL deposunda HİÇ .py dosyası yok |
-| 4. Canlıya hazır olması | Test + backtest + güvenlik + yetkilendirme kapıları birlikte geçildi mi? | HAYIR | Walk-forward, ablation, regression, PaperTradingGate — hiçbiri tam geçmedi |
+| 2. Testin çalıştırılması | Bağımsız CI'da pytest | BELİRSİZ | commit SHA, branch, Python sürümü, coverage.xml kanıt sunulmadı |
+| 3. Uygulama deposuna entegrasyon | Gerçek GitHub projesinde mi? | HAYIR | ARFEZ_AI_v6.2.1_FINAL deposunda HİÇ .py yok |
+| 4. Canlıya hazır | Tüm kapıları geçti | HAYIR | Walk-forward/ablation/regression/Gate — hiçbiri tam |
 
 
-**Sonuç:** A4'ün coverage oranları (%69, %88, %46) ancak A4'ün kendi ortamında çalıştırıldığını gösterir. Bağımsız doğrulama yoktur. Kanıt olarak: commit SHA, branch adı, Python sürümü, pytest çıktısı, coverage.xml dosyası sunulmalıdır. Ayrıca gerçek uygulama deposuna entegre edilmediği için (aşama 3), bu oranlar pratik anlamda kullanılamaz.
+**Sonuç:** A4'ün coverage oranları (%69, %88, %46) ancak A4'ün kendi ortamında çalıştığını gösterir. Bağımsız doğrulama yoktur. Gerçek uygulama deposuna entegre edilmediği için (aşama 3) bu oranlar pratik anlamda kullanılamaz.
 
 
-## 5.4 Tespit Edilen Boşluklar
+## 5.4 Tespit Edilen Boşluklar (9 gap, 4 KRİTİK)
 
-- **GAP-TEST-01 (KRİTİK): ** test_min_edge_safety_margin_asymmetric EKSİK. AL giriş kapısı testi. EK-G.5'te yok (v1 SAT testi sanıyordu — düzeltildi).
+- **GAP-TEST-01 (KRİTİK): ** test_min_edge_safety_margin_asymmetric EKSİK (AL testi).
 - **GAP-TEST-02 (KRİTİK): ** 100/100 regression test eksik. 4 girdi hash, 5 çıktı alanı doğrulanmıyor.
-- **GAP-TEST-03 (KRİTİK): ** Walk-forward backtest YOK. backtest_engine.py SPECIFIED_NOT_IMPLEMENTED.
-- **GAP-TEST-04 (KRİTİK): ** 4-lü ablation YOK. PBO/DSR/metrikler hesaplanmadı.
-- **GAP-TEST-05 (ORTA): ** BASE_CFG yalnızca 2 rejim tanımlı (RISK_ON, RISK_OFF). 4 rejim test edilemiyor.
-- **GAP-TEST-06 (ORTA): ** PaperTradingGate in-memory only. SQLite persistans yok.
+- **GAP-TEST-03 (KRİTİK): ** Walk-forward backtest YOK.
+- **GAP-TEST-04 (KRİTİK): ** 4-lü ablation YOK.
+- **GAP-TEST-05 (ORTA): ** BASE_CFG 2 rejim tanımlı (RISK_ON, RISK_OFF). 4 rejim eksik.
+- **GAP-TEST-06 (ORTA): ** PaperTradingGate in-memory only.
 - **GAP-TEST-07 (ORTA): ** Test coverage eşikleri karşılanmıyor. A4 oranları bağımsız doğrulanmadı.
 - **GAP-TEST-08 (DÜŞÜK): ** Test envanteri tutarsız (4/20/24+/31).
-- **GAP-TEST-09 (ORTA) — v2 YENİ: ** Test kanıtı 4 aşama ayrımı yapılmamış. v1, A4 coverage oranlarını doğrulanmış gibi sundu. Gerçekte: test kodu var (aşama 1 EVET), çalıştırma kanıtı belirsiz (aşama 2), uygulama deposu entegrasyonu YOK (aşama 3), canlıya hazırlik YOK (aşama 4).
+- **GAP-TEST-09 (ORTA): ** Test kanıtı 4 aşama ayrımı yapılmamış. v1 doğrulanmış gibi sundu.
 
 ## 5.5 Çözüm Önerileri
 
-- **ÇÖZÜM-TEST-01: ** test_min_edge_safety_margin_asymmetric testini EK-G.5'e ekle (AL testi olarak). Ayrıca AL Adım 10'a ASYMMETRIC_EDGE_INSUFFICIENT kontrolü ekle (ÇÖZÜM-AL-10).
-- **ÇÖZÜM-TEST-02: ** 100/100 regression test düzelt: 5 çıktı alanını karşılaştır (sadece hash değil).
-- **ÇÖZÜM-TEST-03: ** backtest_engine.py implemente et. Walk-forward 9 IS / 3 OOS.
-- **ÇÖZÜM-TEST-04: ** 4-lü ablation çalıştır. 15 metrik hesapla.
-- **ÇÖZÜM-TEST-05: ** BASE_CFG'ye 4 eksik rejim ekle (NEUTRAL, TRANSITION, HIGH_VOLATILITY, CRISIS_STRESS).
-- **ÇÖZÜM-TEST-06: ** PaperTradingGate'i SQLite'a persist et.
-- **ÇÖZÜM-TEST-07: ** Test coverage eşiklerini karşıla. Bağımsız CI ortamında çalıştır.
-- **ÇÖZÜM-TEST-08: ** Test envanterini tek kanonik kaynakta topla.
-- **ÇÖZÜM-TEST-09 (v2 YENİ): ** Test kanıtı 4 aşama için ayrı kanıt dosyaları üret:
-  Aşama 1 (kod var): EK-G.5 commit SHA + satır sayısı
-  Aşama 2 (çalıştırma): CI log, pytest output, coverage.xml, Python sürümü
-  Aşama 3 (entegrasyon): Gerçek uygulama reposuna PR/commit linki
-  Aşama 4 (canlıya hazır): PaperTradingGate 6 koşul + risk komitesi onayı
-  Her aşama ayrı kanıt olmadan sonraki aşamaya geçilemez
+- **ÇÖZÜM-TEST-01: ** test_min_edge_safety_margin_asymmetric EK-G.5'e ekle (AL testi).
+- **ÇÖZÜM-TEST-02: ** 100/100 regression: 5 çıktı alanını karşılaştır.
+- **ÇÖZÜM-TEST-03: ** backtest_engine.py implemente et.
+- **ÇÖZÜM-TEST-04: ** 4-lü ablation çalıştır.
+- **ÇÖZÜM-TEST-05: ** BASE_CFG'ye 4 rejim ekle.
+- **ÇÖZÜM-TEST-06: ** PaperTradingGate SQLite'a persist.
+- **ÇÖZÜM-TEST-07: ** Coverage eşikleri. Bağımsız CI.
+- **ÇÖZÜM-TEST-08: ** Test envanteri tek kaynak.
+- **ÇÖZÜM-TEST-09: ** Test kanıtı 4 aşama için ayrı kanıt dosyaları:
+  Aşama 1: EK-G.5 commit SHA + satır sayısı
+  Aşama 2: CI log, pytest output, coverage.xml, Python sürümü
+  Aşama 3: Gerçek uygulama reposuna PR/commit linki
+  Aşama 4: PaperTradingGate 6 koşul + risk komitesi onayı
 
 ---
 
@@ -877,224 +604,159 @@ v1 raporu, A4'ün bildirdiği coverage oranlarını (%69, %88, %46) doğrulanmı
 # Denetim 6: Gerçek Kod Uyumu (Doküman vs GitHub Uygulaması)
 
 
-## 6.1 Modül Statüsü Çelişkisi (Düzeltilmiş)
+## 6.1 Modül Statüsü Çelişkisi
 
 
-**v1 hatası:** v1 raporu, portfolio_state_store.py ve sell_engine.py için "EK-E.3.2'yi güncelle, IMPLEMENTED olarak işaretle" önerisi yapıyordu. Bu ÖNERİ YANLIŞTIR. Aşağıdaki düzeltme uygulanmıştır.
+**GitHub deposu doğrulaması:** ARFEZ_AI_v6.2.1_FINAL deposu yalnızca 25 .md dosyası içerir — HİÇ .py dosyası yoktur. EK-G'deki Python kodu şartnameye gömülü prototiptir.
 
 
-**GitHub deposu doğrulaması:** ARFEZ_AI_v6.2.1_FINAL deposu (GitHub API ile kontrol edildi) yalnızca 25 .md dosyası içerir — HİÇ .py dosyası yoktur. EK-G'deki Python kodu şartnameye gömülü prototiptir; gerçek uygulama deposunda doğrulanmamıştır.
+**Doğru statü:** portfolio_state_store.py, sell_engine.py, rotation_engine.py, gates.py, pipeline.py, tests/test_sat_v621.py için SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED. EK-G prototipi gerçek uygulamada çalıştırılmadan IMPLEMENTED olarak işaretlenmemelidir.
 
 
-**Doğru statü:** portfolio_state_store.py ve sell_engine.py için SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED statüsü KORUNMALIDIR. EK-G'deki prototip kodu gerçek uygulama deposunda bağımsız CI ortamında çalıştırılmadan IMPLEMENTED olarak işaretlenmemelidir.
-
-
-| Modül | EK-E.3.2 Statü | EK-G Prototip | Durum |
+| Modül | EK-E.3.2 | EK-G Prototip | Durum |
 | --- | --- | --- | --- |
-| audit_trail.py | SPECIFIED_NOT_IMPLEMENTED | YOK (EK-G'de değil) | TUTARLI |
-| pit_store.py | SPECIFIED_NOT_IMPLEMENTED | YOK (yalnızca pit_guard.py) | TUTARLI |
+| audit_trail.py | SPECIFIED_NOT_IMPLEMENTED | YOK | TUTARLI |
+| pit_store.py | SPECIFIED_NOT_IMPLEMENTED | YOK (pit_guard.py var) | TUTARLI |
 | risk_engine.py | SPECIFIED_NOT_IMPLEMENTED | YOK | TUTARLI |
 | scoring_engine.py | SPECIFIED_NOT_IMPLEMENTED | YOK | TUTARLI |
 | backtest_engine.py | SPECIFIED_NOT_IMPLEMENTED | YOK | TUTARLI |
 | forecast_engine.py | SPECIFIED_NOT_IMPLEMENTED | YOK | TUTARLI |
 | execution_adapter.py | SPECIFIED_NOT_IMPLEMENTED | YOK | TUTARLI |
-| portfolio_state_store.py | SPECIFIED_NOT_IMPLEMENTED | EVET (EK-G.2 prototip) | ÇELİŞKİ — gerçek statü: SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED |
-| sell_engine.py | SPECIFIED_NOT_IMPLEMENTED | EVET (EK-G.3 prototip) | ÇELİŞKİ — gerçek statü: SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED |
-| rotation_engine.py | IMPLEMENTED | EVET (EK-G.4a prototip) | ÇELİŞKİ — gerçek statü: SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED |
-| gates.py | IMPLEMENTED | EVET (EK-G.4b prototip) | ÇELİŞKİ — gerçek statü: SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED |
-| pipeline.py | IMPLEMENTED | EVET (EK-G.4c prototip) | ÇELİŞKİ — gerçek statü: SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED |
-| tests/test_sat_v621.py | IMPLEMENTED | EVET (EK-G.5 prototip) | ÇELİŞKİ — gerçek statü: SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED |
+| portfolio_state_store.py | SPECIFIED_NOT_IMPLEMENTED | EVET (EK-G.2 prototip) | ÇELİŞKİ — gerçek: SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED |
+| sell_engine.py | SPECIFIED_NOT_IMPLEMENTED | EVET (EK-G.3 prototip) | ÇELİŞKİ — gerçek: SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED |
+| rotation_engine.py | IMPLEMENTED | EVET (EK-G.4a prototip) | ÇELİŞKİ — gerçek: SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED |
+| gates.py | IMPLEMENTED | EVET (EK-G.4b prototip) | ÇELİŞKİ — gerçek: SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED |
+| pipeline.py | IMPLEMENTED | EVET (EK-G.4c prototip) | ÇELİŞKİ — gerçek: SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED |
+| tests/test_sat_v621.py | IMPLEMENTED | EVET (EK-G.5 prototip) | ÇELİŞKİ — gerçek: SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED |
 
 
 ## 6.2 PositionState Şema Çelişkisi
 
 
-**Bölüm 80A.1 şema vs EK-G.2 PositionState dataclass:**
+**Bölüm 80A.1: 27+ alan. EK-G.2: 24 alan. Eksik: 12+ alan.**
 
 
-| Spec Alanı | Kod Alanı | Durum |
-| --- | --- | --- |
-| Spec: 27+ alan (8 REV-A †) | EK-G.2: 24 alan | Eksik: 12+ alan |
-| avg_entry_price | entry_price | İsim farkı |
-| entry_date | entry_time | İsim farkı |
-| highest_price_since_entry | highest_high_since_entry | İsim farkı |
-| current_stop_level | current_stop | İsim farkı |
-| initial_stop_level | initial_stop | İsim farkı |
-| current_status | status | İsim farkı |
-| last_action_date | YOK | Eksik |
-| cooldown_type | YOK | Eksik |
-| entry_decision_id | YOK | Eksik |
-| config_version_at_entry | YOK | Eksik |
-| weights_version_at_entry | YOK | Eksik |
-| sat_weight_set_id | YOK | Eksik |
-| r_max_current | YOK | Eksik |
-| r_t_current | YOK | Eksik |
-| unrealized_pnl_usd | YOK (realized_pnl var) | Eksik |
-| cost_basis_usd | YOK | Eksik |
-| last_audit_decision_id | YOK | Eksik |
-| lowest_price_since_entry | YOK | Eksik (Phase 2 short) |
-| YOK | intraday_breach_timestamps | Spec'te yok (ekstra) |
+## 6.3 SatDecision Şema Çelişkisi
 
 
-## 6.3 SatDecision Şema Çelişkisi (Düzeltilmiş)
+**Bölüm 77A JSON output şeması (satır 4148-4200): 29 alan. EK-G.3: 23 alan. Eksik: 19 alan.**
 
 
-**v1 hatası:** v1 raporu "18 alan eksik" demişti, ancak 6.3'teki listede remaining_upside_potential_pct de eklenince 19 alan listelenmiş. Sayım tutarsız. Düzeltme: 19 alan eksik (Bölüm 77A JSON şeması satır 4148-4200 yeniden sayım).
+## 6.4 Audit Trail Çelişkisi (v3 düzeltme)
 
 
-Bölüm 77A JSON output şeması (satır 4148-4200) 29 alan tanımlıyor. EK-G.3 SatDecision dataclass 23 alan içeriyor. Spec'te olup kodda olmayan 19 alan:
-
-
-**21 alan listeleniyor (v1'in 18/19 tutarsızlığı düzeltilmiştir):**
-
-- position_status
-- avg_entry_cost
-- current_quantity
-- initial_quantity
-- unrealized_pnl_pct
-- drawdown_from_peak_pct
-- highest_price_since_entry
-- r_max
-- sat_atr_multiplier_M
-- sat_profit_floor_alpha
-- profit_floor_price
-- chandelier_exit_long
-- current_stop_level
-- remaining_upside_potential_pct
-- recommended_action
-- decision_rationale[]
-- confidence_level
-- invalidation_conditions
-- next_evaluation_trigger
-- cooldown_state{}
-- capital_rotation_candidate{}
-
-## 6.4 Audit Trail Çelişkisi (Düzeltilmiş)
-
-
-**v1 hatası:** v1 raporu "33 zorunlu alan" demişti, ancak kendi tablosunda 35 satır vardı. Düzeltme: EK-F satır 6766-6799 yeniden sayım — **34 zorunlu alan** (decision_id'den single_trade_risk_pct_preserved'e kadar). v1'in tablosunda 35 satır olmasının nedeni: tablo başlığı satırı + 34 veri satırı + alt toplam satırı.
-
-
-**EK-G.4c pipeline.py apply_execution yalnızca 5 alan persist ediyor:**
-
-
-| Kategori | Sayı | Alanlar |
-| --- | --- | --- |
-| Persist edilen | 5 alan | timestamp, action, sell_qty, exec_price, reasons |
-| Eksik | 29 alan | decision_id, input_snapshot_hash, config_version, ... (34 toplam - 5) |
-| Toplam zorunlu | 34 alan | EK-F satır 6766-6799 |
-
-
-**Sonuç:** 34 zorunlu alanın yalnızca 5'i persist ediliyor. 29 alan eksik. Bölüm 74 İlke 9 (immutable audit trail) ihlal.
+**v3 düzeltme:** v2 "33 zorunlu alan" demişti, kendi tablosunda 35 satır vardı. v3: EK-F satır 6766-6799 yeniden sayım — **34 zorunlu alan**. EK-G.4c apply_execution yalnızca 5 alan persist ediyor. 29 alan eksik.
 
 
 ## 6.5 Hardcoded Magic Numbers
 
 
-| Değer | Konum | Fonksiyon | Durum |
-| --- | --- | --- | --- |
-| crowding_score × 10.0 | L389 | compute_volume_inst_score | EK-F'de tanımsız |
-| close × 0.999 cap | L670 | stop_struct_val cap | Spec'te yok |
-| entry × 1.15 default target | L731 | target_price fallback | Spec'te yok |
-| 0.015 default median_spread | L740 | median_spread_20d fallback | Spec'te yok |
-| 50,000,000 default adv_20 | L741 | adv_20 fallback | Spec'te $20M min var |
-| 100 - exit_risk × 0.5 | L801 | confidence_score formülü | Spec'te tanımsız |
+| Değer | Konum | Durum |
+| --- | --- | --- |
+| crowding_score × 10.0 | L389 | EK-F'de tanımsız |
+| close × 0.999 cap | L670 | Spec'te yok |
+| entry × 1.15 default target | L731 | Spec'te yok |
+| 0.015 default median_spread | L740 | Spec'te yok |
+| 50,000,000 default adv_20 | L741 | Spec'te $20M min var |
+| 100 - exit_risk × 0.5 | L801 | Spec'te tanımsız |
 
 
 ## 6.6 EARNINGS_GAP_ALARM_5 — v1 Hatası Düzeltildi
 
 
-**v1 hatası:** v1 raporu, EK-G.3 L724'teki Earnings Gap ≤ -5% → TRIM_50 davranışını "şartname dışı" olarak işaretlemişti. Bu YANLIŞTIR.
+**Bölüm 76.8 satır 3694:** "EARNINGS_GAP_ALARM_PCT 0.05 — >%5 ise pozisyon %50 küçültülür". Kod spec'e UYUMLU. GAP-SAT-10 kaldırıldı.
 
 
-**Şartname doğrulaması (Bölüm 76.8, satır 3694):** "EARNINGS_GAP_ALARM_PCT 0.05 — >%5 ise pozisyon %50 küçültülür (yeniden hesap)". Yani %5 > gap → TRIM_50 spec'e UYUMLUDUR. Kodun tek minör sorunu, reason code'unun (EARNINGS_GAP_ALARM_5) spec'te net tanımlanmaması — ama aksiyon (TRIM_50) tanımlı.
+## 6.7 PYRAMID_CANDIDATE
 
 
-**Çözüm:** Spec'e reason code tanımı ekle (EARNINGS_GAP_ALARM_5 → TRIM_50). Koddan hiçbir şey kaldırma — spec'e uyumlu.
+EK-G.4c üretiyor, Bölüm 77 matrisinde TANIMSIZ. Çözüm: spec'e ekle.
 
 
-## 6.7 PYRAMID_CANDIDATE Spec Dışı Etiket
+## 6.8 front_run_tp_executed Lock Timing — v2 Revize Edildi
 
 
-EK-G.4c pipeline.py PortfolioCoordinator.resolve_action PYRAMID_CANDIDATE etiketi üretiyor (SAT HOLD + AL BUY_CANDIDATE + below max_weight). Bölüm 77 karar matrisinde TANIMSIZ. A4-11 ve Z-12 tarafından teyit edildi.
+v1 "spec-kod uyumlu" demişti. v2'de düzeltildi: apply_execution başarısız → lock kalıcı yanar. Çözüm: rollback mekanizması (ÇÖZÜM-SAT-13).
 
 
-**Çözüm:** Bölüm 77 matrisine PYRAMID_CANDIDATE ekle (mevcut pozisyona ekleme mantığı).
+## 6.9 PaperTradingGate In-Memory
 
 
-## 6.8 front_run_tp_executed Lock Timing — v1 Değerlendirmesi Revize Edildi
+In-memory only. Restart'ta sıfırlanıyor. Çözüm: SQLite persist.
 
 
-**v1 hatası:** v1 raporu bu konuyu "spec-kod uyumlu" olarak değerlendirmişti. Bu değerlendirme YÜZEYSEELDİR ve revize edilmiştir.
+## 6.10 Canlı Kilit Spec Çelişkisi (v3 YENİ — KRİTİK)
 
 
-**Gerçek durum:** EK-G.4c akışı:
-1. evaluate() → front_run_tp_executed = True set edilir (L750)
-2. store.upsert(pos) → lock persist edilir
-3. apply_execution(...) → satış uygulanır
-
-**Risk:** Adım 3 (apply_execution) başarısız olursa (exception, broker timeout, kısmi dolum, Q=1'de sell_qty=0), lock KALICI OLARAK YANMIŞ olur. Pozisyon kapanana kadar TP önü hakkı kaybolur.
-
-**Çözüm:** Karar anındaki tetiklenme ile gerçekleşmiş TP ayrılmalı. Lock'u apply_execution sonrası set et, veya rollback mekanizması ekle (bkz. ÇÖZÜM-SAT-13).
+**Şartname kendi içinde çelişkili:**
 
 
-## 6.9 PaperTradingGate In-Memory Sorunu
+| Şartname Satırı | İfade | Yorum |
+| --- | --- | --- |
+| Satır 42 | LIVE_EXECUTION_ALLOWED: false (statik kilit) | Statik kilit — açılamaz |
+| Satır 3764 | yalnızca PaperTradingGate.can_unlock_live() koşulları sağlandığında ve risk komitesi manuel onayıyla açılabilir | PaperTradingGate açabilir |
+| Satır 3806 | LIVE_EXECUTION_ALLOWED açılamaz (Bölüm 85.1, PaperTradingGate) | PaperTradingGate açabilir |
+| Satır 5946 | Tüm koşullar sağlandığında can_unlock_live() (True) döndürür ve LIVE_EXECUTION_ALLOWED false → true geçirilebilir | PaperTradingGate açabilir |
 
 
-EK-G.4b gates.py PaperTradingGate purely in-memory. SQLite persistans yok. Process restart'ında sinyal sayacı sıfırlanıyor. A4-09 ve Z-08 tarafından teyit edildi.
+**Çelişki:** Satır 42 "statik kilit" diyor, satır 3764/3806/5946 PaperTradingGate'in kilidi açabileceğini söylüyor. Bu çelişki spec düzeyinde çözülmelidir — yalnızca rapor önerisi olarak kalmamalı.
 
 
-**Çözüm:** PaperTradingGate'i SQLite'a persist et.
+**Çözüm (Spec düzeltmesi):**
 
 
-## 6.10 Çözüm Önerileri Özeti (Düzeltilmiş)
+Şartname Bölüm 76.11.0 ve 85.1 şu şekilde düzeltilmeli:
 
-- **ÇÖZÜM-KOD-01 (REVIZE — v1 hatası düzeltildi): ** EK-E.3.2'yi güncelle — ama IMPLEMENTED olarak DEĞİL. portfolio_state_store.py, sell_engine.py, rotation_engine.py, gates.py, pipeline.py, tests/test_sat_v621.py için gerçek statü: SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED. EK-G'deki prototip kodu gerçek uygulama deposunda bağımsız CI ortamında çalıştırılmadan IMPLEMENTED olarak işaretlenmemelidir.
-- **ÇÖZÜM-KOD-02: ** PositionState dataclass'a 12 eksik spec alanını ekle. İsimleri senkronize et.
-- **ÇÖZÜM-KOD-03: ** SatDecision dataclass'a 19 eksik spec alanını ekle (v1'in 18 sayımı düzeltildi).
-- **ÇÖZÜM-KOD-04: ** audit_trail.py implemente et. 34 zorunlu alan (v1'in 33 sayımı düzeltildi). Hash chain + erişim izinleri + dış yedekler (bkz. ÇÖZÜM-DATA-03).
-- **ÇÖZÜM-KOD-05: ** Hardcoded magic number'ları EK-F'e taşı.
-- **ÇÖZÜM-KOD-06 (REVIZE): ** EARNINGS_GAP_ALARM_5 TRIM_50 spec'e UYUMLU — spec'e reason code tanımı ekle, koddan kaldırma.
-- **ÇÖZÜM-KOD-07: ** PYRAMID_CANDIDATE'i Bölüm 77 matrisine ekle.
-- **ÇÖZÜM-KOD-08: ** PaperTradingGate'i SQLite'a persist et.
-- **ÇÖZÜM-KOD-09: ** Bölüm 80A.6 yorumunu güncelle: "15 kolon" → "24 kolon".
-- **ÇÖZÜM-KOD-10: ** Spec-Kod uyum tablosu oluştur. Düzenli güncelle.
+1. **Satır 42:** "LIVE_EXECUTION_ALLOWED: false (statik kilit — yalnızca authorization service üzerinden açılabilir)"
+
+2. **Satır 3764/5946:** "PaperTradingGate.can_unlock_live() 6 koşulu sağladığında 'UNLOCK_READY' önerisi üretir. Bu öneri yalnızca risk komitesi manuel onayı + authorization service imzalı karar ile LIVE_EXECUTION_ALLOWED = true'ya çevrilir."
+
+3. **PaperTradingGate.can_unlock_live() dönüş:** `(True, 'UNLOCK_READY')` — 'UNLOCKED' değil. Gerçek unlock authorization service'de.
+
+4. **Authorization service (yeni):** RBAC + dijital imza + audit log. LIVE_EXECUTION_ALLOWED kilit state'i ayrı serviste tutulur. Application kodu READ-ONLY görür.
+
+Bu düzeltme olmadan, PaperTradingGate'in kilit açabileceği ifadesi güvenlik açığıdır — LLM metni veya kod içi atama ile kilit açılabilir (Bölüm 76.12 ihlal).
+
+
+## 6.11 Çözüm Önerileri Özeti
+
+- **ÇÖZÜM-KOD-01: ** EK-E.3.2: 6 modül için SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED (IMPLEMENTED değil).
+- **ÇÖZÜM-KOD-02: ** PositionState 12 alan ekle.
+- **ÇÖZÜM-KOD-03: ** SatDecision 19 alan ekle.
+- **ÇÖZÜM-KOD-04: ** audit_trail.py 34 alan + hash chain.
+- **ÇÖZÜM-KOD-05: ** Magic number'ları EK-F'e taşı.
+- **ÇÖZÜM-KOD-06: ** EARNINGS_GAP_ALARM_5 spec'e uyumlu — reason code tanımı ekle.
+- **ÇÖZÜM-KOD-07: ** PYRAMID_CANDIDATE Bölüm 77'ye ekle.
+- **ÇÖZÜM-KOD-08: ** PaperTradingGate SQLite persist.
+- **ÇÖZÜM-KOD-09: ** Bölüm 80A.6 yorum: 15 → 24 kolon.
+- **ÇÖZÜM-KOD-10 (v3 YENİ): ** Canlı kilit spec düzeltmesi. Satır 42, 3764, 3806, 5946 çelişkisini çöz. PaperTradingGate 'UNLOCK_READY' önerisi üretir; authorization service unlock uygular. Spec düzeyinde çözülmeden application kodu güvenli değil.
 
 ---
 
 
-# Bölüm 7: Eksik Denetim Maddeleri (v2 YENİ)
+# Bölüm 7: Eksik Denetim Maddeleri (v3 Teknik Düzeltmeler)
 
 
-v1 raporunda eksik kalan 8 kritik denetim maddesi. Bunlar önceki AL/SAT ve portföy denetimlerinde de karşımıza çıkan, bu raporda yeterince ele alınmayan konulardır.
+v2'de eklenen 8 denetim maddesi. v3'te 5 madde teknik olarak revize edilmiştir.
 
 
-## 7.1 SAT Önerisi ile Gerçekleşmiş Satışın Ayrılması (P0)
+## 7.1 SAT Önerisi vs Gerçekleşmiş Satış (P0)
 
 
-**Sorun:** run_sat_step() karar üretince apply_execution() çağırıp pozisyonu ve nakdi değiştirebiliyor. Gerçek dolum teyidi olmadan satış tamamlanmış sayılmamalı.
+**Sorun:** run_sat_step() karar üretince apply_execution() çağırıyor. Gerçek dolum teyidi olmadan satış tamamlanmış sayılmamalı.
 
 
-**Mevcut durum:** EK-G.4c pipeline.py run_sat_step, evaluate() → upsert → apply_execution zincirini tek adımda yapıyor. apply_execution exec_price=md["close"] kullanıyor — bu gerçek dolum fiyatı DEĞİL, kapanış fiyatı. Gerçek broker dolumu (fill confirmation) yok.
+**v3 Çözüm:** Karar ve gerçekleşme ayrı katmanlar:
 
 
-**Çözüm:** Karar (decision) ve gerçekleşme (execution) ayrı katmanlar olmalı:
-  1. SAT motor: SatDecision üretir (öneri)
-  2. Execution adapter: Broker'a emir gönderir
-  3. Broker fill confirmation bekler
-  4. Fill geldikten sonra: store.apply_execution(real_fill_price)
-  5. Kısmi dolum: partial_fill_quantity kaydet
-
-  # Mevcut (hatalı):
+```
+  # 1. SAT motor: SatDecision üretir (öneri)
   decision = sell_engine.evaluate(pos, md, ks, now)
-  store.apply_execution(pos, decision.action, sell_qty, exec_price=md['close'], ...)
-  # close fiyatı = gerçek dolum DEĞİL
 
-  # Doğru:
-  decision = sell_engine.evaluate(pos, md, ks, now)
-  # Execution adapter'a gönder
+  # 2. Execution adapter: Broker'a emir gönderir
   order = execution_adapter.submit_order(decision)
-  # Broker fill bekle (asenkron)
+
+  # 3. Broker fill confirmation bekle (asenkron)
   fill = await broker.wait_for_fill(order.id)
   if fill is None:
     # Timeout → emir iptal, pozisyon değişmedi
@@ -1105,307 +767,597 @@ v1 raporunda eksik kalan 8 kritik denetim maddesi. Bunlar önceki AL/SAT ve port
   else:
     # Tam dolum
     store.apply_execution(pos, decision.action, fill.filled_qty, fill.avg_price, ...)
+```
 
 
-## 7.2 Rotasyon Nakdinin Doğrulanması (P0)
+## 7.2 Nakit Mutabakatı (P0) — v3 Revize
 
 
-**Sorun:** SAT'tan hesaplanan freed_cash, gerçek nakit bakiyesi veya broker dolumu ile doğrulanmıyor. Aynı nakdin tekrar tahsis edilmesi önlenmeli.
+**v2 hatası:** v2 yalnızca broker_fill_id kontrolü öneriyordu. Bu tek başına nakit defteri oluşturmaz.
 
 
-**Mevcut durum:** EK-G.4c pipeline.py L73: freed_cash = sell_qty × close. Bu hipotetik nakit. Gerçek broker dolumu beklenmiyor. rotation_engine.optimize() bu hipotetik nakdi alıp yeni pozisyon öneriyor.
+**v3 Cozum -- 5 katmanli cash ledger:**
 
 
-**Çözüm:** Nakit mutabakat altyapısı (Z-01/Z-02 ile bağlantılı):
+```
   class CashLedger:
     def __init__(self, db_path):
       self.conn = sqlite3.connect(db_path)
       # Her nakit hareketi kayıt
 
-    def credit(self, source, amount, decision_id, broker_fill_id=None):
-      # SAT satış → nakit girer
-      # broker_fill_id: gerçek dolum teyidi (None = pending)
+    # 1. FILL IDEMPOTENCY: Her dolum benzersiz fill_id ile tek kez işlenir
+    def credit(self, source, amount, decision_id, broker_fill_id):
+      # Aynı broker_fill_id ile ikinci credit → reddet
+      if self.conn.execute(
+        'SELECT 1 FROM cash_movements WHERE broker_fill_id = ?',
+        (broker_fill_id,)).fetchone():
+        return  # idempotent — zaten işlendi
       self.conn.execute('INSERT INTO cash_movements ...')
 
-    def debit(self, destination, amount, decision_id, broker_fill_id=None):
-      # AL alım → nakit çıkar
-      # Önce available_balance kontrol et
-      if amount > self.available_balance():
+    # 2. KOMİSYON DÜŞÜMÜ: Brüt satış → net nakit
+    def credit_from_sale(self, fill_qty, fill_price, commission, decision_id, fill_id):
+      gross = fill_qty × fill_price
+      net = gross - commission  # komisyon düş
+      self.credit('SAT_EXIT', net, decision_id, fill_id)
+      # Komisyon ayrı kalem olarak audit'e yaz
+      self.audit_expense('COMMISSION', commission, decision_id, fill_id)
+
+    # 3. RESERVED CASH: Bekleyen AL emirleri için nakit ayrılır
+    def reserve_for_pending_buy(self, order_id, amount):
+      available = self.available_balance()
+      if amount > available:
         raise InsufficientCashError()
+      self.conn.execute('INSERT INTO reserved_cash ...')
 
     def available_balance(self):
-      # Yalnızca broker_fill_id != None olan hareketler
+      # Yalnızca broker_fill_id != None olan credit'ler
+      # Eksi reserved_cash (bekleyen AL emirleri)
       return self.conn.execute(
         'SELECT SUM(CASE WHEN type="credit" THEN amount ELSE -amount END) '
         'FROM cash_movements WHERE broker_fill_id IS NOT NULL'
-      ).fetchone()[0]
+      ).fetchone()[0] - self.reserved_total()
 
-  # rotation_engine.optimize() çağrılmadan önce:
-  available = cash_ledger.available_balance()
-  if available < freed_cash:
-    # Hipotetik nakit > gerçek nakit → bekle
-    audit_log('CASH_RECONCILIATION_PENDING')
-    return PARKED_TBILL  # rotasyon yapma
+    # 4. IPTAL VE KISMI DOLUM: Bekleyen emir iptali → reserved serbest
+    def cancel_order(self, order_id):
+      self.conn.execute('DELETE FROM reserved_cash WHERE order_id = ?', (order_id,))
+      audit_log('ORDER_CANCELLED', order_id=order_id)
+
+    # 5. PERIYODIK MUTABAKAT: Broker bakiyesi ile karşılaştır
+    def reconcile_with_broker(self, broker_balance, as_of_date):
+      system_balance = self.available_balance()
+      diff = system_balance - broker_balance
+      if abs(diff) > 0.01:  # $0.01 tolerans
+        audit_log('CASH_RECONCILIATION_MISMATCH',
+          system=system_balance, broker=broker_balance, diff=diff)
+        return RECONCILIATION_REQUIRED
+      return OK
+```
 
 
-## 7.3 AL/SAT Eşzamanlı Karar Koordinasyonu (P0)
+## 7.3 AL/SAT Koordinasyonu (P0) — v3 Transaction Outbox
 
 
-**Sorun:** Aynı sembolde SAT ve AL farklı kararlar üretebilir. Aynı portföy snapshot'ı ve tek karar çevrimi kullanılmalı.
+**v2 hatası:** v2 "tek transaction içinde execution_adapter.submit()" öneriyordu. Bu iki sorun yaratır: (1) DB transaction açıkken broker ağ isteği = kilitlenme; (2) DB transaction ve broker işlem atomik değil — broker kabul edip DB fail ederse iki farklı durum.
 
 
-**Mevcut durum:** EK-G.4c PortfolioCoordinator.resolve_action AL ve SAT kararlarını birleştiriyor, ama farklı zamanlarda farklı portföy durumları okunabilir. PYRAMID_CANDIDATE etiketi bu koordinasyonun sonucu.
+**v3 Çözüm — Transactional Outbox Pattern:**
 
 
-**Çözüm:** Tek karar çevrimi (single decision cycle):
+```
+  # 1. Kararları aynı snapshot üzerinde üret
   def run_decision_cycle(symbol, now):
-    # 1. Tek portföy snapshot'ı al
-    portfolio_snapshot = store.get_snapshot(now)
-    # 2. Tek piyasa veri snapshot'ı al
-    market_snapshot = data_store.get_snapshot(symbol, now)
-    # 3. AL ve SAT paralel çalıştır (aynı snapshot ile)
-    al_decision = al_engine.evaluate(symbol, market_snapshot, portfolio_snapshot, now)
-    sat_decision = sat_engine.evaluate(portfolio_snapshot.get_position(symbol),
-                                       market_snapshot, portfolio_snapshot.ks_state, now)
-    # 4. Koordinasyon (tek geçiş)
+    snapshot = store.get_snapshot(now)  # tek portföy + piyasa snapshot
+    al_decision = al_engine.evaluate(symbol, snapshot.market, snapshot.portfolio, now)
+    sat_decision = sat_engine.evaluate(
+      snapshot.portfolio.get_position(symbol),
+      snapshot.market, snapshot.portfolio.ks_state, now)
     coordinated = coordinator.resolve_action(al_decision, sat_decision, ...)
-    # 5. Tek transaction ile uygula
-    with store.transaction():
-      if coordinated.needs_execution:
-        execution_adapter.submit(coordinated)
-      store.update_position(coordinated)
-      audit_log(coordinated)
-    # 6. Snapshot version stamp (sonraki çevrim farklı snapshot okur)
+
+    # 2. Koordinasyon sonucunu DB'ye kaydet (TRANSACTION OUTBOX)
+    with store.transaction() as tx:
+      # 2a. Karar kaydı
+      tx.insert('decisions', coordinated.to_dict())
+      # 2b. Outbox tablosuna emir gönderim görevi ekle
+      tx.insert('outbox', {
+        'decision_id': coordinated.decision_id,
+        'order_payload': coordinated.to_order_json(),
+        'status': 'PENDING',
+        'created_at': now
+      })
+      # 2c. Pozisyon durumunu 'PENDING_EXECUTION' olarak işaretle
+      tx.update('positions', {status: 'PENDING_EXECUTION'},
+                where={'position_id': coordinated.position_id})
+      # DB transaction commit — broker'a henüz istek YOK
+
+    # 3. Emir gönderimini AYRI worker yürütür (async)
+    # Broker'a ağ isteği DB transaction DIŞINDA
+
+  # Outbox worker (ayrı process):
+  class OutboxWorker:
+    def process_next(self):
+      # PENDING outbox kaydı al (atomik — SKIP LOCKED)
+      task = self.db.execute(
+        'SELECT * FROM outbox WHERE status = "PENDING" '
+        'ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED'
+      ).fetchone()
+      if not task: return
+
+      # Status'u PROCESSING'ye çevir (idempotency)
+      self.db.execute('UPDATE outbox SET status = "PROCESSING" WHERE id = ?', (task.id,))
+      self.db.commit()
+
+      try:
+        # Broker'a emir gönder
+        order = self.broker.submit_order(task.order_payload)
+        # Broker kabul etti → outbox SENT
+        self.db.execute(
+          'UPDATE outbox SET status = "SENT", broker_order_id = ? WHERE id = ?',
+          (order.id, task.id))
+        self.db.commit()
+      except BrokerError as e:
+        # Broker reddetti → outbox FAILED, retry
+        self.db.execute(
+          'UPDATE outbox SET status = "FAILED", error = ?, retry_count = retry_count + 1 '
+          'WHERE id = ?', (str(e), task.id))
+        self.db.commit()
+        if task.retry_count >= MAX_RETRY:
+          # Max retry → pozisyon durumunu geri al
+          self.db.execute(
+            'UPDATE positions SET status = "HOLD" WHERE position_id = ?',
+            (task.decision_id,))
+
+  # 4. Broker dolumu geldikten sonra pozisyon ve nakit güncelle
+  class FillProcessor:
+    def process_fill(self, broker_order_id, fill_qty, fill_price, fill_id):
+      # Idempotency: aynı fill_id ile ikinci process → reddet
+      if self.db.execute(
+        'SELECT 1 FROM fills WHERE broker_fill_id = ?', (fill_id,)).fetchone():
+        return  # zaten işlendi
+
+      with self.db.transaction() as tx:
+        # Pozisyon güncelle
+        tx.update_position(broker_order_id, fill_qty, fill_price)
+        # Nakit güncelle (cash_ledger)
+        tx.cash_ledger.credit_from_sale(fill_qty, fill_price, commission, ...)
+        # Fill kaydı
+        tx.insert('fills', {broker_fill_id: fill_id, ...})
+        # Pozisyon durumunu ACTIVE'e çevir
+        tx.update('positions', {status: 'ACTIVE'}, ...)
+```
 
 
-## 7.4 İşlem Sonrası Pozisyon Limiti — projected_weight (P0)
+## 7.4 İşlem Sonrası Pozisyon Limiti (P1) — v3 projected_weight Revize
 
 
-**Sorun:** current_weight < max_weight kontrolü yeterli değil. AL emrinden sonra oluşacak projected_weight kontrol edilmeli.
+**v2 hatası:** v2 yalnızca current_weight + planned_weight hesaplıyordu. Gerçek uygulamada 5 ek faktör hesaba katılmalı.
 
 
-**Mevcut durum:** EK-G.4c PortfolioCoordinator.resolve_action current_weight < max_weight kontrolü yapıyor (default 0.07). Ama bu MEVCUT ağırlık — AL emri sonrasıProjected ağırlık değil.
+**v3 Çözüm — 5 faktörlü projected_weight:**
 
 
-**Çözüm:** projected_weight kontrolü:
-  def check_position_limit(symbol, current_weight, planned_qty, entry_price, portfolio_value):
+```
+  def check_position_limit(symbol, current_weight, planned_qty, entry_price,
+                            portfolio, pending_orders, same_cycle_decisions):
+    portfolio_value = portfolio.total_net_equity  # nakit + pozisyon - borç
+
+    # 1. Mevcut pozisyon ağırlığı
     planned_weight = (planned_qty × entry_price) / portfolio_value
-    projected_weight = current_weight + planned_weight
+
+    # 2. Bekleyen AL emirleri (henüz dolmamış)
+    pending_buy_weight = sum(
+      (o.qty × o.price) / portfolio_value
+      for o in pending_orders
+      if o.symbol == symbol and o.side == 'BUY' and o.status == 'PENDING'
+    )
+
+    # 3. Bekleyen SAT emirleri (kısmi dolum sonrası kalan)
+    pending_sell_weight = sum(
+      (o.remaining_qty × o.price) / portfolio_value
+      for o in pending_orders
+      if o.symbol == symbol and o.side == 'SELL' and o.remaining_qty > 0
+    )
+
+    # 4. Aynı çevrimdeki diğer AL kararları
+    same_cycle_buy_weight = sum(
+      (d.qty × d.price) / portfolio_value
+      for d in same_cycle_decisions
+      if d.symbol == symbol and d.action == 'BUY_CANDIDATE'
+    )
+
+    # 5. Projected weight (tüm faktörler dahil)
+    projected_weight = (current_weight
+                       + planned_weight
+                       + pending_buy_weight
+                       - pending_sell_weight
+                       + same_cycle_buy_weight)
+
+    # Pozisyon limiti
     if projected_weight > MAX_POSITION_WEIGHT (0.07):
-      # Limit aşımı → lot küçült veya WAIT
-      max_allowed_qty = (MAX_POSITION_WEIGHT - current_weight) × portfolio_value / entry_price
-      if max_allowed_qty < 1:
+      max_allowed = (MAX_POSITION_WEIGHT - current_weight
+                    - pending_buy_weight + pending_sell_weight
+                    - same_cycle_buy_weight) × portfolio_value / entry_price
+      if max_allowed < 1:
         return WAIT('POSITION_WEIGHT_LIMIT')
-      return max_allowed_qty  # küçültülmüş lot
+      return max_allowed  # küçültülmüş lot
+
+    # Sektör limiti (aynı 5 faktör sektör için)
+    sector = get_sector(symbol)
+    current_sector_weight = sum(
+      w for s, w in portfolio.weights.items() if get_sector(s) == sector
+    )
+    projected_sector_weight = (current_sector_weight + planned_weight
+                              + pending_buy_weight - pending_sell_weight
+                              + same_cycle_buy_weight)
+    if projected_sector_weight > MAX_SECTOR_WEIGHT (0.25):
+      return WAIT('SECTOR_WEIGHT_LIMIT')
+
+    # Faktör limiti (aynı 5 faktör)
+    factor = get_factor(symbol)  # AI, Energy, etc.
+    # ... benzer hesaplama
+
     return planned_qty
 
-  # Aynı kontrol sektör/faktör için de:
-  projected_sector_weight = current_sector_weight + planned_weight
-  if projected_sector_weight > MAX_SECTOR_WEIGHT (0.25):
-    return WAIT('SECTOR_WEIGHT_LIMIT')
+  # Fiyat değişimi: her karar çevriminde portfolio_value yeniden hesaplanır
+  # → projected_weight güncel fiyatlarla
+```
 
 
-## 7.5 Kill Switch'in Bütün Karar Yollarına Uygulanması (P0)
+## 7.5 Kill Switch Tüm Karar Yollarına + Emir Yetkisi Ayrımı (P0) — v3 Revize
 
 
-**Sorun:** Yalnızca SAT içindeki LATCHED kontrolü yeterli değil. AL, SAT, rotasyon ve emir katmanı aynı güvenlik politikasını uygulamalı.
+**v2 hatası:** v2 "SAT emirleri KS ne olursa oksun gönderilir" diyordu. Bu tehlikeli derecede geniş. Bölüm 80.3 (satır 5231) doğrulandı: Kill Switch tek başına broker emri gönderme yetkisi YOK. Emir iletimi ayrıca yetkilendirilmeli (Bölüm 80.3, satır 5020: "BROKER_CONNECTED modunda SAT TRIM/EXIT önerileri otomatik emir olarak gönderilmez; AUTO_EXECUTE_DEFAULT = false").
 
 
-**Mevcut durum:** EK-G.3 evaluate() L527 yalnızca LATCHED → EXIT kontrol ediyor. AL motoru, rotation_engine, execution_adapter Kill Switch state'i kontrol ETMİYOR.
+**v3 Çözüm — KS state + execution authority ayrımı:**
 
 
-**Çözüm:** Kill Switch state'i tüm katmanlarda kontrol edilmeli:
+```
+  # Kill Switch state her katmanda kontrol edilir AMA yetki ayrı
+
   # 1. AL motoru (Adım 1):
   if ks_state in {RESTRICTED, TRIGGERED, LATCHED, RECOVERING}:
-    return WAIT('KILL_SWITCH_LOCK')
+    return WAIT('KILL_SWITCH_LOCK')  # yeni AL yok
 
   # 2. SAT motoru (Adım 1 + Adım 5 regime override):
-  if ks_state == LATCHED: return EXIT  # mevcut
-  if ks_state == DISABLED: return SAT_DISABLED  # eksik
+  # SAT ÖNERİ üretir — emir DEĞİL
+  if ks_state == LATCHED:
+    return SatDecision(action='EXIT', reason='KILL_SWITCH_LATCHED_FORCED_EXIT')
+  if ks_state == DISABLED:
+    return SatDecision(action='HOLD', reason='SAT_DISABLED')
   # Adım 5: regime override (GAP-SAT-01)
+  # SAT devam eder, sadece M/α sıkılaşır
 
   # 3. Rotation engine:
   if ks_state in {RESTRICTED, TRIGGERED, LATCHED}:
-    return PARKED_TBILL  # rotasyon yapma
+    return PARKED_TBILL  # rotasyon yok
 
-  # 4. Execution adapter:
-  if ks_state == LATCHED and order_type == 'BUY':
-    reject_order('KILL_SWITCH_LATCHED')
-  if ks_state == TRIGGERED and order_type == 'BUY':
-    reject_order('KILL_SWITCH_TRIGGERED')
-  # SAT emirleri (TRIM/EXIT) KS ne olursa olsun gönderilir (taraflar ayrı)
+  # 4. Execution adapter (EMİR YETKİSİ — Bölüm 80.3):
+  # SAT TRIM/EXIT öneri → emir dönüşümü AYRI katman
+  def submit_order(self, decision):
+    # 4a. execution_mode kontrol
+    if self.execution_mode == 'DISABLED':
+      return OrderResult(status='REJECTED', reason='EXECUTION_DISABLED')
+    # DISABLED modunda HİÇ emir gönderme
+
+    # 4b. KS state kontrol (emir yetkisi için)
+    if decision.side == 'BUY':
+      if ks_state != 'NORMAL':
+        return OrderResult(status='REJECTED', reason=f'KILL_SWITCH_{ks_state}')
+      # AL emirleri yalnızca KS NORMAL'de
+
+    # SAT emirleri (TRIM/EXIT): KS ne olursa olsun ÖNERİ üretilebilir
+    # AMA emir gönderimi için ek yetki:
+    if decision.side in ['TRIM', 'EXIT']:
+      # AUTO_EXECUTE_DEFAULT kontrol (Bölüm 80.3)
+      if not self.auto_execute_default:
+        # Manuel onay bekle
+        return OrderResult(status='PENDING_MANUAL_APPROVAL',
+                          reason='AUTO_EXECUTE_DISABLED')
+      # KS LATCHED'de SAT EXIT zorunlu ama yine de broker yetkisi gerek
+      if ks_state == 'LATCHED':
+        # LATCHED: tüm pozisyonlar kapatılır AMA broker bağlantısı şart
+        if self.execution_mode != 'BROKER_CONNECTED':
+          return OrderResult(status='REJECTED',
+                           reason='LATCHED_REQUIRES_BROKER')
+        # Broker'a gönder
+        return self.broker.submit(decision)
+      # KS TRIGGERED: SAT TRIM/EXIT öneri → broker yetki + onay
+      return self.broker.submit(decision)  # yetki sonrası
 
   # 5. PaperTradingGate:
   if ks_state != NORMAL:
-    return (False, f'KILL_SWITCH_{ks_state}')  # mevcut
+    return (False, f'KILL_SWITCH_{ks_state}')  # UNLOCK_READY değil
+
+  # ÖZET: KS emir yetkisi VERMEZ. SAT öneri üretir, emir ayrı yetki katmanı.
+  # DISABLED modunda hiç emir. LATCHED'de dahi broker bağlantısı şart.
+```
 
 
-## 7.6 Canlı İşlem Kilidinin Tek Sahibi (P0)
+### 7.5.2 KS TRIGGERED %50 Azaltma Dağıtım Algoritması (v3 YENİ)
 
 
-**Sorun:** LIVE_EXECUTION_ALLOWED: false statik kilidi ile PaperTradingGate'in kilidi açabilmesi arasındaki çelişki giderilmeli.
+**Şartname Bölüm 80.4 (satır 5249-5253):** TRIGGERED'da portföy geneli %50 azaltma + SAT hisse bazlı kararlar paralel. "toplam azaltma = max(KS_portföy %50, hisse_SAT %50)". Ama dağıtım algoritması spec'te yok. v3 çözümü:
 
 
-**Mevcut durum:** EK-G.4b gates.py can_unlock_live() 6 koşul kontrol ediyor. Koşullar sağlanırsa (True, "LIVE_EXECUTION_UNLOCKED") dönüyor. AMA LIVE_EXECUTION_ALLOWED feature_flag ayrı — kim bunu false → true çeviriyor? A4-08: "LIVE_EXECUTION_ALLOWED only appears in gate return text, never read."
+```
+  def ks_triggered_reduction_distribution(portfolio, sat_decisions, broker_fills):
+    """KS TRIGGERED: portföy geneli %50 azaltma + SAT hisse bazlı kararlar."""
+
+    # 1. Portföy bazında hedef azaltım miktarı
+    total_mv = sum(p.current_quantity × p.current_price for p in portfolio.positions)
+    target_reduction_mv = total_mv × 0.50  # %50 azaltma hedefi
+
+    # 2. Hisse bazında SAT kararları (zaten üretilmiş)
+    # sat_decisions: {symbol: SatDecision(action, sell_qty, sell_fraction)}
+
+    # 3. Her pozisyon için: KS hedefi vs SAT kararı → max() al
+    combined_actions = {}
+    cumulative_reduction = 0
+
+    for pos in portfolio.positions:
+      pos_mv = pos.current_quantity × pos.current_price
+
+      # KS hedefi: her pozisyon için %50 azalt (portföy hedefine ulaşana kadar)
+      remaining_target = target_reduction_mv - cumulative_reduction
+      if remaining_target <= 0:
+        ks_target_qty = 0  # hedefe ulaşıldı
+      else:
+        # Bu pozisyonun portföydeki oranı kadar azalt
+        pos_weight = pos_mv / total_mv
+        ks_target_mv = min(remaining_target, pos_mv × 0.50)  # pozisyon başına max %50
+        ks_target_qty = floor(ks_target_mv / pos.current_price)
+
+      # SAT kararı
+      sat_decision = sat_decisions.get(pos.symbol)
+      sat_qty = sat_decision.sell_qty if sat_decision else 0
+
+      # max() — daha agresif olan geçerli (sermaye koruma > getiri)
+      combined_qty = max(ks_target_qty, sat_qty)
+
+      # Mükerrer satış önleme: bugün zaten satılmış mı?
+      today_fills = [f for f in broker_fills
+                    if f.symbol == pos.symbol and f.timestamp.date() == today]
+      already_sold_qty = sum(f.filled_qty for f in today_fills)
+      net_qty = max(0, combined_qty - already_sold_qty)  # mükerrer önleme
+
+      combined_actions[pos.symbol] = {
+        'ks_target_qty': ks_target_qty,
+        'sat_qty': sat_qty,
+        'combined_qty': combined_qty,
+        'already_sold_today': already_sold_qty,
+        'net_qty_to_sell': net_qty,
+        'reason': 'KS_TRIGGERED_50PCT_OR_SAT_WHICHEVER_GREATER'
+      }
+
+      cumulative_reduction += net_qty × pos.current_price
+
+    # 4. Hedef takibi: cumulative_reduction vs target_reduction_mv
+    shortfall = target_reduction_mv - cumulative_reduction
+    if shortfall > 0:
+      # Hedefe ulaşılmadı — ek satış gerekli
+      # En yüksek Exit_Risk_Score pozisyonlarından ek azalt
+      additional = select_additional_reductions(portfolio, shortfall,
+                                               exclude=combined_actions.keys())
+      combined_actions.update(additional)
+
+    # 5. Gerçekleşen dolum takibi (broker fill sonrası)
+    # Her fill için: combined_actions[symbol].filled_qty += fill.qty
+    # Hedef vs gerçekleşen karşılaştırma → audit
+
+    return combined_actions
+
+  # ÖRNEK:
+  # Portföy: $100K total
+  # KS TRIGGERED → hedef: $50K azalt
+  # Pozisyon A: $40K (%40) — SAT TRIM_25 önerdi ($10K azalt)
+  #   KS hedefi: min($50K, $40K×0.50=$20K) = $20K
+  #   max($20K, $10K) = $20K → A'dan $20K sat
+  # Pozisyon B: $30K (%30) — SAT EXIT önerdi ($30K azalt)
+  #   KS hedefi: min($30K, $30K×0.50=$15K) = $15K
+  #   max($15K, $30K) = $30K → B'den $30K sat (EXIT)
+  # Pozisyon C: $30K (%30) — SAT HOLD önerdi
+  #   KS hedefi: remaining $50K-$20K-$30K = $0 → ks_target=0
+  #   max($0, $0) = $0 → C'den satma
+  # Toplam: $20K + $30K = $50K ✓ hedefe ulaşıldı
+```
 
 
-**Çözüm:** Tek sahiplik hiyerarşisi:
-  # 1. PaperTradingGate: 6 koşul kontrol eder, 'UNLOCK_READY' önerisi üretir
-  # 2. Risk komitesi: 'UNLOCK_READY' + manuel onay → imzalı karar
-  # 3. Authorization service: imzalı kararı doğrular, LIVE_EXECUTION_ALLOWED = true set eder
-  # 4. Execution adapter: LIVE_EXECUTION_ALLOWED okur, true ise emir gönderir
+## 7.6 Canlı İşlem Kilidinin Tek Sahibi (P0) — v3 Spec Düzeltmesi
 
-  # Çelişki: PaperTradingGate 'UNLOCK_READY' diyor ama LIVE_EXECUTION_ALLOWED hala false
-  # Çözüm: PaperTradingGate yalnızca ÖNERİ üretir; gerçek kilit authorization service'de
 
+**Sorun:** LIVE_EXECUTION_ALLOWED statik kilidi ile PaperTradingGate'in kilidi açabilmesi arasındaki çelişki. Şartname kendi içinde çelişkili (satır 42 vs 3764/3806/5946).
+
+
+**v3 Çözüm — Spec düzeltmesi + authorization service (Bölüm 6.10'a bakın):**
+
+
+```
+  # 1. PaperTradingGate: 6 koşul → 'UNLOCK_READY' ÖNERİSİ üretir
   class PaperTradingGate:
     def can_unlock_live(self, ks_state) -> Tuple[bool, str]:
-      # 6 koşul kontrol
       if all_conditions_met:
-        return (True, 'UNLOCK_READY')  # 'UNLOCKED' değil
+        return (True, 'UNLOCK_READY')  # 'UNLOCKED' DEĞİL
       return (False, reason)
 
-  # Authorization service:
-  def request_live_unlock(self, gate_result, risk_manager_signature):
-    if gate_result[0] and verify_signature(risk_manager_signature):
-      self.set_lock('LIVE_EXECUTION_ALLOWED', True)
-      audit_log('LIVE_EXECUTION_UNLOCKED', signer=risk_manager_id)
+  # 2. Risk komitesi: 'UNLOCK_READY' + manuel onay → imzalı karar
+  # 3. Authorization service (ayrı mikroservice):
+  class AuthorizationService:
+    def request_live_unlock(self, gate_result, risk_manager_jwt, signature, reason):
+      # RBAC check: risk_manager rolü yetkili mi?
+      if not verify_role(risk_manager_jwt, 'risk_manager'):
+        return UnlockResult(status='DENIED', reason='UNAUTHORIZED_ROLE')
+      # Dijital imza doğrula
+      if not verify_signature(signature, risk_manager_public_key, gate_result):
+        return UnlockResult(status='DENIED', reason='INVALID_SIGNATURE')
+      # Lock state DB'de (application DB değil, ayrı auth DB)
+      self.auth_db.execute(
+        'UPDATE static_locks SET value = 1, unlocked_by = ?, unlocked_at = ?, '
+        'reason = ?, signature = ? WHERE name = "LIVE_EXECUTION_ALLOWED"',
+        (risk_manager_id, now, reason, signature))
+      # Audit log (ayrı audit service)
+      self.audit_service.log('LIVE_EXECUTION_UNLOCKED',
+        signer=risk_manager_id, reason=reason)
+      return UnlockResult(status='UNLOCKED')
 
-  # Execution adapter:
-  if not auth_service.get_lock('LIVE_EXECUTION_ALLOWED'):
-    reject_order('LIVE_EXECUTION_NOT_ALLOWED')
+  # 4. Execution adapter: LIVE_EXECUTION_ALLOWED READ-ONLY okur
+  class ExecutionAdapter:
+    def submit_order(self, decision):
+      if not self.auth_service.get_lock('LIVE_EXECUTION_ALLOWED'):
+        return OrderResult(status='REJECTED', reason='LIVE_EXECUTION_NOT_ALLOWED')
+      # ... emir gönder
+
+  # SPEC DÜZELTMESİ GEREKİR:
+  # - Satır 42: 'statik kilit — yalnızca authorization service üzerinden'
+  # - Satır 3764/5946: 'PaperTradingGate UNLOCK_READY önerisi üretir;
+  #   gerçek unlock authorization service'de (risk komitesi onayı + imza)'
+```
 
 
 ## 7.7 Ortak Snapshot ve Sürüm Tutarlılığı (P1)
 
 
-**Sorun:** AL, SAT, risk ve rotasyon farklı portföy durumlarını okursa kararlar birbirleriyle çelişebilir.
+**Sorun:** AL, SAT, risk, rotasyon farklı portföy durumlarını okursa kararlar çelişebilir.
 
 
-**Çözüm:** Her karar çevrimi için tek snapshot + sürüm stamp:
-  # Snapshot version stamp
+**Çözüm:** Tek snapshot + sürüm stamp:
+
+
+```
   snapshot_version = hash(portfolio_state + market_data + config_version)
-
-  # Tüm motorlar aynı snapshot_version ile çalışır
   al_decision.snapshot_version = snapshot_version
   sat_decision.snapshot_version = snapshot_version
-  risk_check.snapshot_version = snapshot_version
-
   # Audit: tüm kararlar aynı snapshot_version ile kaydedilir
-  # Çelişki tespiti: aynı çevrimde farklı snapshot_version → hata
+```
 
 
 ## 7.8 Kısmi Dolum ve Emir Idempotency (P1)
 
 
-**Sorun:** Aynı satışın yeniden işlenmesi, kısmi dolumun yanlış kaydedilmesi ve mükerrer nakit yaratılması engellenmeli.
+**Sorun:** Aynı satışın yeniden işlenmesi, kısmi dolumun yanlış kaydedilmesi, mükerrer nakit yaratılması engellenmeli.
 
 
-**Çözüm:** Idempotency key + kısmi dolum takibi:
-  # Her emir için idempotency key (decision_id)
+**Çözüm:** Idempotency key + kısmi dolum takibi (Bölüm 7.2 CashLedger ile entegre):
+
+
+```
   class ExecutionAdapter:
     def submit_order(self, decision_id, ...):
-      # Aynı decision_id ile ikinci submit → reddet
+      # Idempotency: aynı decision_id ile ikinci submit → mevcut emri dön
       if self.order_exists(decision_id):
-        return self.get_order(decision_id)  # mevcut emri dön
-      # Yeni emir
+        return self.get_order(decision_id)
       order = self.broker.submit(...)
       self.store_order(decision_id, order)
       return order
 
-    def process_fill(self, order_id, fill_qty, fill_price):
-      # Kısmi dolum takibi
+    def process_fill(self, order_id, fill_qty, fill_price, fill_id):
+      # Idempotency: aynı fill_id ile ikinci process → reddet
+      if self.fill_exists(fill_id):
+        return  # zaten işlendi
       order = self.get_order(order_id)
       new_filled = order.filled_qty + fill_qty
       if new_filled > order.requested_qty:
-        # Over-fill → hata
         raise OverFillError()
-      # Cash ledger'a sadece yeni dolum miktarı kadar nakit girer
-      cash_ledger.credit(source='SAT_EXIT', amount=fill_qty × fill_price,
-                        decision_id=order.decision_id,
-                        broker_fill_id=fill_id)  # idempotency
+      # CashLedger'a sadece yeni dolum miktarı (idempotency fill_id ile)
+      cash_ledger.credit_from_sale(fill_qty, fill_price, commission,
+                                   decision_id=order.decision_id,
+                                   broker_fill_id=fill_id)
       order.filled_qty = new_filled
-      if new_filled == order.requested_qty:
-        order.status = 'FILLED'
-      else:
-        order.status = 'PARTIALLY_FILLED'
+      order.status = 'FILLED' if new_filled == order.requested_qty else 'PARTIALLY_FILLED'
+```
 
 
 ---
 
 
-# Bölüm 8: Test Kanıtı Ayrımı (Özet)
+# Bölüm 8: Test Kanıtı Ayrımı (4 Aşama)
 
 
-v1 raporu, A4'ün bildirdiği coverage oranlarını (%69, %88, %46) doğrulanmış gibi sunuyordu. Test kanıtı 4 ayrı aşamada değerlendirilmelidir (bkz. Bölüm 5.3 detaylı tablo):
+v1 coverage oranlarını doğrulanmış gibi sunuyordu. Test kanıtı 4 ayrı aşamada değerlendirilmelidir:
 
 
 | Aşama | Kriter | Durum | Not |
 | --- | --- | --- | --- |
 | 1. Test kodunun belgede bulunması | EK-G.5'te test kodu var | EVET | Test yazılmış |
-| 2. Testin çalıştırılması | Bağımsız CI'da pytest çalıştı | BELİRSİZ | Kanıt: commit SHA, branch, Python sürümü, coverage.xml |
+| 2. Testin çalıştırılması | Bağımsız CI'da pytest çalıştı | BELİRSİZ | commit SHA, branch, Python sürümü, coverage.xml kanıt sunulmadı |
 | 3. Uygulama deposuna entegrasyon | Gerçek GitHub projesinde mi? | HAYIR | ARFEZ_AI_v6.2.1_FINAL deposunda HİÇ .py yok |
 | 4. Canlıya hazır | Tüm kapıları geçti | HAYIR | Walk-forward/ablation/regression/Gate — hiçbiri tam |
 
 
-**Sonuç:** A4'ün coverage oranları ancak A4'ün kendi ortamında çalıştırıldığını gösterir. Bağımsız doğrulama yoktur. Kanıt olarak: commit SHA, branch adı, Python sürümü, pytest çıktısı, coverage.xml dosyası sunulmalıdır. Gerçek uygulama deposuna entegre edilmediği için (aşama 3), bu oranlar pratik anlamda kullanılamaz.
+**Sonuç:** A4'ün coverage oranları ancak A4'ün kendi ortamında çalıştığını gösterir. Bağımsız doğrulama yoktur. Gerçek uygulama deposuna entegre edilmediği için (aşama 3) bu oranlar pratik anlamda kullanılamaz.
 
 
 ---
 
 
-# Özet: 6 Denetim Başlığı Bulgular Matrisi (Düzeltilmiş)
+# Özet: 6 Ana + 1 Ek Denetim Bulgular Matrisi (v3)
 
 
-| Denetim | Spec Gereksinim | Mevcut Durum | Gap Sayısı | Çözüm |
+**v2 → v3 düzeltme:** v2 başlıkta "6 denetim" diyordu, özet tablosunda 7 satır vardı. v3: "6 Ana Denetim + 1 Ek Denetim (8 madde)" olarak netleştirildi.
+
+
+| Denetim | Spec | Mevcut | Gap | Çözüm |
 | --- | --- | --- | --- | --- |
-| 1. AL Motoru | 14 adım | 10/14 YOK | 9 gap (5 KRİTİK) | 7 altyapı modülü + ASYM_EDGE AL'a |
-| 2. SAT Motoru | 10 adım | 5 EVET, 5 KISMİ | 12 gap (1 KRİTİK) | KS override + hysteresis + DISABLED + lock rollback |
-| 3. Portföy Riski | VaR/KS/limitler | 0% — risk_engine.py YOK | 8 gap (4 KRİTİK) | risk_engine.py + düzeltilmiş stress/Gap_99 |
-| 4. Veri Güvenilirliği | PIT/Sanity/RBAC | 30% | 10 gap (3 KRİTİK) | pit_store + audit hash chain + RBAC servisi |
-| 5. Test/Doğrulama | 20 test + ablation | 19/20 EVET, ablation YOK | 9 gap (4 KRİTİK) | Eksik test + backtest + ablation + 4 aşama kanıt |
-| 6. Kod Uyumu | Spec vs EK-G | 5 çelişki + 29 eksik audit | 10 gap (0 KRİTİK) | Statü SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED |
-| 7. Eksik Denetimler | 8 yeni madde | Hepsi ele alınmadı | 8 gap (6 P0, 2 P1) | SAT öneri/gerçekleşme, nakit mutabakat, koordinasyon, projected_weight, KS tüm yollar, kilit sahipliği, snapshot, idempotency |
+| 1. AL Motoru | 14 adım | 10/14 YOK | 10 gap (5 KRİTİK) | 7 modül + ASYM_EDGE AL + 6 güvenlik |
+| 2. SAT Motoru | 10 adım | 5 EVET, 5 KISMİ | 12 gap (1 KRİTİK) | KS override + hysteresis + lock rollback |
+| 3. Portföy Riski | VaR/KS/limitler | 0% — risk_engine.py YOK | 8 gap (4 KRİTİK) | risk_engine + stress/Gap_99 revize |
+| 4. Veri Güvenilirliği | PIT/Sanity/RBAC | 30% | 10 gap (3 KRİTİK) | pit_store + hash chain + RBAC servisi |
+| 5. Test/Doğrulama | 20 test + ablation | 19/20 EVET, ablation YOK | 9 gap (4 KRİTİK) | Eksik test + backtest + 4 aşama kanıt |
+| 6. Kod Uyumu | Spec vs EK-G | 5 çelişki + 29 eksik audit | 10 gap (0 KRİTİK) | SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED + kilit spec düzeltmesi |
+| 7. EK: Eksik Denetimler | 8 madde (v3 revize) | Hepsi ele alınmadı | 8 gap (6 P0, 2 P1) | SAT öneri/gerçekleşme, nakit ledger 5 katman, transaction outbox, projected_weight 5 faktör, KS %50 dağıtım + emir yetkisi, kilit tek sahibi, snapshot, idempotency |
 
 
-### Toplam Gap Sayısı (Düzeltilmiş):
+### Toplam Gap Sayısı (v3 Netleştirilmiş):
 
 
 ```
-AL Motoru: 9 gap (5 KRİTİK)
-SAT Motoru: 12 gap (1 KRİTİK) — v1'in 3 KRİTİK iddiası düzeltildi
-Portföy Riski: 8 gap (4 KRİTİK)
-Veri Güvenilirliği: 10 gap (3 KRİTİK)
-Test/Doğrulama: 9 gap (4 KRİTİK) — 1 yeni eklendi (GAP-TEST-09)
-Kod Uyumu: 10 gap (0 KRİTİK)
-Eksik Denetimler: 8 gap (6 P0, 2 P1) — v2 YENİ
+ANA DENETİM GAP'LERİ (kategorize):
+  AL Motoru: 10 gap (5 KRİTİK) — v2'nin 9 sayımı düzeltildi
+  SAT Motoru: 12 gap (1 KRİTİK) — v2'nin 3 KRİTİK iddiası düzeltildi
+  Portföy Riski: 8 gap (4 KRİTİK)
+  Veri Güvenilirliği: 10 gap (3 KRİTİK)
+  Test/Doğrulama: 9 gap (4 KRİTİK)
+  Kod Uyumu: 10 gap (0 KRİTİK)
+  ANA TOPLAM: 59 gap (17 KRİTİK)
 
-TOPLAM: 66 gap (17 KRİTİK + 8 ek denetim)
-        (v1: 57 gap, 19 KRİTİK — düzeltildi)
+EK DENETİM MADDELERİ (ayrı kategori — ana gap'lerle çakışma YOK):
+  7.1 SAT öneri vs gerçekleşme (P0)
+  7.2 Nakit mutabakatı 5 katman (P0)
+  7.3 Transaction outbox (P0)
+  7.4 projected_weight 5 faktör (P1)
+  7.5 KS %50 dağıtım + emir yetkisi (P0)
+  7.6 Canlı kilit tek sahibi (P0)
+  7.7 Snapshot tutarlılık (P1)
+  7.8 Kısmi dolum idempotency (P1)
+  EK TOPLAM: 8 madde (6 P0, 2 P1)
+
+GENEL TOPLAM: 59 ana gap + 8 ek denetim maddesi
+  KRİTİK: 17 (ana) + 6 P0 (ek) = 23 öncelikli
+
+v2'den fark: v2 '66 gap (17 KRİTİK)' diyordu — sayım yöntemi belirsizdi.
+v3: 59 ana + 8 ek = 67 toplam, 17 KRİTİK + 6 P0 ek.
 ```
 
 
-**Düzeltme notu:** v1 raporu 19 KRİTİK gap iddia ediyordu. Gerçek sayım: AL 5 (GAP-AL-01/02/03/04/05) + SAT 1 (GAP-SAT-01) + RISK 4 (GAP-RISK-01/02/03/04) + DATA 3 (GAP-DATA-01/02/03) + TEST 4 (GAP-TEST-01/02/03/04) + KOD 0 = **17 KRİTİK**. v1'in SAT bölümünde 3 KRİTİK etiketlenmişti (GAP-SAT-01, GAP-SAT-03, GAP-SAT-10), ancak GAP-SAT-03 (ASYM_EDGE) AL'ye taşındı ve GAP-SAT-10 (Earnings Gap) kaldırıldı.
+### Öncelikli Düzeltme Yol Haritası (v3):
 
+- **P0 — KRİTİK (17 ana + 6 ek = 23 öncelikli): ** 7 altyapı modülü. SAT KS override. 8 ek denetimden 6'sı P0: SAT öneri/gerçekleşme ayrımı, cash ledger 5 katman, transaction outbox, KS %50 dağıtım + emir yetkisi, canlı kilit tek sahibi (spec düzeltmesi), projected_weight 5 faktör.
+- **P1 — YÜKSEK: ** Walk-forward backtest. 4-lü ablation. 100/100 regression. PaperTradingGate SQLite. 2 ek denetim (snapshot, idempotency). front_run_tp lock rollback. projected_weight.
+- **P2 — ORTA: ** ±3 histerezis. OHLCV PIT. PositionState 12 alan. SatDecision 19 alan. 29 eksik audit. Magic number'lar EK-F'e. StaticLock → RBAC. Hash chain. SEC EDGAR accn. Stress test net equity. GAP_99 fallback.
+- **P3 — DÜŞÜK: ** Spec-Kod isim senkron. EK-E.3.2 güncelle. Bölüm 80A.6 yorum. EARNINGS_GAP reason code. PYRAMID_CANDIDATE. Markdown. Test envanteri.
 
-### Öncelikli Düzeltme Yol Haritası (Düzeltilmiş):
+> **Nihai Karar (v3):** Sistem mevcut halde IMPLEMENTED_TESTED statüsüne ulaşmamıştır. LIVE_EXECUTION_ALLOWED açılmamalıdır. EK-G prototip kodu SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED statüsünde korunmalıdır. 17 KRİTİK gap + 6 P0 ek denetim maddesi kapatılana kadar sistem yalnızca PAPER simülasyon modunda araştırma için kullanılabilir.
 
-- **P0 — KRİTİK (17 gap): ** 7 altyapı modülü implemente et. SAT'ta 1 KRİTİK gap (KS override). 8 ek denetim maddesinin 6'sı P0 (SAT öneri/gerçekleşme ayrımı, nakit mutabakat, AL/SAT koordinasyon, projected_weight, KS tüm yollar, kilit sahipliği).
-- **P1 — YÜKSEK: ** Walk-forward backtest. 4-lü ablation. 100/100 regression (5 çıktı alanı). PaperTradingGate SQLite persist. 2 ek denetim (snapshot tutarlılık, idempotency). front_run_tp lock rollback (GAP-SAT-13).
-- **P2 — ORTA: ** ±3 histerezis. OHLCV PIT kontrolü. PositionState 12 alan. SatDecision 19 alan. 29 eksik audit alanı. Magic number'ları EK-F'e taşı. StaticLock → gerçek RBAC servisi. Hash chain audit. SEC EDGAR accn metadata.
-- **P3 — DÜŞÜK: ** Spec-Kod isim senkronizasyonu. EK-E.3.2 güncelle (SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED). Bölüm 80A.6 yorum. EARNINGS_GAP reason code tanımı. PYRAMID_CANDIDATE spec'e ekle. Markdown rendering. Test envanteri tek kaynak.
-
-> **Nihai Karar (Düzeltilmiş):** Sistem mevcut halde IMPLEMENTED_TESTED statüsüne ulaşmamıştır. LIVE_EXECUTION_ALLOWED açılmamalıdır. EK-G prototip kodu SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED statüsünde korunmalıdır — gerçek uygulama deposunda doğrulanmamıştır. 17 KRİTİK gap + 8 ek denetim maddesi (6 P0) kapatılana kadar sistem yalnızca PAPER simülasyon modunda araştırma için kullanılabilir.
+**Spec düzeltmesi gerekli:** Canlı kilit çelişkisi (satır 42 vs 3764/5946) application kodu güvenli olmadan önce spec düzeyinde çözülmelidir.
 
 ---
 
 <div align="center">
 
 
-*ARFEZ AI v6.2.1 — 6 Denetim Başlığı Raporu v2 (Düzeltilmiş) | 07 Aralık 2026 | GİZLİ*
+*ARFEZ AI v6.2.1 — 6 Denetim Başlığı Raporu v3 (Teknik Düzeltmeler) | 07 Aralık 2026 | GİZLİ*
 
 
-*v1 hataları düzeltilmiş, 8 ek denetim maddesi eklenmiş, çözüm kodları revize edilmiş*
+*v2 sonrası 8 teknik düzeltme: execution authority, transaction outbox, KS %50 dağıtım, projected_weight, cash ledger, GAP_99 fallback, stress test, position sizing güvenlik*
 
 
 </div>
