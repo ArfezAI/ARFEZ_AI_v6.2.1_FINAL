@@ -1,24 +1,23 @@
 # ARFEZ AI v7.0 — KANONİK BÜTÜNLEŞİK ANA ŞARTNAME VE TEK DOĞRULUK KAYNAĞI
 
 **Sürüm:** `ARFEZ AI v7.0` (`DOCUMENT_VERSION = 7.0`)  
-**Tarih:** `2026-12-08` *(Kayıpsız Bütünleşik Konsolidasyon — Tek Kanonik Dosya)*  
-**Kapsam:** `ARFEZ AI v6.2.1-REV-D` ana şartnamesinin (`KISIM I–V [Bölüm 0–73]`, `EK-A..EK-D`, `KISIM VI [Bölüm 74–87]`, `EK-E..EK-H`) %100 kayıpsız korunması ve aşağıdaki kaynakların eksiksiz birleştirilmiş konsolidasyonu:
-- `GOOGLEAI_ARFEZ_AI_MASTER_SPEC_v6.2.1_REV-D.md` (8.924 satır — kanonik gövde)
-- `GOOGLEAI_ARFEZ_AI_REV-D_DEGISIKLIK_LISTESI.md` (`REV-D-01..20` ve 49 alt öneri)
-- `GOOGLEAI_ARFEZ_AI_REV-D_ACIK_KONULAR.md` (`AK-01..AK-10`)
-- `GOOGLEAI_ARFEZ_AI_REV-D_DENETIM_RAPORU.md` & `GOOGLEAI_ARFEZ_AI_REV-D_SON_TUTARLILIK_DENETIMI.md`
-- `AK-01–AK-07 Nihai Ortak Karar & 7-Ajan Çapraz Denetim Raporu.md` (`REV-E` öncesi bütünleşik kapatma ve teknik taslaklar)
-- 7 Bağımsız Ajan Karar/Şartname Belgesi (`CLOUDE`, `GOOGLE`, `GEMINI`, `GROK`, `QWEN`, `GHADGPT`, `ZAI`)
+**Tarih:** `2026-12-08` *(Tek Ajanlı Sentez ve Doğrulanmış Bütünleşik Konsolidasyon — Tek Kanonik Dosya)*  
+**Çalışma Modeli:** Güncel sentez ve karar ajanı **`Google/Gemini`** olup kendisine sağlanan kanonik şartnameyi, `REV-D` belgelerini ve konsolide teknik raporları tek başına değerlendirir. Yedi ayrı yapay zekâ ajanı yeniden çalıştırılmaz veya zorunlu girdi olarak yeniden talep edilmez; önceki çoklu-ajan belgeleri yalnızca tarihsel köken/arka plan referansıdır.  
+**Kapsam:** `GOOGLEAI_ARFEZ_AI_MASTER_SPEC_v6.2.1_REV-D.md` (`8.924` satır — kanonik gövde, doğrulanan satır düzeyinde korunum) üzerine depodaki **`24`** gerçek kaynak dosyasının (`16` ana/denetim/ortak rapor/tarihsel köken belgesi + `AK-10` gereği aktarılmayan `8` `*_PROMPT.md` dosyası) doğrulanmış konsolidasyonu:
+- `GOOGLEAI_ARFEZ_AI_MASTER_SPEC_v6.2.1_REV-D.md` (`8.924` satır — ana şartname gövdesi)
+- `GOOGLEAI_ARFEZ_AI_REV-D_DEGISIKLIK_LISTESI.md` (`REV-D-01..20` ve `49` alt öneri), `ACIK_KONULAR.md` (`AK-01..AK-10`), `DENETIM_RAPORU.md`, `SON_TUTARLILIK_DENETIMI.md`
+- `AK-01–AK-07 Nihai Ortak Karar & 7-Ajan Çapraz Denetim Raporu.md` *(tek birleşik konsolide teknik kaynak; tarihsel başlığı korunmuştur)*
 - `ARFEZ_v8_0_DENETIM_ENVANTERI.md` (`V8-01..V8-32` + `v7` / `BULGU-001..022`) & `ARFEZ_AJAN_BELGELERI_KONTROL_RAPORU.md`
+- Tarihsel Köken Referansları *(güncel görevde zorunlu girdi değildir)*: `CLOUDE`, `GOOGLE`, `GEMINI`, `GROK`, `QWEN`, `GHADGPT`, `ZAI` bireysel AK belgeleri ve `ARFEZ_AI_v6.2.1_FINAL`
 
 ---
 
 ## YÖNETİCİ ÖZETİ VE YÖNETİŞİM ÇERÇEVESİ (v7.0)
 
-1. **Kayıpsız Konsolidasyon Kuralı:** `v6.2.1-REV-D` belgesindeki hiçbir tarihsel katman (`KISIM I–V`, `EK-A..EK-D`), kanonik formül, parametre tablosu, YAML bloğu veya `EK-G` gömülü Python prototipi silinmemiştir. Yeni eklenen bütünleşik karar, çapraz denetim, doğrulama, yol haritası ve izlenebilirlik katmanları **`EK-I` .. `EK-N`** ekleri ve KISIM VI içi açık etiketli **`v7.0 KONSOLİDASYON NOTU`** blokları halinde işlenmiştir.
+1. **Doğrulanmış Korunum İlkesi:** `GOOGLEAI_ARFEZ_AI_MASTER_SPEC_v6.2.1_REV-D.md` belgesindeki `8.922 / 8.924` satır birebir korunmuş, `2` satır eklemeli biçimde güncellenmiş; hiçbir tarihsel katman (`KISIM I–V`, `EK-A..EK-D`), kanonik formül, parametre tablosu, YAML bloğu veya `EK-G` prototip kodu silinmemiştir. Diğer konsolide, denetim ve tarihsel kaynaklar sentezlenmiş olup hangi kaynağın `TAM KORUNDU` vs `KISMEN KORUNDU` vs `DEĞİŞTİRİLDİ` vs `UYGULANAMAZ` statüsünde olduğu **`EK-N`** izlenebilirlik tablosunda açıkça gösterilir (kanıtsız `%100` iddiası yapılmaz).
 2. **Kesin Ayrım İlkesi (Gerçek vs Taslak vs Bekleyen Karar):**
    - **`[REV-D KANONİK GÜVENLİ VARSAYILAN]`:** `REV-D` ile doğrulanmış ve şu an aktif/kilitli yürürlükteki kural.
-   - **`[ORTAK TEKNİK ÖNERİ / REV-E TASLAK — OWNER_DECISION_REQUIRED]`:** 7 ajan ortak raporu ve teknik kapatma sürecinde formüle edilmiş, henüz proje sahibi / Risk Komitesi imzası bekleyen normatif tasarım taslağı. Sahip onayı olmadan tek taraflı yürürlüğe alınmaz.
+   - **`[ORTAK TEKNİK ÖNERİ / REV-E TASLAK — OWNER_DECISION_REQUIRED]`:** Konsolide `AK-01–AK-07` raporu ve teknik kapatma sürecinde formüle edilmiş, henüz proje sahibi / Risk Komitesi imzası bekleyen normatif tasarım taslağı. Sahip onayı olmadan tek taraflı yürürlüğe alınmaz.
    - **`null == OWNER_APPROVAL_PENDING → LOCKED`:** Henüz onaylanmamış sayısal eşikler `config/thresholds.yaml` taslak bloklarında `null` bırakılır; fallback değerle kilit açılmaz.
 3. **8 Değişmez Güvenlik ve Faz Kilidi (TÜM ŞARTNAMEDE DEĞİŞTİRİLMEDEN KORUNUR):**
    - `LIVE_EXECUTION_ALLOWED: false` *(Faz-3 `PaperTradingGate` + Kriptografik Komite Onayı + Config Commit olmadan asla `true` olmaz)*
@@ -34,20 +33,26 @@
    - **`PARTIALLY_APPROVED`**: Çekirdek hata/tutarsızlık giderilmiş, nihai politika/parametre seçimi `AK-xx` altında bekleyen madde.
    - **`REJECTED`**: Onaysız sabitleme veya mantık/güvenlik hatası nedeniyle reddedilen öneri (`REV-D-15`, `1 - Exit_Risk_Score/200`, `len(sig)>=16`, `Hata: +HYSTERESIS_BAND`, vb.).
    - **`OWNER_DECISION_REQUIRED`**: Proje Sahibi / Risk Komitesi / Güvenlik Sorumlusu imzası olmadan yürürlüğe konulamayacak açık karar.
-   - **`TECHNICAL_PROPOSAL`**: 7 ajan veya `REV-E` kapatma çalışmasınca geliştirilen olgun teknik taslak; sahip onayı sonrası kanonikleşir.
+   - **`TECHNICAL_PROPOSAL`**: Konsolide `AK-01–AK-07` raporu veya `REV-E` teknik kapatma çalışmasınca geliştirilen olgun teknik taslak; sahip onayı sonrası kanonikleşir.
    - **`DEFERRED`**: Faz-2/3 veya sonraki repo/ajan senkronizasyon fazına ertelenmiş iş (`AK-08..AK-10`).
    - **`UNVERIFIABLE` / `RUNTIME_UNVERIFIED` / `EXTERNAL_DATA_REQUIRED`**: Gerçek Python deposu, CI `pytest`, PostgreSQL `SKIP LOCKED`, `81A` ablation veya canlı SEC EDGAR/broker ekstresi olmadan doğrulanamayan öğeler (asla `PASS` veya `IMPLEMENTED` sayılmaz).
    - **`SPECIFIED_NOT_IMPLEMENTED`**: Şartnamede tanımlı, depo kodu ve test kanıtı yok.
    - **`SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED`**: `EK-G` gömülü prototip kodu mevcut; bağımsız `.py` paketi ve CI testi yok.
    - **`IMPLEMENTED`**: Yalnız gerçek repo commit'i ile kodlanmış (şu an depoda `0 .py` olduğu için `EK-G` modülleri bu statüde değildir).
-5. **Doküman Öncelik Hiyerarşisi:** `ARFEZ AI v7.0 (KISIM VI [Bölüm 74–87] + EK-F..N)` > `v6.2.1-REV-D` > `v6.2.1-REV-C` > `v6.2.1-REV-B` > `v6.2.1-REV-A` > `v6.2.1` > `v6.2` > `v6.1` > `v6.0` > `v5.0` > `v4.1` > `v4.0` > `v3.3` > `v3.2` > `v3.1` > `v3.0`.
+5. **Doküman Yetki ve Öncelik Hiyerarşisi (`v7.0`):**
+   - **Sürüm Önceliği:** `ARFEZ AI v7.0` > `v6.2.1-REV-D` > `v6.2.1-REV-C` > `v6.2.1-REV-B` > `v6.2.1-REV-A` > `v6.2.1` > `v6.2` > `v6.1` > `v6.0` > `v5.0` > `v4.1` > `v4.0` > `v3.3` > `v3.2` > `v3.1` > `v3.0`.
+   - **Bölüm Yetki Katmanları:**
+     1. *Normatif Kurallar ve Eşikler (Bağlayıcı):* **`KISIM VI (Bölüm 74–87)`** + **`EK-F (config/thresholds.yaml)`** + **`EK-J / EK-M`** *(yalnızca `REV-D` kilitli varsayılanlar yürürlüktedir; `OWNER_DECISION_REQUIRED` maddeleri sahip imzası olmadan pasiftir)*.
+     2. *Yardımcı Referans Prototip Kod:* **`EK-G`** *(`SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED` — `KISIM VI` ve `EK-F` ile çelişemez)*.
+     3. *Değişiklik Kaydı, Modül Statüsü ve İzlenebilirlik (Bilgilendirici / Durum Bildirici — Normatif Eşik Üretmez):* **`EK-E`** *(`E.2.5.3`, `E.3.1`, `E.3.2` ve `E.5` alt bölümleri `REV-D` ile güncellenmiş güncel modül uygulama statülerini içerir; `E.1`–`E.2.6` ve `E.4` tarihsel `v5.0–REV-B` değişiklik kayıtlarıdır)* + **`EK-H`** + **`EK-I .. EK-N`** *(`EK-E` ile çelişki halinde `KISIM VI`, `EK-F` ve `v7.0` ekleri üstündür)*.
+     4. *Salt Tarihsel İz (Yürürlükte Değildir):* `KISIM I–V (Bölüm 0–73)` + `EK-A`, `EK-B`, `EK-C`, `EK-D`.
 6. **Yeni Ekler Haritası (v7.0):**
    - `EK-I`: REV-D Konsolidasyon ve Değişiklik Kayıt Defteri (`REV-D-01..20` + 49 alt öneri + `V8-01..32`)
    - `EK-J`: `AK-01–AK-10` Birleşik Karar ve Normatif Teknik Şartname Matrisi
-   - `EK-K`: 7-Ajan Çapraz Denetim, Anlaşmazlıklar ve Bağımsız Doğrulama Kaydı
+   - `EK-K`: Tek Ajanlı Kaynak Değerlendirmesi, Anlaşmazlıklar ve Bağımsız Doğrulama Kaydı
    - `EK-L`: Test, Doğrulama ve Kanıt Kayıt Defteri (Statik vs Çalıştırılamamış Test Ayrımı)
    - `EK-M`: Açık Kararlar (`OWNER_APPROVAL_REQUIRED`) ve Sonraki Uygulama Fazı Yol Haritası (`AK-08..AK-10`)
-   - `EK-N`: Şartname Bütünlüğü ve Kaynak-Hedef İzlenebilirlik Matrisi
+   - `EK-N`: Şartname Bütünlüğü ve Kaynak-Hedef İzlenebilirlik Matrisi (`24` Gerçek Kaynak)
 
 ---
 
@@ -219,7 +224,7 @@ Her konuda (ağırlık tablosu, ana döngü şeması, Excel sekmeleri, risk eşi
 | v6.2.1-REV-B | 2026-12-03 | **22 Bağımsız Denetim Bulgusunun (BULGU-001–022) Entegrasyonu:** Birim tutarlılığı (USD/pay), mesafe bazlı `STOP_STRUCTURAL_BREAK` (`D_struct > 1.5·D_ATR`), `Target_blended` + `c_round_trip` tabanlı `Effective_RR_Net`, `R_gain` tabanlı Profit Floor, `tc_util`/`net_ret_adv` rotasyonu, NYSE iş günü cooldown, Bölüm 87 öz-yeterli çekirdek sözleşmeleri ve EK-G düzeltmeleri eklendi. |
 | v6.2.1-REV-C | 2026-12-07 | **Kanonik Tekilleştirme ve İç Tutarlılık Revizyonu (Google & Z.AI REV-C Aşaması):** `80.4` ↔ `EK-F` rejim parametreleri eşlendi; `79.2`/`76.11.7.1` `Effective_RR_Net` tekilleştirildi; `79.1` short yapısal stop mesafe bazlı yapıldı; `EK-F` `TRIM_75_THRESHOLD=85`/`EXIT_THRESHOLD=92` düzeltildi; `76.11.6` `0.62` payda düzeltildi; `LIVE_EXECUTION_ALLOWED` ↔ `PaperTradingGate` ayrımı netleştirildi; `TRIM_25` cooldown `1` iş günü yapıldı; `R_max`/`0.95` kalıntıları temizlendi; `77` `%95`/`%70` ve `78A.5.3` `GrowthLoss` düzeltildi; `77A` Intraday Collar & JSON düzeltildi; `86.2` `tc_util`/`net_ret_adv`, `80A.6`, `EK-E.3.2`, `76.7.1` ve `EK-G` yamalandı. |
 | v6.2.1-REV-D | 2026-12-07 | **Nihai Birleştirme ve Bağımsız Doğrulama Revizyonu:** Orijinal (`v6.2.1-REV-B`), Google `REV-C` (`REV-C-01..13`) ve Z.AI `REV-C` (`RC-01..30`) çalışmaları tek tek doğrulandı. Doğrulanmış Z.AI katkıları (`RC-23` `liquidity_confidence_eod_no_intraday`, `RC-24` 3 koşullu `LIVE_EXECUTION_ALLOWED` kuralı, `RC-25` `PYRAMID_CANDIDATE` erteleme notu) entegre edildi; her iki REV-C'de kalan 5 kalıntı (`76.11.5`/`86` `TC_{i→j}`, `85.1` `ROTATION_CASH_DEFAULT`, `EK-E.1` tablo + Notion `text` artıkları, `EK-E.2.5.3`/`E.3.1` çelişkili statü metni, `EK-G.3` `liquidity_confidence_eod_no_intraday` okuması) giderildi; tüm karar bekleyen noktalar `OWNER_DECISION_REQUIRED` olarak işaretlendi. |
-| v7.0 | 2026-12-08 | **Tam Kapsamlı Konsolidasyon, 7-Ajan Çapraz Denetim ve Normatif Kapatma Sürümü:** `ARFEZ AI v6.2.1-REV-D` (%100 kayıpsız temel) üzerine `REV-D` denetim/değişiklik/açık konu belgeleri, `AK-01–AK-07 Nihai Ortak Karar & 7-Ajan Çapraz Denetim Raporu` (`REV-E` kapatma taslakları), 7 ayrı ajan tasarım belgesi (`CLOUDE`, `GOOGLE`, `GEMINI`, `GROK`, `QWEN`, `GHADGPT`, `ZAI`) ve `ARFEZ_v8_0_DENETIM_ENVANTERI` / `ARFEZ_AJAN_BELGELERI_KONTROL_RAPORU` birleştirildi. 8 güvenlik/faz kilidi (`LIVE_EXECUTION_ALLOWED=false`, `AUTO_EXECUTE_DEFAULT=false`, `PHASE_1_CORE_ONLY=true`, `ENABLE_PYRAMIDING=false`, `ENABLE_ASYMMETRIC_TPSL=false`, `ENABLE_CAPITAL_ROTATION=false`, `ENABLE_S_VOLUME_INST=false`, `ENABLE_S_VALUATION=false`) korundu; aktif kurallar ile `[ORTAK TEKNİK ÖNERİ / REV-E TASLAK — OWNER_DECISION_REQUIRED]` önerileri açıkça ayrıştırıldı; bağımsız AST/aritmetik kontroller (`BAĞIMSIZ MATEMATİKSEL DOĞRULAMA`) ve `EK-I..EK-N` eklendi. |
+| v7.0 | 2026-12-08 | **Tek Ajanlı (Google/Gemini) Bütünleşik Konsolidasyon ve Denetimli Kapatma Sürümü:** `GOOGLEAI_ARFEZ_AI_MASTER_SPEC_v6.2.1_REV-D.md` (`8.922/8.924` satır birebir, `2` satır eklemeli) temel alınarak `REV-D` denetim/değişiklik/açık konu belgeleri, `AK-01–AK-07 Nihai Ortak Karar & 7-Ajan Çapraz Denetim Raporu` (konsolide teknik kaynak), `ARFEZ_v8_0_DENETIM_ENVANTERI`, `ARFEZ_AJAN_BELGELERI_KONTROL_RAPORU` ve tarihsel köken belgeleri birleştirildi (`24` gerçek girdi kaynağı). 8 güvenlik/faz kilidi (`LIVE_EXECUTION_ALLOWED=false`, `AUTO_EXECUTE_DEFAULT=false`, `PHASE_1_CORE_ONLY=true`, `ENABLE_PYRAMIDING=false`, `ENABLE_ASYMMETRIC_TPSL=false`, `ENABLE_CAPITAL_ROTATION=false`, `ENABLE_S_VOLUME_INST=false`, `ENABLE_S_VALUATION=false`) korundu; aktif kurallar ile `[ORTAK TEKNİK ÖNERİ / REV-E TASLAK — OWNER_DECISION_REQUIRED]` önerileri ayrıştırıldı; `EK-E`'nin durum-bildirici yetkisi tanımlandı ve `EK-I..EK-N` eklendi. |
 
 
 DOCUMENT_VERSION, APP_VERSION, MODEL_VERSION, SCORE_VERSION, DATA_SCHEMA_VERSION, PROMPT_VERSION kimlikleri v3.2-A maddesi uyarınca ayrı izlenir. **v7.0 itibarıyla DOCUMENT_VERSION = 7.0** olarak sabitlenmiştir; `config/thresholds.yaml` temel kilitli sürümü `v6.2.1-REV-D / v7.0-LOCKED` olarak korunur (`OWNER_DECISION_REQUIRED` maddeleri onaylanana kadar ek taslak anahtarlar `null`/kilitlidir). Eski "DOCUMENT_VERSION = 3.3 / 6.2 / 6.2.1-REV-B / 6.2.1-REV-C" ifadeleri tarihsel nottur; aktif hüküm değildir.
@@ -3850,6 +3855,7 @@ feature_flags:
   ENABLE_ASYMMETRIC_TPSL: false         # REV-A: Asimetrik TP/SL + dinamik tampon (Bölüm 76.11.7, 79B)
                                         # Açılması için: COLD_START değil + Faz 2 ablation A→D (Bölüm 81A) onayı
   LIVE_EXECUTION_ALLOWED: false         # STATİK KİLİT — Paper Gate + Komite onayı olmadan açılamaz
+  ENABLE_PYRAMIDING: false              # REV-D / v7.0 güvenli varsayılan (EK-F ile senkron — AK-05)
 ```
 
 `PHASE_1_CORE_ONLY = true` iken yalnızca Faz 1 çekirdek kâr koruma katmanı (`PortfolioStateStore`, Chandelier Exit, Profit Floor, kademeli TRIM ve Cooldown) aktiftir; `S_Volume/Inst`, `S_Valuation` ve Capital Rotation kapalıdır ve ağırlıkları `normalize_weights` (Bölüm 78A.5) tarafından teknik alt motorlara (`S_trend`, `S_momentum`) orantılı dağıtılır.
@@ -4173,7 +4179,7 @@ Bu akış, tüm eski akışları (Bölüm 30, 47.1, 61.16, 61.20, 71.1) geçersi
 
    > **REV-D Notu (`PYRAMID_CANDIDATE` — `OWNER_DECISION_REQUIRED` / `AK-05` / `V8-29`):** `EK-G.4c` prototipindeki `PortfolioCoordinator.resolve_action` bazı hallerde `PYRAMID_CANDIDATE` döndürmektedir; ancak piramit kurma (`pyramiding`) `Bölüm 76.11.0` kapsamında Faz-2 ertelenmiş (`DEFER`) listededir ve bu etiket Adım 13 matrisinde tanımlı değildir. Karar kesinleşene kadar (`ENABLE_PYRAMIDING: false` bayrağı tanımlanıp matrise eklenene veya prototipten kaldırılana kadar) `PYRAMID_CANDIDATE` üretimi `BUY_CANDIDATE (PULLBACK)` / `BUY_CANDIDATE` kapsamında değerlendirilmelidir.
    >
-   > **`v7.0` Konsolidasyon Notu (`AK-05` — Bkz. `EK-J.5`, `EK-K`):** `[ORTAK TEKNİK ÖNERİ / REV-E TASLAK — OWNER_DECISION_REQUIRED]` `77 Adım 13` "açık pozisyon yoksa" önkoşuluyla çelişmemesi için `ENABLE_PYRAMIDING: false` kilitlenir ve açık pozisyonda `al_action == "BUY_CANDIDATE"` geldiğinde `PortfolioCoordinator.resolve_action()` **`HOLD`** (`reason = "PYRAMIDING_DISABLED_PHASE_1"`) döndürmelidir (`QWEN`, `GHADGPT`, `CLOUDE` & Ortak Kapatma mutabakatı).
+   > **`v7.0` Konsolidasyon Notu (`AK-05` — Bkz. `EK-J.5`, `EK-K`):** `[ORTAK TEKNİK ÖNERİ / REV-E TASLAK — OWNER_DECISION_REQUIRED]` `77 Adım 13` "açık pozisyon yoksa" önkoşuluyla çelişmemesi için `ENABLE_PYRAMIDING: false` kilitlenir ve açık pozisyonda `al_action == "BUY_CANDIDATE"` geldiğinde `PortfolioCoordinator.resolve_action()` **`HOLD`** (`reason = "PYRAMIDING_DISABLED_PHASE_1"`) döndürmelidir (Konsolide AK kapatma kararı; tarihsel köken görüşleri: `QWEN`, `GHADGPT`, `CLOUDE`).
 
    **Ufuk Çelişkisi Yönetimi (Pullback Kuralı):**
    Eğer Günlük Yön = BEARISH/NEGATIVE VE Uzun Vade (1Y/3M) Yön = BULLISH/POSITIVE ise:
@@ -6331,6 +6337,8 @@ API ve Excel çıktıları aynı `analysis_id` ve veri snapshot'ı üzerinden a�
 
 
 # EK-E — v6.2 DEĞİŞİKLİK KAYDI, KABUL KRİTERLERİ VE TESLİMAT TANIMI
+
+> **`v7.0` Yetki Hiyerarşisi Statü Notu (`EK-E`):** `EK-E` normatif eşik veya karar kuralı üreten birincil kaynak **değildir** (bu yetki yalnızca `KISIM VI [Bölüm 74–87]` + `EK-F` + onaylı `EK-J / EK-M`'dedir). Ancak `EK-E` salt eski/geçersiz tarihsel iz de değildir: `E.2.5.3`, `E.3.1`, `E.3.2` ve `E.5` alt bölümleri `REV-D` ile güncellenmiş **güncel modül uygulama statüsü ve kabul kapısı özeti** taşır (`SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED` / `SPECIFIED_NOT_IMPLEMENTED`); `E.1`–`E.2.6` ve `E.4` ise `v5.0–REV-B` tarihsel değişiklik kayıtlarıdır. `v7.0` değişiklik, AK ve doğrulama kayıtları `EK-I..EK-N` ile genişletilmiştir; çelişki halinde `KISIM VI`, `EK-F` ve güncel `v7.0` ekleri üstündür.
 
 v6.2 not: Bu ek v5.0/v6.0/v6.1 değişiklik kaydını ve v6.2 hedefli SAT Motoru entegrasyon kaydını içerir. v6.2 için yeni değişiklik kayıtları E.2.5 ve E.6'dadır.
 Belge statüsü: Bu ek, v5.0 (KISIM VI) değişikliklerinin özetini, v6.0 düzeltme paketini, v6.1 hedefli düzeltmelerini ve v6.2 SAT Motoru entegrasyonunu içerir. KISIM VI'nın tamamlayıcısıdır.
@@ -9212,7 +9220,7 @@ Bu ek, `ARFEZ AI v6.2.1-REV-D` konsolidasyonunda işlenen **20 tekilleştirilmi�
 
 # EK-J — `AK-01–AK-10` BİRLEŞİK KARAR VE NORMATİF TEKNİK ŞARTNAME MATRİSİ
 
-Bu ek, `GOOGLEAI_ARFEZ_AI_REV-D_ACIK_KONULAR.md` içinde tanımlanan **10 açık konunun (`AK-01`..`AK-10`)**, 7 bağımsız ajanın (`CLOUDE`, `GOOGLE`, `GEMINI`, `GROK`, `QWEN`, `GHADGPT`, `ZAI`) ve `AK-01–AK-07 Nihai Ortak Karar & 7-Ajan Çapraz Denetim Raporu.md` (`REV-E` öncesi bütünleşik kapatma raporu) çerçevesindeki tam normatif teknik karşılığını içerir.
+Bu ek, `GOOGLEAI_ARFEZ_AI_REV-D_ACIK_KONULAR.md` içinde tanımlanan **10 açık konunun (`AK-01`..`AK-10`)**, tek yetkili sentez ajanı **`Google/Gemini`** tarafından `AK-01–AK-07 Nihai Ortak Karar & 7-Ajan Çapraz Denetim Raporu.md` (konsolide teknik kaynak; tarihsel başlığı korunmuştur) ve tarihsel köken belgeleri üzerinden değerlendirilmiş normatif teknik karşılığını içerir. *(Önceki 7 ayrı ajan belgesi yalnızca tarihsel köken bilgisidir; güncel süreçte yeniden çalıştırılmaz.)*
 
 > **BAĞLAYICI AYRIM KURALI (`v7.0`):**
 > - **`[REV-D KANONİK GÜVENLİ VARSAYILAN]`:** Şu an yürürlükte olan güvenli/kilitli davranış.
@@ -9224,9 +9232,9 @@ Bu ek, `GOOGLEAI_ARFEZ_AI_REV-D_ACIK_KONULAR.md` içinde tanımlanan **10 açık
 
 - **Mevcut Sorun (`REV-D`):** `LIVE_EXECUTION_ALLOWED: false` statik kilitlidir ve `PaperTradingGate.can_unlock_live()` salt-okunur `(True, "LIVE_EXECUTION_UNLOCK_READY")` döndürür (`76.11.0`, `85.1`, `EK-G.4b`). Ancak v7 referans koddaki `verify_ks_override_auth` yalnızca `len(signature) >= 16` kontrolü yapmakta; PKI, quorum, TTL, replay nonce ve `config_hash` bağlaması bulunmamaktadır.
 - **Etkilenen Bölümler/Ekler:** `Kapak`, `76.11.0`, `76.12`, `77 Adım 3`, `85.1`, `EK-E.2.5.3`, `EK-F`, `EK-G.4b`, `AK-08`.
-- **7 Ajanın Pozisyonları:**
-  - `GOOGLE`, `CLOUDE`, `QWEN`, `ZAI`, `GEMINI`: Hibrit **Seçenek A + B** (Statik YAML kilidi + Runtime `AuthorizationService`), Risk Komitesi imzasında **Ed25519 (RFC 8032)** + **JCS (RFC 8785)** zorunlu, `2/3` quorum, replay `nonce`, `len(signature) >= 16` yasak.
-  - `GROK`, `GHADGPT`: Hibrit yaklaşımı destekler; `GROK`/`GHADGPT` iç servis katmanında veya geçiş aşamasında `HMAC-SHA256` alternatifini tolere etmiştir (komite quorum katmanında diğer 5 ajan + ortak karar tarafından **reddedilmiştir**).
+- **Tarihsel Kaynak Görüşleri & Konsolide AK Özeti (Köken Bilgi):**
+  - Konsolide rapor + `GOOGLE`/`CLOUDE`/`QWEN`/`ZAI`/`GEMINI` tarihsel notları: Hibrit **Seçenek A + B** (Statik YAML kilidi + Runtime `AuthorizationService`), Risk Komitesi imzasında **Ed25519 (RFC 8032)** + **JCS (RFC 8785)** zorunlu, `2/3` quorum, replay `nonce`, `len(signature) >= 16` yasak.
+  - Tarihsel `GROK`/`GHADGPT` notları: Hibrit yaklaşımı destekler; iç servis katmanında veya geçiş aşamasında `HMAC-SHA256` alternatifini tolere etmiştir (komite quorum katmanında konsolide kararla **reddedilmiştir**).
   - **TTL / Rotasyon Ayrışması:** `GOOGLE` (`30g` live auth / `4s` override / `1s` shortfall / `180g` rotasyon), `ZAI` (`4s` / `365g`), `GROK` (`24–72s` / `90g`), `QWEN` (`<=15dk` exception / `<=24s` release / `90g`), `CLOUDE` (`24s` tüketim + `5` NYSE seansı).
 - **Ortak Karar & `REV-E` Kapatma Taslağı:**
   - **`[REV-D KANONİK GÜVENLİ VARSAYILAN]`:** `LIVE_EXECUTION_ALLOWED: false` ve `AUTO_EXECUTE_DEFAULT: false` kilitlidir. `PaperTradingGate.can_unlock_live()` asla kilit açmaz; yalnızca 3 koşullu açılış (`PaperTradingGate` + kriptografik komite onayı + `config/thresholds.yaml` commit) geçerlidir.
@@ -9253,7 +9261,7 @@ Bu ek, `GOOGLEAI_ARFEZ_AI_REV-D_ACIK_KONULAR.md` içinde tanımlanan **10 açık
 
 - **Mevcut Sorun (`REV-D`):** `EK-G.4c` L8334 `quality = 1 - Exit_Risk_Score / 200.0` formülü ters orantılıdır (`ERS >= 65 => quality <= 0.675 < 0.70`), geçerli `TRIM/EXIT` sinyallerinin **tamamını** başarısız kılar. Ayrıca `EK-G.4b` bellek-içi `set` kullanmakta (`restart` ile veri kaybı) ve `max_signals=100` aşıldığında (`n > 100`) kapı kalıcı olarak kilitlenmektedir (`101.` sinyalde `PAPER_SIGNAL_COUNT_INSUFFICIENT`).
 - **Etkilenen Bölümler/Ekler:** `85.1`, `EK-E.2.5.3`, `EK-F` (`rollout_gates:`), `EK-G.4b`, `EK-G.4c`, `EK-G.5`, `AK-09`.
-- **7 Ajanın Pozisyonları:** 7/7 ajan `1 - ERS/200` formülünü ve in-memory `set` yapısını **REDDETMİŞTİR**. Önerilen ağırlık ve ufuk dağılımları:
+- **Tarihsel Kaynak Görüşleri & Konsolide AK Özeti (Köken Bilgi):** Konsolide AK raporu ve tarihsel köken kaynaklarının tamamı `1 - ERS/200` formülünü ve in-memory `set` yapısını **REDDETMİŞTİR**. Tarihsel ağırlık/ufuk öneri dağılımları:
   - `GOOGLE`: `0.40*Q_outcome + 0.30*Q_whipsaw + 0.20*Q_pit + 0.10*Q_rule`, ufuk `H=10`.
   - `ZAI`: `0.40*PCR + 0.25*WSF + 0.20*RR + 0.15*DI`, `T=20g`.
   - `GROK`: `0.40*PCR + 0.25*RR + 0.20*WF + 0.15*PIT`.
@@ -9297,9 +9305,9 @@ Bu ek, `GOOGLEAI_ARFEZ_AI_REV-D_ACIK_KONULAR.md` içinde tanımlanan **10 açık
   - Normalize edilmiş hacim ağırlığı: $w_{\text{vol}} = 0.22 / 0.84 = \mathbf{0.26190476...}$
   - `crowding_score = 0.30` verildiğinde `0.30 × 10.0 = 3.00` alt-skor artışı oluşur ve nihai `Exit_Risk_Score` artışı:
     $$\Delta \text{ERS} = 3.00 \times \frac{0.22}{0.84} = \mathbf{+0.785714...} \implies 19.52381 + 0.785714 = \mathbf{20.309524} \approx \mathbf{20.31}$$
-    `round(19.5238, 2) = 19.52` vs `round(20.3095, 2) = 20.31` — **%100 kanıtlanmıştır.** *(Not: `ZAI` belgesinin §4.1/4.4 metninde `crowding_score=1.0` yazıp `+0.79` hesabı göstermesi kendi içi tutarsızlığıdır; gerçek değer `0.30`'dur — bkz. `EK-K`.)*
-- **7 Ajanın Pozisyonları:**
-  - `GOOGLE`, `CLOUDE`, `GEMINI`, `GROK`, `QWEN`, `GHADGPT`, `Ortak Karar`: Asimetrik mod kapalıyken (`asym=false`) veya `PHASE_1_CORE_ONLY=true` iken `crowding_score = None` olmalı ve katkı `0.0` uygulanmalıdır (`19.52` korunur). `GHADGPT` ayrıca bağımsız `ENABLE_CROWDING_SCORE: false` bayrağı önermiştir.
+    `round(19.5238, 2) = 19.52` vs `round(20.3095, 2) = 20.31` — **aritmetik olarak tam doğrulanmıştır.** *(Not: `ZAI` belgesinin §4.1/4.4 metninde `crowding_score=1.0` yazıp `+0.79` hesabı göstermesi kendi içi tutarsızlığıdır; gerçek değer `0.30`'dur — bkz. `EK-K`.)*
+- **Tarihsel Kaynak Görüşleri & Konsolide AK Özeti (Köken Bilgi):**
+  - Konsolide AK kararı & tarihsel kaynak çoğunluğu (`GOOGLE`, `CLOUDE`, `GEMINI`, `GROK`, `QWEN`, `GHADGPT`): Asimetrik mod kapalıyken (`asym=false`) veya `PHASE_1_CORE_ONLY=true` iken `crowding_score = None` olmalı ve katkı `0.0` uygulanmalıdır (`19.52` korunur). `GHADGPT` ayrıca bağımsız `ENABLE_CROWDING_SCORE: false` bayrağı önermiştir.
   - `ZAI` (§4.9): `crowding_contribution_multiplier: 10.0` katsayısını `EK-F`'te doğrudan kanonize etmek istemiştir (`REV-D-15` ve ortak kararla **reddedildi**).
 - **Ortak Karar & `REV-E` Kapatma Taslağı:**
   - **`[REV-D KANONİK GÜVENLİ VARSAYILAN]`:** `ENABLE_ASYMMETRIC_TPSL = false` veya `PHASE_1_CORE_ONLY = true` veya `COLD_START` durumunda `crowding_score` katkısı **0**'dır (`crowding_score = None` geçilir); `test_asymmetric_tpsl_disabled_preserves_v621_outputs` birebir `19.52` üretmelidir.
@@ -9313,7 +9321,7 @@ Bu ek, `GOOGLEAI_ARFEZ_AI_REV-D_ACIK_KONULAR.md` içinde tanımlanan **10 açık
 ## `AK-04` — `TRIM_25` Cooldown (`1 vs 5` İş Günü), Repeat-TRIM Koruması ve `fill_ledger` (`V8-28`)
 
 - **Mevcut Sorun (`REV-D`):** `REV-D-07` şartname içinde `TRIM_25` cooldown süresini `1` NYSE iş günü olarak eşitledi. Ancak `EK-G.3` (`sell_engine.py`) L8041 yalnız `trim_level == 0` için `R_gain` kontrolü yaparken, skor/parabolik `TRIM_25` dalı tekrar tekrar `TRIM_25` üretebilmekte (`L8017` vs `L8021-8034` öncelik tersliği) ve kısa sürede sessiz tam likidasyona (whipsaw) yol açabilmektedir.
-- **7 Ajanın Pozisyonları:** 7/7 ajan `EK-F`'teki **`1` NYSE iş günü** süresini korumayı savunmuş, ancak mutlak olarak **kümülatif 5 günlük tavan + monoton `trim_level` + gerçekleşme bazlı (`fill_ledger`) sayım** eklenmesini talep etmiştir. (`QWEN`/`ZAI`/`GOOGLE`/`GHADGPT`/`CLOUDE` çeşitli 5g tavanları önermiş; `Ortak REV-E` raporu en tutarlı muhasebe sözleşmesini kapatmıştır.)
+- **Tarihsel Kaynak Görüşleri & Konsolide AK Özeti (Köken Bilgi):** Konsolide AK raporu ve tarihsel kaynaklar `EK-F`'teki **`1` NYSE iş günü** süresini koruyarak **kümülatif 5 günlük tavan + monoton `trim_level` + gerçekleşme bazlı (`fill_ledger`) sayım** eklenmesinde birleşmiştir (çeşitli 5g tavan önerileri `Ortak REV-E` muhasebe sözleşmesinde tekilleştirilmiştir).
 - **Ortak Karar & `REV-E` Kapatma Taslağı:**
   - **`[REV-D KANONİK GÜVENLİ VARSAYILAN]`:** `TRIM_25: 1` NYSE iş günü, `TRIM_50: 5`, `TRIM_75: 5`, `EXIT: 10` NYSE iş günü; `Score >= 92`, Hard Stop, Temel Tez Çöküşü, Earnings Gap ve `intraday_breach_count >= 2` cooldown'a takılmaz (`80A.3`).
   - **`[ORTAK TEKNİK ÖNERİ / REV-E TASLAK — OWNER_DECISION_REQUIRED]`:**
@@ -9337,7 +9345,7 @@ Bu ek, `GOOGLEAI_ARFEZ_AI_REV-D_ACIK_KONULAR.md` içinde tanımlanan **10 açık
 ## `AK-05` — Kanonik Şemalar (`PositionState 36 / SatDecision 31 / SatAuditEvent 34`), `±3` Histerezis, `PYRAMID_CANDIDATE`, Magic Number'lar ve `Effective_RR_Net` (`V8-10`, `V8-20`, `V8-23`, `V8-29`)
 
 - **Mevcut Sorun (`REV-D`):** (1) `80A.1` (33 alan), `EK-G.2` (24 kolon), `77A` JSON (29 alan), `EK-G.3` (`23`), `EK-F` (`34`) ve `EK-G.4c` (`5` alan) arasında şema uyuşmazlığı var. (2) `77A Adım 9` `±3` histerezisi `EK-G.3`'te uygulanmıyor ve yönü/EOD teyidi net değil. (3) `PYRAMID_CANDIDATE` `77 Adım 13`'te tanımsız (`EK-G.4c` geçici `BUY_CANDIDATE` erteleme notu taşıyor). (4) `EK-G.3`/`G.4c`'de `1.15`, `0.015`, `50_000_000`, `0.999`, `100 - exit_risk * 0.5` magic number'ları gömülü. (5) `Effective_RR_Net` hem giriş kapısı hem açık pozisyon telemetrisinde aynı kavramla geçiyor.
-- **7 Ajanın Pozisyonları & Anlaşmazlıkları:**
+- **Tarihsel Kaynak Görüşleri & Konsolide AK Özeti (Köken Bilgi):**
   - `PYRAMID_CANDIDATE`: `QWEN`, `GHADGPT`, `CLOUDE`, `Ortak REV-E` açık pozisyonda **`HOLD` + `ENABLE_PYRAMIDING: false`** önerdi (`77 Adım 13` "açık pozisyon yoksa" önkoşuluyla uyumlu); önceki `REV-D-17` geçici notu `BUY_CANDIDATE` diyordu (**giderildi**).
   - Histerezis: `GOOGLE`, `QWEN`, `CLOUDE`, `GHADGPT`, `GROK`, `GEMINI` & `Ortak REV-E` yalnızca **aşağı yönlü bant geçişinde** (`Score < T_low(B_prev) - 3.0`) uygulanmasında birleşti (`1` EOD vs `2` ardışık EOD kararı `OWNER_APPROVAL_REQUIRED`). *Not: `ZAI` §6.5 pseudocode'unda yanlışlıkla `band_upper_bound + HYSTERESIS_BAND` yazılmıştır — reddedildi (`EK-K`).*
   - Şema alan sayısı: `GOOGLE` & `Ortak REV-E` `PositionState` **36 alan**, `SatDecision` **31 alan**, `SatAuditEvent` **34 alan** olarak kapattı (`GEMINI`/`ZAI` 35 alan önermişti; `avg_entry_cost` + `last_exit_risk_score` + `active_score_band` + `last_trim_trigger_score` ayrımıyla 36 kesinleştirildi).
@@ -9366,7 +9374,7 @@ Bu ek, `GOOGLEAI_ARFEZ_AI_REV-D_ACIK_KONULAR.md` içinde tanımlanan **10 açık
 ## `AK-06` — Evren (`41/42/45/46`), `$5` Alt Sınırı, SEC EDGAR Doğrulaması & 4 Hisseli Portföy (`V8-25`, `V8-26`, `V8-32`)
 
 - **Mevcut Sorun (`REV-D`):** Watchlist sayımları (`41/42/45/46`), `$5` altı hisseler (`ACHR`, `TE`), ETF'ler (`GLD`, `EMXC`), NWR (19 şirket), `TE`/`NATL` belirsizliği, `GOOGL`/`DDOG`/`SKHY` SEC doğrulamaları ve 4 hisseli kullanıcı portföyünün (`GOOGL`, `DDOG`, `SKHY`, `META`) gerçek ekstre + 60G korelasyon mutabakatı çözülmemiştir.
-- **7 Ajanın Pozisyonları:** 7/7 ajan şu 3 ilkede tam mutabakat sağlamıştır: (1) `MIN_PRICE_USD = $5.00` kesin kuraldır (`ACHR`/`TE` muafiyetsiz elenir), (2) `Core Universe (40–60)` ile `Watchlist`, `ETF (GLD/EMXC)` ve `NWR (19)` katı biçimde ayrılır, (3) Gerçek SEC EDGAR XBRL rakamları ve kullanıcı broker ekstresi doküman içinde uydurulmaz (`EXTERNAL_DATA_REQUIRED`).
+- **Tarihsel Kaynak Görüşleri & Konsolide AK Özeti (Köken Bilgi):** Konsolide AK raporu ve tarihsel köken belgeleri şu 3 ilkede birleşmiştir: (1) `MIN_PRICE_USD = $5.00` kesin kuraldır (`ACHR`/`TE` muafiyetsiz elenir), (2) `Core Universe (40–60)` ile `Watchlist`, `ETF (GLD/EMXC)` ve `NWR (19)` katı biçimde ayrılır, (3) Gerçek SEC EDGAR XBRL rakamları ve kullanıcı broker ekstresi doküman içinde uydurulmaz (`EXTERNAL_DATA_REQUIRED`).
 - **Ortak Karar & `REV-E` Kapatma Taslağı:**
   - **`[REV-D KANONİK GÜVENLİ VARSAYILAN]`:** `76.7.1` uyarınca yalnızca `NASDAQ/S&P 500`, `P >= $5.00`, `ADV_20 >= $20M`, `HISTORY >= 252g`, `quality_status == VALID` hisse senetleri Core Universe'e girebilir; doğrulanmamış ticker/finansal veri `WAIT("DATA_QUALITY")` üretir.
   - **`[ORTAK TEKNİK ÖNERİ / REV-E TASLAK — PROSEDÜREL KAPAMA]`:**
@@ -9384,9 +9392,9 @@ Bu ek, `GOOGLEAI_ARFEZ_AI_REV-D_ACIK_KONULAR.md` içinde tanımlanan **10 açık
 ## `AK-07` — `Data Sanity Guard` Günlük Fiyat Sıçrama Eşiği ve Kurumsal Aksiyon Kalkanı (`V8-14`)
 
 - **Mevcut Sorun (`REV-D`):** `80A.4` ve `EK-F` (`data_sanity_guard:`) içinde eksik bar, split glitch ve 24 saat bayat veri kontrolleri var ancak günlük fiyat sıçrama / anomali tespiti için kanonik `%` ve `Nσ` eşiği tanımlı değildir.
-- **7 Ajanın Pozisyonları:**
-  - `GOOGLE`: `AND` kapısı önerdi (`|r_1d| > 0.25 AND |r_1d| > 6*max(sigma_20d, 0.015)` — küçük vol hisselerinde >%25 altındaki gerçek anomalileri kaçırma riski taşıdığından ortak kararda **elendi**).
-  - `GHADGPT`, `GROK`, `ZAI`, `QWEN`, `GEMINI`, `CLOUDE` & `Ortak REV-E`: **`OR` kapısı** (`|r_1d| >= 0.35 OR |z_sigma| >= 6.0`), kurumsal aksiyon (split) ön kontrolü, sağlam `MAD` tabanlı ölçek ve bilanço (`76.8`) şokunun karantinaya kurban edilmemesi yönünde birleşti.
+- **Tarihsel Kaynak Görüşleri & Konsolide AK Özeti (Köken Bilgi):**
+  - Tarihsel `GOOGLE` notu: `AND` kapısı önerdi (`|r_1d| > 0.25 AND |r_1d| > 6*max(sigma_20d, 0.015)` — küçük vol hisselerinde >%25 altındaki gerçek anomalileri kaçırma riski taşıdığından konsolide kararda **elendi**).
+  - Konsolide AK kararı (tarihsel köken: `GHADGPT`, `GROK`, `ZAI`, `QWEN`, `GEMINI`, `CLOUDE`): **`OR` kapısı** (`|r_1d| >= 0.35 OR |z_sigma| >= 6.0`), kurumsal aksiyon (split) ön kontrolü, sağlam `MAD` tabanlı ölçek ve bilanço (`76.8`) şokunun karantinaya kurban edilmemesi yönünde birleşti.
 - **Ortak Karar & `REV-E` Kapatma Taslağı:**
   - **`[REV-D KANONİK GÜVENLİ VARSAYILAN]`:** `available_at <= decision_time`, `<= 24h`, `quality_status == VALID`, `missing_bars == 0` ve sonlu pozitif `OHLCV` (`high >= max(O,C) >= min(O,C) >= low`) sağlanmazsa **`HOLD` + `SAT_DATA_WARNING` + `DATA_SANITY_GUARD_ACTIVATED`** (`Hard Stop` baskılanır).
   - **`[ORTAK TEKNİK ÖNERİ / REV-E TASLAK — OWNER_DECISION_REQUIRED]`:**
@@ -9440,50 +9448,50 @@ Bu ek, `GOOGLEAI_ARFEZ_AI_REV-D_ACIK_KONULAR.md` içinde tanımlanan **10 açık
 ## `AK-10` — `A0–A7` Görev Belgeleri ve 8 Ajan Promptunun (`*_PROMPT.md`) v7.0 ile Senkronizasyonu (`V8-30`, `V8-31`)
 
 - **Mevcut Durum (`DEFERRED`):** Depodaki 8 prompt dosyası (`CLOUDE_PROMPT.md` 154 satır, `ChatGPT_PROMPT.md` 164 satır, `DEEPSEEK_PROMPT.md` 165 satır, `GEMINI_PROMPT.md` 673 satır, `GROK_PROMPT.md` 139 satır, `KIMI_PROMPT.md` 162 satır, `QWEN_PROMPT.md` 152 satır, `ZAI_PROMPT.md` 181 satır) hâlâ **`ARFEZ AI v6.2.1`** başlıkları ve eski rol/statü varsayımları (`CLOUDE` `A4` vs `A7` Red Team belirsizliği, "ajan vs modül" terminolojisi, sahte `IMPLEMENTED` ifadeleri — `V8-30`, `V8-31`) taşımaktadır.
-- **Kanonik Karar:** Görev sınırı gereği bu belgede `*_PROMPT.md` dosyaları değiştirilmemiştir. `ARFEZ_AI_v7.0.md` onaylandıktan hemen sonraki görevde tüm `A0–A7` ve 8 `*_PROMPT.md` belgesi `ARFEZ_AI_v7.0.md` referansıyla senkronize edilmelidir (`EK-M`).
+- **Kanonik Karar:** Görev sınırı gereği bu belgede `*_PROMPT.md` dosyaları değiştirilmemiştir. `ARFEZ_AI_v7.0.md` onaylandıktan hemen sonraki görevde `A0–A7` ve ilgili prompt belgeleri tek ajanlı **`Google/Gemini`** çalışma modeli ve `ARFEZ_AI_v7.0.md` referansıyla senkronize edilmelidir (`EK-M`).
 
 ---
 
-# EK-K — 7-AJAN ÇAPRAZ DENETİM, ANLAŞMAZLIKLAR VE BAĞIMSIZ DOĞRULAMA KAYDI
+# EK-K — TEK AJANLI KAYNAK DEĞERLENDİRMESİ, ANLAŞMAZLIKLAR VE BAĞIMSIZ DOĞRULAMA KAYDI
 
-Bu ek, `AK-01`..`AK-07` konularında bağımsız rapor sunan **7 ajanın (`CLOUDE`, `GOOGLE`, `GEMINI`, `GROK`, `QWEN`, `GHADGPT`, `ZAI`)** çıktılarını, **`AK-01–AK-07 Nihai Ortak Karar & 7-Ajan Çapraz Denetim Raporu.md`** (`REV-E` Öncesi Kapatma Raporu) ve **`ARFEZ_AJAN_BELGELERI_KONTROL_RAPORU.md`** ile çapraz denetler; uzlaşılan kuralları, reddedilen sapmaları ve yakalanan matematik/şema hatalarını şeffaf biçimde belgeler.
+> **Güncel Çalışma Modeli (`Google/Gemini` Tek Sentez Ajanı):** Bu projede güncel sentez, karar ve teknik doğrulama sorumluluğu tek başına **`Google/Gemini`** ajanındadır. Yedi ayrı yapay zekâ ajanının yeniden çalıştırılması, raporlarının yeniden istenmesi veya güncel görevde yeni bir 7-ajanlı çapraz denetim yürütülmesi **zorunlu değildir ve uygulanmamaktadır**. `AK-01–AK-07 Nihai Ortak Karar & 7-Ajan Çapraz Denetim Raporu.md` belgesi tek birleşik konsolide teknik kaynak olarak korunmuştur (tarihsel başlığı değiştirilmemiştir). Aşağıdaki `CLOUDE`..`ZAI` özetleri yalnızca bu konsolide raporun **tarihsel köken bilgisi ve ayıklanan teknik hatalar** olarak kayıt altına alınmıştır.
 
-## K.1. 7 Ajanın Belge Envanteri ve Temel Kalite Profili
+## K.1. Tarihsel Köken Belgeleri Envanteri ve Ayıklanan Hatalar *(Zorunlu Güncel Girdi Değildir)*
 
-| Ajan | İncelenen Dosya | Satır | Güçlü Katkılar | Tespit Edilen Hata / Sapmalar (Doğrulama Sonucu) |
+| Tarihsel Kaynak | Dosya Adı (`REV-D` Arka Planı) | Satır | Güncel Statü | Konsolide Rapora Aktarılan Katkılar & Ayıklanan Teknik Hatalar |
 |---|---|---|---|---|
-| **CLOUDE** | `CLOUDE_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 TASARIM KARARLARI VE ŞARTNAME.md` | 100 | `APPROVAL_CONSUME_TTL_HOURS=24` vs `EXECUTION_SESSION_MAX_NYSE_SESSIONS=5` iki katmanlı TTL ayrımı; `PAPER_QUALITY_LB_MIN = null` (uydurma sayı yasağı); `PYRAMID_CANDIDATE → HOLD`. | Çarpımsal `Q_data * (...)` yerine `EF_i` seçim yanlılığını önlemek için Ortak Kapatmada `SIGNAL_QUALITY_GATE` AND `EXECUTION_FIDELITY_GATE` çift kapısına dönüştürüldü. |
-| **GOOGLE** | `GOOGLE_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 TASARIM KARARLARI VE ŞARTNAME.md` | 265 | `PositionState (36)` / `SatDecision (31)` şema hizalaması; `0.30 × 10 × 0.22/0.84 = +0.7857` (`19.52 → 20.31`) tam aritmetik kanıtı; JCS + Ed25519 `2/3` PKI & `180g` rotasyon. | `AK-07`'de `AND` kapısı (`>0.25 AND >6σ`) önerdi — düşük oynaklıklı hisselerde anomalileri kaçırma riski nedeniyle diğer 6 ajan ve Ortak Karar (`OR` kapısı) ile geçersiz kılındı. |
-| **GEMINI** | `GEMINI_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 TASARIM KARARLARI VE ŞARTNAME.md` | 301 | `LCB95` alt güven sınırı; `PAPER` vs `SHADOW` ayrı takip fikri; aşağı-yönlü histerezis koruması; SEC EDGAR CIK doğrulama sınırları. | `PositionState` için 35 alan önerdi (`avg_entry_cost` vs `avg_entry_price` + `last_trim_trigger_score` ayrımı sonrası 36 alanla güncellendi). |
-| **GROK** | `GROK_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 TASARIM KARARLARI VE ŞARTNAME.md` | 408 | `AK-07` için `OR` kapısı + kurumsal aksiyon/bilanço koruma; `AK-03` Faz-1 kilidi ve `19.52` uyumu. | `AK-01`'de komite katmanı için `HMAC-SHA256` opsiyonunu açık bıraktı (non-repudiation eksikliği nedeniyle Ed25519 karşısında reddedildi). |
-| **QWEN** | `QWEN_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 TASARIM KARARLARI VE ŞARTNAME.md` | 564 | `5` bileşenli Paper kalitesi (`0.30 PCR + 0.25 WF + 0.20 EF + 0.15 DI + 0.10 RA`) fikri (Ortak Kapatmada `EF` ayrı kapıya ayrıştırılarak `0.375/0.3125/0.1875/0.125` yapıldı); `PYRAMID_CANDIDATE → HOLD`; uydurma magic number'ların (`1.15`, `0.015`, `50M`) temizlenmesi. | `AK-01` TTL önerisi (`<=15dk` / `<=24s` / `90g`) çok sıkı bulunup `24s / 5 NYSE seansı / 4s override / 180g rotasyon` dengesine çekildi. |
-| **GHADGPT** | `GHADGPT_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 TASARIM KARARLARI VE ŞARTNAME.md` | 646 | `ENABLE_CROWDING_SCORE: false` ayrı bayrak fikri; `PYRAMID_CANDIDATE → HOLD`; `AK-07` `OR` kapısı; 12 seviyeli `TRIM` önceliği çerçevesi. | `AK-01`'de iç servis fallback'ı olarak `HMAC-SHA256` toleransı sundu; Risk Komitesi imzası için **Ed25519** zorunluluğu sabitlendi. |
-| **ZAI** | `ZAI_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 TASARIM KARARLARI VE ŞARTNAME.md` | 1.576 | `AK-04` ve `AK-07` için en uzun kapsamlı kod/senaryo örnekleri; `AK-02` `T=20g` ve `COHORT` farkındalığı; `AK-06` CIK/ADS farkındalığı. | **4 Somut Teknik Hata Tespit Edildi (`v7.0` Reddi):** *(1)* §4.1/4.4 `crowding_score=1.0` yazıp `+0.79` aritmetiği gösterdi (gerçek değer `0.30`!); *(2)* §4.9 onaysız `crowding_contribution_multiplier: 10.0` sabitlemesi (`REV-D-15` reddi); *(3)* §6.5 histerezis pseudocode'u **`band_upper_bound + HYSTERESIS_BAND`** yazarak yönü tersine çevirdi (doğrusu `T_low - HYSTERESIS_BAND`); *(4)* §6.7 uydurma `1.15`, `0.015`, `50M` sabitlerini `EK-F`'e kanonize etmeye çalıştı. |
+| **CLOUDE** *(Köken)* | `CLOUDE_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 TASARIM KARARLARI VE ŞARTNAME.md` | 100 | Tarihsel köken referansı | `APPROVAL_CONSUME_TTL_HOURS=24` vs `EXECUTION_SESSION_MAX_NYSE_SESSIONS=5` iki katmanlı TTL ayrımı; `PAPER_QUALITY_LB_MIN = null`; `PYRAMID_CANDIDATE → HOLD`. Çarpımsal `Q_data` formülü yerine konsolide raporda `SIGNAL_QUALITY_GATE AND EXECUTION_FIDELITY_GATE` çift kapısı seçildi. |
+| **GOOGLE** *(Köken / Güncel Sentez Ajanı)* | `GOOGLE_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 TASARIM KARARLARI VE ŞARTNAME.md` | 265 | Tarihsel köken + tek sentez çizgisi | `PositionState (36)` / `SatDecision (31)` şema hizalaması; `0.30 × 10 × 0.22/0.84 = +0.7857` (`19.52 → 20.31`) aritmetik kanıtı; JCS + Ed25519 `2/3` PKI & `180g` rotasyon. `AK-07` `AND` kapısı önerisi (`>0.25 AND >6σ`) düşük oynaklıklı hisselerde anomali kaçırma riski nedeniyle konsolide `OR` kapısı lehine geri çekildi. |
+| **GEMINI** *(Köken)* | `GEMINI_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 TASARIM KARARLARI VE ŞARTNAME.md` | 301 | Tarihsel köken referansı | `LCB95` alt güven sınırı; `PAPER` vs `SHADOW` ayrı takip fikri; aşağı-yönlü histerezis; SEC EDGAR sınırları. `PositionState` için önerilen `35` alan, `avg_entry_cost` ve `last_trim_trigger_score` ayrımı sonrası `36` alanla güncellendi. |
+| **GROK** *(Köken)* | `GROK_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 TASARIM KARARLARI VE ŞARTNAME.md` | 408 | Tarihsel köken referansı | `AK-07` `OR` kapısı ve kurumsal aksiyon/bilanço koruma; `AK-03` Faz-1 kilidi. Komite quorum katmanında `HMAC-SHA256` opsiyonunu açık bırakması non-repudiation eksikliği nedeniyle Ed25519 lehine reddedildi. |
+| **QWEN** *(Köken)* | `QWEN_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 TASARIM KARARLARI VE ŞARTNAME.md` | 564 | Tarihsel köken referansı | `5` bileşenli Paper kalitesi fikri (konsolide raporda `EF` ayrı kapıya alınarak `0.375/0.3125/0.1875/0.125` yapıldı); `PYRAMID_CANDIDATE → HOLD`; magic number (`1.15`, `0.015`, `50M`) temizliği. Aşırı sıkı TTL (`<=15dk`/`90g`) `24s / 5 NYSE / 4s / 180g` dengesine çekildi. |
+| **GHADGPT** *(Köken)* | `GHADGPT_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 TASARIM KARARLARI VE ŞARTNAME.md` | 646 | Tarihsel köken referansı | `ENABLE_CROWDING_SCORE: false` ayrı bayrak fikri; `PYRAMID_CANDIDATE → HOLD`; `AK-07` `OR` kapısı; 12 seviyeli `TRIM` önceliği çerçevesi. Komite katmanında `HMAC` fallback toleransı Ed25519 zorunluluğu nedeniyle reddedildi. |
+| **ZAI** *(Köken)* | `ZAI_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 TASARIM KARARLARI VE ŞARTNAME.md` | 1.576 | Tarihsel köken referansı | `AK-04`/`AK-07` uzun senaryo örnekleri ve `COHORT`/CIK farkındalığı alındı; **4 somut hata ayıklandı:** *(1)* §4.1/4.4 `crowding_score=1.0` yazıp `+0.79` hesabı gösterdi (doğrusu `0.30`); *(2)* §4.9 onaysız `crowding_contribution_multiplier: 10.0` sabitlemesi (`REV-D-15` reddi); *(3)* §6.5 histerezis pseudocode'unda ters yön (`band_upper_bound + HYSTERESIS_BAND`, doğrusu `T_low - 3.0`); *(4)* §6.7 uydurma `1.15`, `0.015`, `50M` sabitlerini `EK-F`'e kanonize etme girişimi. |
 
 ---
 
-## K.2. Konu Bazlı Çapraz Karşılaştırma ve Çözülen Anlaşmazlıklar
+## K.2. Konsolide Kararlar ve Çözülen Tarihsel Anlaşmazlıklar
 
-| Konu | Ana Çatışma Noktası | Ajan Dağılımı | `v7.0` / `REV-E` Ortak Kapatma Çözümü ve Gerekçe |
+| Konu | Tarihsel Çatışma Noktası | Kaynak Köken Özeti | `v7.0` Konsolide Çözümü ve Gerekçe |
 |---|---|---|---|
-| **AK-01 İmza Algoritması** | Ed25519 vs HMAC-SHA256 | `GOOGLE/CLOUDE/QWEN/ZAI/GEMINI`: Ed25519; `GROK/GHADGPT`: HMAC fallback | **Ed25519 (RFC 8032) + JCS (RFC 8785) zorunlu.** Paylaşılan simetrik HMAC anahtarı hangi üyenin imzaladığını kanıtlayamaz (non-repudiation yok). |
-| **AK-01 İptal & TTL** | TTL süresi & `1/3` veto vs flapping | TTL `15dk`–`30g` aralığında dağıldı; `365g` (`ZAI`) vs `90g` (`QWEN`/`GROK`) vs `180g` (`GOOGLE`) | **24s tüketim / 5 NYSE seansı oturum / 4s override / 1s shortfall / 180g rotasyon** + `1/3` acil iptal + imzalı `FALSE_REVOKE_DISPUTE >= 2 (7g) → 2/3` askıya alma (`OWNER_DECISION_REQUIRED`). |
-| **AK-02 Kalite & `EF` Yanlılığı** | `EF` skoru saf `PAPER`'da var mı? | `QWEN` (`%20 EF` tek skorda) vs `CLOUDE` (`Q_data`) vs `GEMINI` (`PAPER/SHADOW` ayrı) | **Çift Bağımsız `AND` Kapısı:** `SIGNAL_QUALITY_GATE` (4 bileşen, homojen) + `EXECUTION_FIDELITY_GATE` (yalnız `SHADOW/BROKER_CONNECTED` `ef_eligible` dolumlarında). `$T_0$-only ATR_{14,T_0}` ileri-bakışı tamamen önler. |
-| **AK-03 `crowding×10.0`** | `EK-F`'e sabit yazılsın mı? | `ZAI`: 10.0 sabitle; Diğer 6 ajan + `REV-D`: Kilitli/`None` (`GHADGPT`: ayrı flag) | `REV-D-15` reddi korundu; asimetrik mod kapalıyken `crowding_score=None` (`19.52` tam korunur). 3'lü kapı + `null` katsayı (`OWNER_DECISION_REQUIRED`). |
-| **AK-04 `TRIM_25` Cooldown** | `1` vs `5` gün + repeat-TRIM | 7/7 ajan `1` NYSE iş günü + 5g kümülatif tavan istedi | `1` iş günü korundu + **`fill_ledger` `COUNT(DISTINCT order_intent_id)`** üzerinden `<=2` event / `<=%50` (`TRIM_25` only), monoton `trim_level ∈ {0..3}` ve `TRIM_50/75` muafiyeti eklendi. |
-| **AK-05 `PYRAMID_CANDIDATE`** | `BUY_CANDIDATE` vs `HOLD` | `REV-D-17` geçici not: `BUY_CANDIDATE`; `QWEN/GHADGPT/CLOUDE/Ortak`: `HOLD` | **`HOLD` + `ENABLE_PYRAMIDING: false`** teknik önerisi seçildi (`77 Adım 13` "açık pozisyon yok" önkoşuluyla çelişmemesi için; `OWNER_DECISION_REQUIRED`). |
-| **AK-05 Histerezis & Sabitler** | Yukarı/Aşağı yön & `1.15/50M/0.015` | `ZAI`: `+HYSTERESIS` (hatalı) ve sabitleri `EK-F`'e al; Diğerleri: yalnız aşağı yön & sabitleri sil | Yalnız aşağı-yönlü `Score < T_low - 3.0`; `1` vs `2` EOD onayı açık (`OWNER_DECISION_REQUIRED`). Uydurma `1.15`, `0.015`, `50M` sabitleri kaldırıldı. |
-| **AK-06 Evren & `$5`** | `ACHR`/`TE` istisnası & NWR | 7/7 ajan: `$5.00` kesin sınır, ETF/NWR ayrı, canlı SEC/ekstre şart | `MIN_PRICE_USD = $5.00` kesindir; `GOOGL/DDOG/META/SKHY` CIK/ADS yöntemi prosedürel bağlandı; canlı rakamlar `EXTERNAL_DATA_REQUIRED`. |
-| **AK-07 Günlük Sıçrama Kapısı** | `AND` vs `OR` & `MAD` formülü | `GOOGLE`: `>0.25 AND >6σ`; Diğer 6 ajan + Ortak: `>=0.35 OR >=6σ` | **`OR` kapısı** + `close_split_adjusted` + `±%5` split glitch + `>= %5` temettü/bilanço koruması + merkezlenmiş `MAD_60` (`max(1.4826*MAD_60, 0.005)`) + `Kill Switch LATCHED` portföy koruması. |
+| **AK-01 İmza Algoritması** | Ed25519 vs HMAC-SHA256 | Konsolide rapor + 5 köken belge: Ed25519; `GROK`/`GHADGPT`: HMAC fallback | **Ed25519 (RFC 8032) + JCS (RFC 8785) zorunlu.** Paylaşılan simetrik HMAC anahtarı hangi üyenin imzaladığını kanıtlayamaz. |
+| **AK-01 İptal & TTL** | TTL süresi & `1/3` veto vs flapping | Köken belgelerde TTL `15dk`–`30g`, rotasyon `90g`–`365g` | **24s tüketim / 5 NYSE seansı oturum / 4s override / 1s shortfall / 180g rotasyon** + `1/3` acil iptal + `FALSE_REVOKE_DISPUTE >= 2 (7g) → 2/3` askıya alma (`OWNER_DECISION_REQUIRED`). |
+| **AK-02 Kalite & `EF` Yanlılığı** | `EF` skoru saf `PAPER`'da var mı? | `QWEN` (`%20 EF` tek skorda) vs `CLOUDE` (`Q_data`) vs `GEMINI` (`PAPER/SHADOW` ayrı) | **Çift Bağımsız `AND` Kapısı:** `SIGNAL_QUALITY_GATE` (4 bileşen, homojen) + `EXECUTION_FIDELITY_GATE` (yalnız `SHADOW/BROKER_CONNECTED` `ef_eligible` dolumlarında). `$T_0$-only ATR_{14,T_0}` ileri-bakışı önler. |
+| **AK-03 `crowding×10.0`** | `EK-F`'e sabit yazılsın mı? | `ZAI`: 10.0 sabitle; Diğerleri + `REV-D`: Kilitli/`None` | `REV-D-15` reddi korundu; asimetrik mod kapalıyken `crowding_score=None` (`19.52` tam korunur). 3'lü kapı + `null` katsayı (`OWNER_DECISION_REQUIRED`). |
+| **AK-04 `TRIM_25` Cooldown** | `1` vs `5` gün + repeat-TRIM | Konsolide rapor & tüm köken belgeler `1` NYSE iş günü + 5g tavan istedi | `1` iş günü korundu + **`fill_ledger` `COUNT(DISTINCT order_intent_id)`** üzerinden `<=2` event / `<=%50` (`TRIM_25` only), monoton `trim_level ∈ {0..3}` ve `TRIM_50/75` muafiyeti eklendi. |
+| **AK-05 `PYRAMID_CANDIDATE`** | `BUY_CANDIDATE` vs `HOLD` | `REV-D-17` geçici not: `BUY_CANDIDATE`; Konsolide AK kararı: `HOLD` | **`HOLD` + `ENABLE_PYRAMIDING: false`** teknik önerisi seçildi (`77 Adım 13` "açık pozisyon yok" önkoşuluyla çelişmemesi için; `OWNER_DECISION_REQUIRED`). |
+| **AK-05 Histerezis & Sabitler** | Yukarı/Aşağı yön & `1.15/50M/0.015` | `ZAI`: `+HYSTERESIS` (hatalı) ve sabitleri `EK-F`'e al; Konsolide: yalnız aşağı yön & sabitleri sil | Yalnız aşağı-yönlü `Score < T_low - 3.0`; `1` vs `2` EOD onayı açık (`OWNER_DECISION_REQUIRED`). Uydurma `1.15`, `0.015`, `50M` sabitleri kaldırıldı. |
+| **AK-06 Evren & `$5`** | `ACHR`/`TE` istisnası & NWR | Konsolide rapor + tüm köken belgeler: `$5.00` kesin sınır, ETF/NWR ayrı | `MIN_PRICE_USD = $5.00` kesindir; `GOOGL/DDOG/META/SKHY` CIK/ADS yöntemi prosedürel bağlandı; canlı rakamlar `EXTERNAL_DATA_REQUIRED`. |
+| **AK-07 Günlük Sıçrama Kapısı** | `AND` vs `OR` & `MAD` formülü | `GOOGLE` (köken): `AND`; Konsolide AK kararı: `OR` | **`OR` kapısı** + `close_split_adjusted` + `±%5` split glitch + `>= %5` temettü/bilanço koruması + merkezlenmiş `MAD_60` (`max(1.4826*MAD_60, 0.005)`) + `Kill Switch LATCHED` portföy koruması. |
 
 ---
 
 ## K.3. `ARFEZ_AJAN_BELGELERI_KONTROL_RAPORU.md` ile Hizalama Doğrulaması
 
-`ARFEZ_AJAN_BELGELERI_KONTROL_RAPORU.md` (492 satır) ile yapılan çapraz kontrolde aşağıdaki bulgular `ARFEZ_AI_v7.0.md`'de tamamen doğrulanmış ve işlenmiştir:
-1. Ajanların sayısal karar/bölüm iddialarının tamamı `GOOGLEAI_ARFEZ_AI_MASTER_SPEC_v6.2.1_REV-D.md` ham satırlarıyla karşılaştırılmış; iki veya daha fazla ajanın aynı şeyi söylemesi tek başına kanıt kabul edilmemiştir.
+`ARFEZ_AJAN_BELGELERI_KONTROL_RAPORU.md` (`492` satır) ile yapılan tek ajanlı doğrulamada aşağıdaki ilkeler `ARFEZ_AI_v7.0.md`'de korunmuştur:
+1. Tarihsel köken belgelerindeki tüm sayısal karar ve bölüm iddiaları `GOOGLEAI_ARFEZ_AI_MASTER_SPEC_v6.2.1_REV-D.md` ham satırlarıyla doğrulanmıştır; birden fazla belgenin aynı ifadeyi kullanması tek başına kanıt kabul edilmemiştir.
 2. `EK-G` bloklarının gerçek repo `.py` dosyası olmadığı (`0 .py`) her modül ve statü tablosunda korunmuştur.
-3. Ortak rapordaki `[MEVCUT ORTAK KARAR]` ile `[YENİ TEKNİK ÖNERİ — REV-E KAPATMA]` katmanları birbirine karıştırılmadan ayrı statü etiketleriyle `EK-J` ve `EK-F` taslaklarına işlenmiştir.
+3. Konsolide AK raporundaki `[MEVCUT ORTAK KARAR]` ile `[YENİ TEKNİK ÖNERİ — REV-E KAPATMA]` katmanları ayrıştırılarak `EK-J` ve `EK-F` taslaklarına işlenmiştir.
 
 ---
 
@@ -9498,10 +9506,10 @@ Bu ek, `ARFEZ AI v7.0` şartnamesi oluşturulurken **fiilen çalıştırılan st
 | **VER-01** | `W-2026-11-B` (11 faktör) & `SAT-W-2026-12-A` (5 faktör) + Faz-1 Payda | Saf Python aritmetik kontrolü | `PASS` | `sum(W-2026-11-B) = 1.000000`; `sum(SAT-W-2026-12-A) = 1.000000`; Faz-1 `0.28 + 0.24 + 0.10 = 0.620000` (`0.451613 / 0.387097 / 0.161290`). |
 | **VER-02** | `AK-03` (`V8-15`: `20.31 != 19.52`) kök neden hesabı | Saf Python aritmetik kontrolü | `PASS` | `W_active = 0.84`, `w_vol = 0.22/0.84 = 0.261905`, `0.30 × 10.0 × 0.261905 = +0.785714`, `19.5238 + 0.7857 = 20.3095` (`19.52` vs `20.31` tam eşleşti). |
 | **VER-03** | `AK-02` `Q_signal` ağırlık toplamı & split+temettü sayısal örneği | Saf Python aritmetik kontrolü | `PASS` | `0.375 + 0.3125 + 0.1875 + 0.125 = 1.0000`; `P_hold = 2*48 + 2 = 98.00`, `SAT_PCR = 0.7500`, `Q_signal = 0.90625`. |
-| **VER-04** | `AK-07` merkezlenmiş `MAD_60` sayısal kanıtı | Saf Python aritmetik kontrolü | `PASS` | `robust_sigma = max(1.4826*0.0080, 0.005) = 0.0118608`; `|-0.0700 - 0.0020| = 0.072000 >= 0.071165`; `z_mad60 = 6.0704 >= 6.0`. |
+| **VER-04** | `AK-07` merkezlenmiş `MAD_60` sayısal kanıtı | Saf Python aritmetik kontrolü | `PASS` | `robust_sigma = max(1.4826*0.0080, 0.005) = 0.0118608`; $\lvert -0.0700 - 0.0020 \rvert = 0.072000 \ge 0.071165$; `z_mad60 = 6.0704 >= 6.0`. |
 | **VER-05** | `77A` JSON örneği (`PF`, `unrealized_pnl_pct`, `drawdown_from_peak_pct`) | Saf Python aritmetik kontrolü | `PARTIAL (SAPMA NOTLANDI)` | `PF = 68.40 + 0.60*(100.10-68.40) = 87.42` (`PASS`); `unrealized = +37.72%` (`PASS`); `drawdown_from_peak = (94.20-100.10)/100.10 = -5.8941%` (REV-D JSON'daki `-5.80` için `v7.0` doğrulama notu eklendi). |
 | **VER-06** | `EK-G` içindeki 7 gömülü Python kod bloğu sözdizimi | Python `ast.parse()` | `PASS` | 7/7 blok (`43`, `255`, `865`, `96`, `39`, `94`, `473` satır) ve içindeki `31` `def test_` prototipi sıfır `SyntaxError` verdi. |
-| **VER-07** | Markdown kod çiti, başlık & 8 güvenlik kilidi bütünlüğü | Yapısal Python denetimi | `PASS` | Dengeli kod çitleri (0 açık çit), `KISIM I–V` + `KISIM VI` + `EK-A..N` tam korunum, 8/8 güvenlik kilidi kapalı (`false`/`true`). |
+| **VER-07** | Markdown kod çiti, başlık & 8 güvenlik kilidi bütünlüğü | Yapısal Python denetimi | `PASS` | Dengeli kod çitleri (0 açık çit), `REV-D` `383/383` H1–H3 başlığı tam, `EK-A..N` mevcut, 8/8 güvenlik kilidi kapalı (`false`/`true`). |
 
 ---
 
@@ -9549,7 +9557,7 @@ Bu ek, `ARFEZ AI v7.0` şartnamesi oluşturulurken **fiilen çalıştırılan st
 | **ODR-07 (`AK-06`)** | Watchlist Mutabakatı (`41/42/45/46`) & 4 Hisseli Portföy | `$5.00` alt sınır (kesin), `TE/NATL` tasfiyesi, gerçek SEC EDGAR CIK doğrulamaları ve kullanıcı `GOOGL/DDOG/SKHY/META` broker ekstre + 60G korelasyon mutabakatı. | Core Universe `NASDAQ/S&P 500`, `>= $5`, `ADV >= $20M`, `>= 252g`; doğrulanmamış veri `WAIT("DATA_QUALITY")`. | Proje Sahibi + Veri Mühendisliği |
 | **ODR-08 (`AK-07`)** | `Data Sanity Guard` `0.35 / 6.0·MAD_60` & 2g Eskalasyon | `DAILY_JUMP_PCT_THRESHOLD = 0.35`, `DAILY_JUMP_SIGMA_THRESHOLD = 6.0`, `ROBUST_SIGMA_FLOOR = 0.005`, `ROBUST_SIGMA_MIN_OBS = 20`, `SPLIT_GLITCH_TOLERANCE = 0.05` ve 2g `RECONCILIATION_REQUIRED` eşiklerinin onaylanması. | `DATA_SANITY_GUARD` yapısal/PIT/NaN/`<=24h` kontrolleriyle `HOLD + SAT_DATA_WARNING`; sayısal eşikler `null == LOCKED` taslağında onay bekler. | Proje Sahibi + Risk Komitesi |
 | **ODR-09 (`AK-08/09`)** | Faz-1 Python Deposu, v7 Yamaları & `81A` Ablation | `arfez/`, `schemas/`, `tests/`, PostgreSQL `SKIP LOCKED`, `audit_trail` 34 alan, `FillProcessor`, `CashLedger`, `fcntl` atomiklik & `81A` 4'lü ablation koşum bütçesi/takvimi onayı. | Tüm özellikler `SPECIFIED_NOT_IMPLEMENTED` / `SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED` statüsünde kalır. | Proje Sahibi + Mühendislik |
-| **ODR-10 (`AK-10`)** | `A0–A7` & 8 `*_PROMPT.md` Senkronizasyonu | `v7.0` onaylandıktan sonra 8 prompt ve görev belgesinin güncellenmesi (`CLOUDE` `A4/A7` rol netleştirme, sahte `IMPLEMENTED` temizliği). | `v6.2.1` eski prompt dosyalarına bu görevde dokunulmamıştır. | Proje Sahibi |
+| **ODR-10 (`AK-10`)** | `A0–A7` & Mevcut Promptların Tek Ajanlı Modele Senkronizasyonu | `v7.0` onaylandıktan sonra görev belgelerinin ve promptların tek ajanlı `Google/Gemini` modeliyle hizalanması (sahte `IMPLEMENTED` temizliği). | Eski `v6.2.1` prompt dosyalarına bu görevde dokunulmamıştır. | Proje Sahibi |
 
 ---
 
@@ -9564,43 +9572,70 @@ Bu ek, `ARFEZ AI v7.0` şartnamesi oluşturulurken **fiilen çalıştırılan st
   - `AK-06` SEC EDGAR canlı XBRL (`GOOGL`, `DDOG`, `META`, `SKHY 1:10 ADS`) ve kullanıcı portföy ekstresi + 60G korelasyon mutabakatı.
 - **Faz 3 — Paper Gate & Kontrollü Canlı Geçiş Hazırlığı (`AK-01`, `AK-02`):**
   - `SIGNAL_QUALITY_GATE` (`>= 75` `FINALIZED`, `mean >= 0.70`, `LCB95 >= onaylı eşik`) + `EXECUTION_FIDELITY_GATE` (`SHADOW`/`BROKER_CONNECTED`) geçişi, HSM Ed25519 seremonisi (`Genesis_Roster_v1`) ve 3 koşullu `LIVE_EXECUTION_ALLOWED` açılışı.
-- **Ajan Belgesi Senkronizasyonu (`AK-10`):**
-  - `CLOUDE_PROMPT.md`, `ChatGPT_PROMPT.md`, `DEEPSEEK_PROMPT.md`, `GEMINI_PROMPT.md`, `GROK_PROMPT.md`, `KIMI_PROMPT.md`, `QWEN_PROMPT.md`, `ZAI_PROMPT.md` ve `A0–A7` görev belgelerinin **`ARFEZ_AI_v7.0.md`** Tek Doğruluk Kaynağına tam senkronize edilmesi.
+- **Görev ve Prompt Senkronizasyonu (`AK-10`):**
+  - Mevcut `A0–A7` görev belgelerinin ve promptların (`GEMINI_PROMPT.md` başta olmak üzere; diğer eski promptların arşiv/güncelleme kararıyla) tek ajanlı `Google/Gemini` çalışma modeli ve **`ARFEZ_AI_v7.0.md`** Tek Doğruluk Kaynağına uyarlanması.
 
 ---
 
 # EK-N — ŞARTNAME BÜTÜNLÜĞÜ VE KAYNAK-HEDEF İZLENEBİLİRLİK MATRİSİ
 
-Bu ek, **`ARFEZ_AI_v7.0.md`** dosyasının bağımsız olarak incelenebilecek tek parçalı ana şartname olduğunu ve depodaki hiçbir kaynağın atlanmadığını kanıtlar.
+Bu ek, **`ARFEZ_AI_v7.0.md`** dosyasının doğrulanmış gerçek kaynak sayımını ve her bir kaynak dosyasının gerçek bölüm/içerik karşılaştırma sonuçlarını kanıtsız genelleme yapmadan raporlar.
 
-## N.1. İncelenen Tüm Depo Kaynakları ve Hedef Eşlemesi (`25 / 25` Dosya İncelendi)
+## N.1. Gerçek Kaynak Sayımı ve Durum Dağılımı (`24` Gerçek Girdi Kaynak Dosyası)
 
-| # | Kaynak Dosya (`ArfezAI/ARFEZ_AI_v6.2.1_FINAL`) | Satır | `ARFEZ_AI_v7.0.md` İçindeki Hedef ve İşleniş Biçimi |
-|---|---|---|---|
-| 1 | `GOOGLEAI_ARFEZ_AI_MASTER_SPEC_v6.2.1_REV-D.md` | 8.924 | **Kanonik Gövde (%100 Kayıpsız):** `KISIM I–V (Bölüm 0–73)`, `EK-A..D`, `KISIM VI (Bölüm 74–87)`, `EK-E..H` eksiksiz korundu; `Kapak`, `0.3`, `KISIM VI` notları & `EK-F` güvenli biçimde güncellendi. |
-| 2 | `ARFEZ_AI_v6.2.1_FINAL` | 8.589 | `REV-D` diff doğrulaması yapıldı; tüm tarihsel kuralların kayıpsız korunduğu teyit edildi. |
-| 3 | `GOOGLEAI_ARFEZ_AI_REV-D_DEGISIKLIK_LISTESI.md` | 287 | `EK-I.1` & `EK-I.2` (`REV-D-01..20` + `49` alt öneri tam tablosu). |
-| 4 | `GOOGLEAI_ARFEZ_AI_REV-D_ACIK_KONULAR.md` | 125 | `EK-J` (`AK-01..AK-10`) ve `EK-M` (`ODR-01..10`). |
-| 5 | `GOOGLEAI_ARFEZ_AI_REV-D_DENETIM_RAPORU.md` | 128 | `EK-I` ve `EK-L` (`REV-D` doğrulama hükümleri). |
-| 6 | `GOOGLEAI_ARFEZ_AI_REV-D_SON_TUTARLILIK_DENETIMI.md` | 42 | `EK-L` & `EK-N` son tutarlılık kontrolleri. |
-| 7 | `AK-01–AK-07 Nihai Ortak Karar & 7-Ajan Çapraz Denetim Raporu.md` | 633 | `KISIM VI` çağrı notları, `EK-F` taslak bloğu, `EK-J.1..7`, `EK-K.1..2`, `EK-L.3` (`40+` test) ve `EK-M`. |
-| 8 | `CLOUDE_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 ...md` | 100 | `EK-J` & `EK-K.1..2` (TTL ayrımı, `null` eşik ilkesi, `HOLD`). |
-| 9 | `GOOGLE_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 ...md` | 265 | `EK-J` & `EK-K.1..2` (`36/31/34` şema, `19.52→20.31` kanıtı, Ed25519 PKI). |
-| 10 | `GEMINI_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 ...md` | 301 | `EK-J` & `EK-K.1..2` (`LCB95`, `PAPER/SHADOW` ayrımı, SEC sınırları). |
-| 11 | `GROK_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 ...md` | 408 | `EK-J` & `EK-K.1..2` (`AK-07` `OR` kapısı, `HMAC` tartışması). |
-| 12 | `QWEN_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 ...md` | 564 | `EK-J` & `EK-K.1..2` (`Q_signal` tabanı, `HOLD`, magic number temizliği). |
-| 13 | `GHADGPT_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 ...md` | 646 | `EK-J` & `EK-K.1..2` (`ENABLE_CROWDING_SCORE`, `HOLD`, 12 seviye öncelik). |
-| 14 | `ZAI_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 ...md` | 1.576 | `EK-J` & `EK-K.1..2` (uzun senaryo/kod örnekleri + 4 reddedilen teknik hata kaydı). |
-| 15 | `ARFEZ_v8_0_DENETIM_ENVANTERI.md` | 368 | `EK-I.3` (`V8-01..V8-32` tam eşleme matrisi) & `EK-M` (`AK-08`). |
-| 16 | `ARFEZ_AJAN_BELGELERI_KONTROL_RAPORU.md` | 492 | `EK-K.3` çapraz denetim doğrulama ilkeleri. |
-| 17–24 | 8 adet `*_PROMPT.md` (`CLOUDE`, `ChatGPT`, `DEEPSEEK`, `GEMINI`, `GROK`, `KIMI`, `QWEN`, `ZAI`) | 1.690 | `EK-J.10` (`AK-10`) & `EK-M.2` senkronizasyon haritası (bu görevde değiştirilmedi). |
+- **Depodaki Gerçek Girdi Kaynak Dosyası Sayısı:** **`24`**
+  *(Önceki sayımda `os.listdir` içindeki `.git` dizini yanlışlıkla `25.` öğe gibi okunmuş ve `17–24` prompt grubu tek satırda toplanmıştı; ayrıca hedef çıktı olan `ARFEZ_AI_v7.0.md` [`main` commit `c110933`] girdi kaynak sayımına dahil değildir.)*
+- **İncelenen Kaynak Dosyası Sayısı:** **`24 / 24`** *(hiçbir kaynak yinelenerek iki kez sayılmamıştır)*.
+- **Çalışma Modeli Ayrımı:** Güncel sentez ve karar ajanı **`Google/Gemini`**'dir. `24` dosya içinde yer alan `7` bireysel ajan AK belgesi (`#8–#14`) güncel görevde yeniden çalıştırılan zorunlu girdi değil, konsolide AK raporunun tarihsel köken belgeleridir; `8` `*_PROMPT.md` dosyası (`#17–#24`) ise görev sınırı gereği kapsam dışıdır (`AK-10`).
+- **Gerçek Karşılaştırma Sonuç Özeti (`24` Dosya):**
+  - `TAM KORUNDU`: **`2`** (`GOOGLEAI_ARFEZ_AI_MASTER_SPEC_v6.2.1_REV-D.md`, `GOOGLEAI_ARFEZ_AI_REV-D_SON_TUTARLILIK_DENETIMI.md`)
+  - `DEĞİŞTİRİLDİ`: **`1`** (`ARFEZ_AI_v6.2.1_FINAL` — `REV-D` tarafından bilinçli güncellendi)
+  - `KISMEN KORUNDU`: **`13`** (`REV-D` değişiklik/açık konu/denetim belgeleri + konsolide AK raporu + `V8` envanteri + ajan kontrol raporu + `7` tarihsel köken belgesi — çekirdek karar/formüller korundu, tam anlatım/ham SQL/uzun senaryolar sentezlendi)
+  - `UYGULANAMAZ`: **`8`** (`8` adet `*_PROMPT.md` dosyası — `AK-10` kapsamında şartname gövdesine alınmadı)
+  - `DOĞRULANAMADI` *(Dış veri / runtime sınırı)*: Canlı SEC EDGAR XBRL, kullanıcı broker ekstresi (`AK-06`), gerçek `.py` CI testleri (`EK-G.5`), PostgreSQL `SKIP LOCKED` (`AK-09`) ve `81A` 4'lü walk-forward ablation (`EK-L.2`).
 
-## N.2. Yapısal Bütünlük Özeti (`ARFEZ_AI_v7.0.md`)
+---
 
-- **Korumalı Tarihsel Katman:** `KISIM I–V` (`Bölüm 0–73`) ve `EK-A`, `EK-B`, `EK-C`, `EK-D` %100 eksiksiz korundu.
-- **Aktif Kanonik Katman:** `KISIM VI` (`Bölüm 74–87`, tüm alt bölümler ve `76.7.1`, `76.11.*`, `76.12`, `77`, `77A`, `78`, `78A`, `79`, `79A`, `79B`, `80`, `80A`, `81`, `81A`, `82`, `83`, `84`, `85`, `86`, `87`) + `EK-E` + `EK-F` (`config/thresholds.yaml`) + `EK-G` (`7` gömülü Python modül/test bloğu) + `EK-H`.
-- **Yeni Konsolidasyon Ekleri:** `EK-I`, `EK-J`, `EK-K`, `EK-L`, `EK-M`, `EK-N` (toplam **14 ek: `EK-A` .. `EK-N`**).
-- **Kilit Bütünlüğü:** 8/8 güvenlik ve faz kilidi tüm ana gövde, YAML bloğu ve yeni eklerde kapalı durumdadır.
+## N.2. Kaynak-Hedef İzlenebilirlik Tablosu (`24` Gerçek Dosyanın Tam Karşılaştırması)
+
+| Kaynak dosya | Kaynak bölüm | v7.0 hedef bölümü | Kontrol sonucu | Açıklama |
+|---|---|---|---|---|
+| `GOOGLEAI_ARFEZ_AI_MASTER_SPEC_v6.2.1_REV-D.md` (`8.924` satır) | `Kapak`, `KISIM I–V (Bölüm 0–73)`, `EK-A..D`, `KISIM VI (Bölüm 74–87)`, `EK-E..H` | `Kapak/0.3`, `KISIM I–VI`, `EK-A..EK-H` | `TAM KORUNDU` | Satır düzeyinde doğrulandı: `8.922 / 8.924` satır birebir, `2` satır eklemeli (`0.3` sürüm, `78A.8`), `403/403` H1–H6 başlık (`383/383` H1–H3) ve `26` `$$` formülü tam korundu; `EK-F`'ye yalnızca kilitli taslak bloğu ve `ENABLE_PYRAMIDING: false` eklendi. |
+| `ARFEZ_AI_v6.2.1_FINAL` (`8.589` satır) | Tüm ana şartname (`v6.2.1-REV-B` temeli) | `KISIM I–VI`, `EK-A..EK-H` | `DEĞİŞTİRİLDİ` | `REV-D` sürecinde `396` blok güncellenerek `GOOGLEAI_ARFEZ_AI_MASTER_SPEC_v6.2.1_REV-D.md`'ye evrildi (`439/582` başlık birebir); `REV-B` tarihsel kökeni korundu, hatalı kalıntılar giderildi. |
+| `GOOGLEAI_ARFEZ_AI_REV-D_DEGISIKLIK_LISTESI.md` (`287` satır) | `REV-D-01..20` ve `49` alt öneri tabloları | `EK-I.1`, `EK-I.2` | `KISMEN KORUNDU` | `20/20` `REV-D` maddesi ve `49/49` kaynak önerisinin tamamı karar/gerekçe/hedefle korundu; giriş/düzen metni özetlendi. |
+| `GOOGLEAI_ARFEZ_AI_REV-D_ACIK_KONULAR.md` (`125` satır) | `AK-01..AK-10` | `EK-J`, `EK-M` | `KISMEN KORUNDU` | `10/10` açık konunun tamamı, seçenekleri ve `OWNER_DECISION_REQUIRED` bayrakları `EK-J` ve `EK-M`'ye aktarıldı; anlatım `REV-E` taslaklarıyla genişletildi. |
+| `GOOGLEAI_ARFEZ_AI_REV-D_DENETIM_RAPORU.md` (`128` satır) | `REV-D` çapraz doğrulama bulguları (`12/5/1/2`) | `EK-I.1`, `EK-L.1` | `KISMEN KORUNDU` | Tüm bulgu hükümleri ve sayım/karar gerekçeleri `EK-I` ve `EK-L`'de korundu; raporun ham satır anlatımı özetlendi. |
+| `GOOGLEAI_ARFEZ_AI_REV-D_SON_TUTARLILIK_DENETIMI.md` (`42` satır) | Son tutarlılık kontrolleri (çit, statü, `EK-F/G`) | `EK-L.1`, `EK-N` | `TAM KORUNDU` | Tüm son kontrol hükümleri ve sınır uyarıları `v7.0` kontrollerine ve `EK-L`/`EK-N`'ye tam yansıtıldı. |
+| `AK-01–AK-07 Nihai Ortak Karar & 7-Ajan Çapraz Denetim Raporu.md` (`633` satır) | `Bölüm 1–6` (`AK-01..AK-07`, `17` `$$` formülü, sayısal örnekler, `OWNER_APPROVAL`, `40+` test) | `KISIM VI` notları, `EK-F` taslak bloğu, `EK-J`, `EK-L.3`, `EK-M` | `KISMEN KORUNDU` | Çekirdek teknik kararlar, tüm formüller (`Q_signal`, `EF_i`, `SAT_PCR`, `MAD_60`, `fill_ledger`, `AuthorizationService`), sayısal doğrulamalar ve `40+` test listesi korundu; ancak belgedeki ham SQL DDL blokları (`auth_nonces`, `paper_gate_signals`, `fill_ledger` DDL) ve uzun taslak metin alıntıları birebir kopyalanmayıp teknik özet olarak işlendi. |
+| `CLOUDE_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 ...md` (`100` satır) | `AK-01..AK-07` tasarımı (Tarihsel köken) | `EK-J`, `EK-K.1..2` | `KISMEN KORUNDU` | TTL ayrımı (`24s`/`5` NYSE), `null` eşik ilkesi ve `HOLD` görüşü özetlendi; güncel tek ajan modelinde tarihsel köken belgesidir. |
+| `GOOGLE_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 ...md` (`265` satır) | `AK-01..AK-07` tasarımı (Tarihsel köken) | `EK-J`, `EK-K.1..2` | `KISMEN KORUNDU` | `36/31/34` şema, `19.52→20.31` kanıtı, Ed25519 PKI aktarıldı; elenen `AND` kapısı `EK-K`'da notlandı. |
+| `GEMINI_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 ...md` (`301` satır) | `AK-01..AK-07` tasarımı (Tarihsel köken) | `EK-J`, `EK-K.1..2` | `KISMEN KORUNDU` | `LCB95`, `PAPER/SHADOW` ayrımı, SEC sınırları aktarıldı; `35` alan önerisinin `36`'ya güncellenmesi notlandı. |
+| `GROK_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 ...md` (`408` satır) | `AK-01..AK-07` tasarımı (Tarihsel köken) | `EK-J`, `EK-K.1..2` | `KISMEN KORUNDU` | `AK-07` `OR` kapısı aktarıldı; reddedilen `HMAC` fallback notu `EK-K`'da korundu. |
+| `QWEN_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 ...md` (`564` satır) | `AK-01..AK-07` tasarımı (Tarihsel köken) | `EK-J`, `EK-K.1..2` | `KISMEN KORUNDU` | `Q_signal` tabanı, `HOLD`, magic number temizliği aktarıldı; uzun anlatım özetlendi. |
+| `GHADGPT_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 ...md` (`646` satır) | `AK-01..AK-07` tasarımı (Tarihsel köken) | `EK-J`, `EK-K.1..2` | `KISMEN KORUNDU` | `ENABLE_CROWDING_SCORE`, `HOLD`, 12 seviyeli öncelik çerçevesi aktarıldı; `HMAC` toleransı reddedildi. |
+| `ZAI_ARFEZ AI v6.2.1-REV-D — AK-01–AK-07 ...md` (`1.576` satır) | `AK-01..AK-07` tasarımı (Tarihsel köken) | `EK-J`, `EK-K.1..2` | `KISMEN KORUNDU` | Faydalı senaryo/CIK katkıları özetlendi; 4 tespit edilen hata (`crowding=1.0`, `10.0` sabitleme, `+HYSTERESIS`, uydurma sabitler) ayıklanıp `EK-K.1`'de kaydedildi; `1.576` satırlık ham kod kopyalanmadı. |
+| `ARFEZ_v8_0_DENETIM_ENVANTERI.md` (`368` satır) | `V8-01..V8-32` & `v7` / `§15` yol haritası | `EK-I.3`, `EK-J.8`, `EK-M` | `KISMEN KORUNDU` | `32/32` `V8` bulgu ID'si tam eşlendi; v7 Python diff ayrıntıları özet olarak `AK-08`'e bağlandı. |
+| `ARFEZ_AJAN_BELGELERI_KONTROL_RAPORU.md` (`492` satır) | Doğrulama ilkeleri ve çapraz çelişki listesi | `EK-K.3` | `KISMEN KORUNDU` | Ana doğrulama ilkeleri ve çelişki bulguları `EK-K.3`'e işlendi; ham inceleme tabloları özetlendi. |
+| `CLOUDE_PROMPT.md` (`154` satır) | Ortak çalışma kuralları & kanıt seviyeleri | `EK-J.10` (`AK-10`), `EK-M.2` | `UYGULANAMAZ` | Görev sınırı gereği prompt dosyaları ana şartname gövdesine aktarılmaz; `AK-10` senkronizasyon listesinde izlenir. |
+| `ChatGPT_PROMPT.md` (`164` satır) | Ortak çalışma kuralları & kanıt seviyeleri | `EK-J.10` (`AK-10`), `EK-M.2` | `UYGULANAMAZ` | Görev sınırı gereği kapsam dışıdır (`AK-10`). |
+| `DEEPSEEK_PROMPT.md` (`165` satır) | Ortak çalışma kuralları & kanıt seviyeleri | `EK-J.10` (`AK-10`), `EK-M.2` | `UYGULANAMAZ` | Görev sınırı gereği kapsam dışıdır (`AK-10`). |
+| `GEMINI_PROMPT.md` (`673` satır) | `A2` nihai doğrulama & makro/cross-asset rolü | `EK-J.10` (`AK-10`), `EK-M.2` | `UYGULANAMAZ` | Görev sınırı gereği kapsam dışıdır (`AK-10` — tek ajanlı modelde öncelikli senkronizasyon adayı). |
+| `GROK_PROMPT.md` (`139` satır) | Ortak çalışma kuralları & kanıt seviyeleri | `EK-J.10` (`AK-10`), `EK-M.2` | `UYGULANAMAZ` | Görev sınırı gereği kapsam dışıdır (`AK-10`). |
+| `KIMI_PROMPT.md` (`162` satır) | Ortak çalışma kuralları & kanıt seviyeleri | `EK-J.10` (`AK-10`), `EK-M.2` | `UYGULANAMAZ` | Görev sınırı gereği kapsam dışıdır (`AK-10`). |
+| `QWEN_PROMPT.md` (`152` satır) | Ortak çalışma kuralları & kanıt seviyeleri | `EK-J.10` (`AK-10`), `EK-M.2` | `UYGULANAMAZ` | Görev sınırı gereği kapsam dışıdır (`AK-10`). |
+| `ZAI_PROMPT.md` (`181` satır) | Ortak çalışma kuralları & kanıt seviyeleri | `EK-J.10` (`AK-10`), `EK-M.2` | `UYGULANAMAZ` | Görev sınırı gereği kapsam dışıdır (`AK-10`). |
+| *(Dış / Çalışma Zamanı Bağımlılıkları)* | Canlı SEC EDGAR, broker ekstresi, CI `pytest`, PG `SKIP LOCKED`, `81A` ablation | `76.7.1`, `EK-J.6`, `EK-L.2` | `DOĞRULANAMADI` | Saf dokümantasyon ortamında gerçek dış veri ve PostgreSQL/CI bulunmadığından runtime/canlı doğrulamalar yapılamamıştır. |
+
+*(Not: `8` `*_PROMPT.md` dosyasının gerçek toplam satır sayısı `154+164+165+673+139+162+152+181 = 1.790` satırdır.)*
+
+---
+
+## N.3. Yapısal Bütünlük Özeti (`ARFEZ_AI_v7.0.md`)
+
+- **Tarihsel Katman:** `KISIM I–V` (`Bölüm 0–73`) ve `EK-A`, `EK-B`, `EK-C`, `EK-D` `REV-D` temelinden silme yapılmadan korunmuştur (eski `KISIM I–II` tablolarındaki Notion sözdizimi kalıntıları tarihsel iz olduğundan değiştirilmemiştir).
+- **Aktif Kanonik Katman:** `KISIM VI` (`Bölüm 74–87`) + `EK-F` (`config/thresholds.yaml`, 8 güvenlik/faz kilidi kapalı) normatif temeldir; `EK-G` (`7` gömülü Python modül/test bloğu) yardımcı referans kod (`SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED`); `EK-E` (`E.2.5.3`, `E.3.1`, `E.3.2`, `E.5`) + `EK-H` + `EK-I..N` ise modül statüsü, değişiklik, karar, denetim ve doğrulama kayıtlarıdır.
+- **Toplam Ek Sayısı:** **14 Ek (`EK-A` .. `EK-N`)**.
+- **Kilit Bütünlüğü:** 8/8 güvenlik ve faz kilidi tüm ana gövde, YAML bloğu ve `v7.0` eklerinde kapalı durumdadır.
 
 ---
 
