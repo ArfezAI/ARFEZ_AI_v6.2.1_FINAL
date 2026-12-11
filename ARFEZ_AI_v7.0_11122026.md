@@ -3860,7 +3860,7 @@ feature_flags:
   ENABLE_PYRAMIDING: false              # REV-D / v7.0 güvenli varsayılan — açık pozisyonda ek alım kapalı (Bölüm 77 Adım 13, EK-F, EK-G.4c senkron — AK-05)
 ```
 
-`PHASE_1_CORE_ONLY = true` iken yalnızca Faz 1 çekirdek kâr koruma katmanı (`PortfolioStateStore`, Chandelier Exit, Profit Floor, kademeli TRIM ve Cooldown) aktiftir; `S_Volume/Inst`, `S_Valuation` ve Capital Rotation kapalıdır ve ağırlıkları `normalize_weights` (Bölüm 78A.5) tarafından teknik alt motorlara (`S_trend`, `S_momentum`) orantılı dağıtılır. Ayrıca **`ENABLE_PYRAMIDING: false`** kilidi aktif kaldığı sürece açık pozisyon bulunan bir sembolde `BUY_CANDIDATE`, `BUY_CANDIDATE (PULLBACK)` veya `PYRAMID_CANDIDATE` sinyalleri yeni bir `BUY` emrine dönüştürülmez; karar katmanı (`PortfolioCoordinator.resolve_action()`, `EK-G.4c`) **`HOLD`** (gerekçe: `PYRAMIDING_DISABLED_PHASE_1`) döndürür (bkz. `Bölüm 77 Adım 13`).
+`PHASE_1_CORE_ONLY = true` iken yalnızca Faz 1 çekirdek kâr koruma katmanı (`PortfolioStateStore`, Chandelier Exit, Profit Floor, kademeli TRIM ve Cooldown) aktiftir; `S_Volume/Inst`, `S_Valuation` ve Capital Rotation kapalıdır ve ağırlıkları `normalize_weights` (Bölüm 78A.5) tarafından teknik alt motorlara (`S_trend`, `S_momentum`) orantılı dağıtılır. Ayrıca **`ENABLE_PYRAMIDING: false`** kilidi aktif kaldığı sürece açık pozisyon bulunan veya pozisyon durumu belirsiz (`sat_decision=None` / `has_open_position in {True, None}`) bir sembolde `BUY_CANDIDATE`, `BUY_CANDIDATE (PULLBACK)` veya `PYRAMID_CANDIDATE` sinyalleri yeni bir `BUY` emrine dönüştürülmez; karar katmanı (`PortfolioCoordinator.resolve_action()`, `EK-G.4c`) gerçek çıktısı olarak `CoordinatedDecision(action="HOLD", reason_code="PYRAMIDING_DISABLED_PHASE_1", ...)` döndürür ve çağıran `enable_pyramiding=True` geçse bile onaylı Faz-2 yapılandırması (`PHASE_1_CORE_ONLY=false` + `ENABLE_PYRAMIDING=true` + `PYRAMIDING_PHASE_2_OWNER_APPROVED=true`) yoksa aynı kilidi korur (bkz. `Bölüm 77 Adım 13`).
 
 **REV-D Kanonik Kilit Kuralı (`LIVE_EXECUTION_ALLOWED` — `V8-03` / `AK-01`):**
 `LIVE_EXECUTION_ALLOWED = false` **statik konfigürasyon kilididir** (`EK-F`). `PaperTradingGate.can_unlock_live()` (Bölüm 85.1) yalnızca salt-okunur uygunluk sinyali (`(True, "LIVE_EXECUTION_UNLOCK_READY")`) üretir; konfigürasyonu veya canlı emir iletimini tek başına değiştiremez. Kilidin `true`'ya geçebilmesi için aşağıdaki **üç koşulun tamamı** zorunludur:
@@ -4176,14 +4176,14 @@ Bu akış, tüm eski akışları (Bölüm 30, 47.1, 61.16, 61.20, 71.1) geçersi
    **Karar Etiket Matrisi (v6.1 + `v7.0` Pyramiding Güvenlik Kilidi Açıklaması):**
    - Tüm kapılar geçti + `ARFEZ_Score ≥ 55` + **açık pozisyon yok** → `BUY_CANDIDATE`
    - Açık pozisyon var + `45 ≤ Score < 75` ve stop sağlam → `HOLD`
-   - Açık pozisyon var + `al_action ∈ {BUY_CANDIDATE, BUY_CANDIDATE (PULLBACK), PYRAMID_CANDIDATE}` ve `ENABLE_PYRAMIDING == false` (`Faz-1` kilidi) → **`HOLD`** *(gerekçe: `PYRAMIDING_DISABLED_PHASE_1`; açık pozisyonda yeni ek alıma/BUY emrine izin verilmez — `EK-G.4c` `PortfolioCoordinator.resolve_action()` ile senkron)*
+   - Açık pozisyon var (veya `has_open_position=None` ile `sat_decision=None` belirsizliği mevcut) + `al_action ∈ {BUY_CANDIDATE, BUY_CANDIDATE (PULLBACK), PYRAMID_CANDIDATE}` ve onaylı Faz-2 piramitleme yetkisi yok (`ENABLE_PYRAMIDING == false` / `PHASE_1_CORE_ONLY == true`) → **`HOLD`** *(gerçek çıktı: `CoordinatedDecision(action="HOLD", reason_code="PYRAMIDING_DISABLED_PHASE_1", ...)`; açık pozisyonda ve belirsizlikte yeni ek alıma/BUY emrine izin verilmez — `EK-G.4c` `PortfolioCoordinator.resolve_action()` ile senkron)*
    - Açık pozisyon var + `Score < 45` veya `TRIGGERED`/`REDUCE` sinyali → `REDUCE_REVIEW`
    - **Açık pozisyon yok** + Günlük Yön = BEARISH/NEGATIVE VE Uzun Vade (1Y/3M) Yön = BULLISH/POSITIVE → `BUY_CANDIDATE (PULLBACK)` — Boyut limitleri %50 kısıtlı uygulanır (Ufuk Çelişkisi Yönetimi aşağıda)
    - Diğer tüm haller → `WAIT`
 
    > **Tarihsel REV-D Notu (`PYRAMID_CANDIDATE` — `[YÜRÜRLÜKTEN KALDIRILMIŞ REV-D YÖNLENDİRMESİ]`):** Eski `REV-D` notunda yer alan *"Karar kesinleşene kadar `PYRAMID_CANDIDATE` üretimi `BUY_CANDIDATE (PULLBACK)` / `BUY_CANDIDATE` kapsamında değerlendirilmelidir"* ifadesi, `ENABLE_PYRAMIDING: false` (`Bölüm 76.11.0`, `EK-F`) güvenlik kilidi ve Adım 13'teki *"açık pozisyon yok"* önkoşulu ile çeliştiği için **yürürlükten kaldırılmıştır (tarihsel iz olarak saklanır; aktif hüküm değildir)**.
    >
-   > **`[AKTİF GÜVENLİ GEÇİCİ HÜKÜM — MEVCUT ENABLE_PYRAMIDING: false KİLİDİNİN AÇIKLAŞTIRILMASI]`:** Bu düzenleme yeni bir piramitleme stratejisi eklemez ve Faz-1 kurallarını gevşetmez; mevcut `ENABLE_PYRAMIDING: false` güvenlik kilidini Adım 13, `76.11.0` ve `EK-G.4c` arasında tutarlı hale getirir. Açık pozisyon varken yeni bir ekleme işlemi yapılmaz; `PYRAMID_CANDIDATE` sinyali yeni bir `BUY` emrine dönüştürülmez; karar katmanı (`PortfolioCoordinator.resolve_action()`) açıkça **`HOLD`** ve gerekçe **`PYRAMIDING_DISABLED_PHASE_1`** üretir (`AK-05` / `V8-29`).
+   > **`[AKTİF GÜVENLİ GEÇİCİ HÜKÜM — MEVCUT ENABLE_PYRAMIDING: false KİLİDİNİN AÇIKLAŞTIRILMASI]`:** Bu düzenleme yeni bir piramitleme stratejisi eklemez ve Faz-1 kurallarını gevşetmez; mevcut `ENABLE_PYRAMIDING: false` güvenlik kilidini Adım 13, `76.11.0` ve `EK-G.4c` arasında tutarlı hale getirir. Açık pozisyon varken (`sat_decision=None` durumu dâhil) veya pozisyon durumu belirsizken yeni bir ekleme işlemi yapılmaz; `PYRAMID_CANDIDATE` sinyali yeni bir `BUY` emrine dönüştürülmez; karar katmanı (`PortfolioCoordinator.resolve_action()`) gerçek çıktı sözleşmesi olarak **`CoordinatedDecision(action="HOLD", reason_code="PYRAMIDING_DISABLED_PHASE_1", ...)`** üretir ve `enable_pyramiding=True` çağrısı onaylı Faz-2 yapılandırması olmadan piramitleme yolunu açamaz (`AK-05` / `V8-29`).
    >
    > **`[ONAY BEKLEYEN KALICI NORM — OWNER_DECISION_REQUIRED (AK-05 / ODR-05)]`:** `EK-J.5` ve `EK-M ODR-05` kapsamındaki kalıcı politika seçiminin (`HOLD + PYRAMIDING_DISABLED_PHASE_1` normatif kapanışı vs ileride Faz-2'de piramitleme koşulları) resmen onaylanması Proje Sahibi / Risk Komitesi kararına bağlıdır; sahip onayı olmadan `ENABLE_PYRAMIDING: false` kilidi değiştirilmez veya Faz-2 özelliği etkinleştirilmiş sayılmaz.
 
@@ -8422,6 +8422,7 @@ class PaperTradingGate:
 ## `EK-G.4c` — `arfez/core/pipeline.py`
 
 ```python
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Dict, List, Optional
 
@@ -8431,33 +8432,203 @@ from arfez.core.rotation_engine import RotationCandidate, RotationEngine
 from arfez.core.sell_engine import SatDecision, SellEngine
 
 
+@dataclass
+class CoordinatedDecision:
+    """AL/SAT koordinasyon kararını ve gerekçe kodlarını birlikte taşıyan çıktı sözleşmesi."""
+
+    action: str
+    reason_code: Optional[str] = None
+    reason_codes: List[str] = field(default_factory=list)
+    has_open_position: Optional[bool] = None
+
+
 class PortfolioCoordinator:
-    """AL ve SAT sinyalleri aynı sembol/barda çakıştığında SAT > AL önceliğini uygular (BULGU-013)."""
+    """AL ve SAT sinyalleri aynı sembol/barda çakıştığında SAT > AL önceliğini ve Faz-1 kilidini uygular (BULGU-013, AK-05)."""
+
+    BUY_CANDIDATE_ACTIONS = frozenset(
+        {"BUY_CANDIDATE", "BUY_CANDIDATE (PULLBACK)", "PYRAMID_CANDIDATE"}
+    )
+    SAT_ACTIVE_ACTIONS = frozenset({"WATCH", "TRIM_25", "TRIM_50", "TRIM_75", "EXIT"})
 
     @staticmethod
+    def _is_pyramiding_authorized(
+        enable_pyramiding: bool,
+        cfg: Optional[Dict] = None,
+        phase2_owner_approved: bool = False,
+    ) -> bool:
+        """Yalnızca onaylanmış Faz-2 yapılandırması + Proje Sahibi/Risk Komitesi kilidiyle True döner."""
+        if not enable_pyramiding or not phase2_owner_approved or not isinstance(cfg, dict):
+            return False
+        flags = cfg.get("feature_flags", {})
+        if bool(flags.get("PHASE_1_CORE_ONLY", True)):
+            return False
+        if not bool(flags.get("ENABLE_PYRAMIDING", False)):
+            return False
+        gov = cfg.get("governance", {})
+        if not bool(gov.get("PYRAMIDING_PHASE_2_OWNER_APPROVED", False)):
+            return False
+        return True
+
+    @classmethod
     def resolve_action(
+        cls,
         al_action: Optional[str],
         sat_decision: Optional[SatDecision],
         in_cooldown: bool,
         current_weight: float = 0.0,
         max_weight: float = 0.07,
         enable_pyramiding: bool = False,
-    ) -> str:
-        if in_cooldown and (sat_decision is None or sat_decision.action == "HOLD"):
-            return "WAIT"
-        if sat_decision is not None:
-            if sat_decision.action in {"WATCH", "TRIM_25", "TRIM_50", "TRIM_75", "EXIT"}:
-                return sat_decision.action
-            if sat_decision.action == "HOLD":
-                if al_action in {"BUY_CANDIDATE", "BUY_CANDIDATE (PULLBACK)", "PYRAMID_CANDIDATE"}:
-                    if not enable_pyramiding:
-                        # PYRAMIDING_DISABLED_PHASE_1: ENABLE_PYRAMIDING=false iken açık pozisyonda yeni BUY/ekleme yapılmaz (Bölüm 77 Adım 13, AK-05)
-                        return "HOLD"
-                    if current_weight < max_weight:
-                        # OWNER_DECISION_REQUIRED (AK-05 / ODR-05): Yalnızca Faz-2 onayıyla ENABLE_PYRAMIDING=true yapılırsa geçerli olur
-                        return "PYRAMID_CANDIDATE"
-                return "HOLD"
-        return al_action or "WAIT"
+        has_open_position: Optional[bool] = None,
+        cfg: Optional[Dict] = None,
+        phase2_owner_approved: bool = False,
+    ) -> CoordinatedDecision:
+        is_buy_signal = al_action in cls.BUY_CANDIDATE_ACTIONS
+        pyramiding_authorized = cls._is_pyramiding_authorized(
+            enable_pyramiding=enable_pyramiding,
+            cfg=cfg,
+            phase2_owner_approved=phase2_owner_approved,
+        )
+
+        # Çelişkili girdi koruması: has_open_position=False verilse bile sat_decision varsa güvenli taraf seçilir
+        if has_open_position is False and sat_decision is not None:
+            if sat_decision.action in cls.SAT_ACTIVE_ACTIONS:
+                reasons = list(sat_decision.reason_codes) or [f"SAT_{sat_decision.action}"]
+                return CoordinatedDecision(
+                    action=sat_decision.action,
+                    reason_code=reasons[0],
+                    reason_codes=reasons,
+                    has_open_position=True,
+                )
+            reasons = ["POSITION_STATE_CONFLICT_HOLD"]
+            if is_buy_signal and not pyramiding_authorized:
+                reasons.insert(0, "PYRAMIDING_DISABLED_PHASE_1")
+            return CoordinatedDecision(
+                action="HOLD",
+                reason_code=reasons[0],
+                reason_codes=reasons,
+                has_open_position=None,
+            )
+
+        # Açık pozisyon mevcutsa (has_open_position=True veya sat_decision != None)
+        effective_open = (has_open_position is True) or (sat_decision is not None)
+        if effective_open:
+            if sat_decision is not None and sat_decision.action in cls.SAT_ACTIVE_ACTIONS:
+                reasons = list(sat_decision.reason_codes) or [f"SAT_{sat_decision.action}"]
+                return CoordinatedDecision(
+                    action=sat_decision.action,
+                    reason_code=reasons[0],
+                    reason_codes=reasons,
+                    has_open_position=True,
+                )
+
+            if is_buy_signal:
+                if not pyramiding_authorized:
+                    # PYRAMIDING_DISABLED_PHASE_1: Açık pozisyonda sat_decision=None olsa dahi yeni BUY/ekleme yapılmaz (Bölüm 77 Adım 13, AK-05)
+                    reasons = ["PYRAMIDING_DISABLED_PHASE_1"]
+                    if sat_decision is None:
+                        reasons.append("OPEN_POSITION_SAT_DECISION_MISSING")
+                    if enable_pyramiding:
+                        reasons.append("PYRAMIDING_UNAPPROVED_CONFIG_BLOCKED")
+                    return CoordinatedDecision(
+                        action="HOLD",
+                        reason_code="PYRAMIDING_DISABLED_PHASE_1",
+                        reason_codes=reasons,
+                        has_open_position=True,
+                    )
+                if sat_decision is None:
+                    return CoordinatedDecision(
+                        action="HOLD",
+                        reason_code="OPEN_POSITION_SAT_DECISION_MISSING",
+                        reason_codes=["OPEN_POSITION_SAT_DECISION_MISSING"],
+                        has_open_position=True,
+                    )
+                if in_cooldown:
+                    return CoordinatedDecision(
+                        action="HOLD",
+                        reason_code="SYMBOL_COOLDOWN_ACTIVE",
+                        reason_codes=["SYMBOL_COOLDOWN_ACTIVE"],
+                        has_open_position=True,
+                    )
+                if current_weight < max_weight:
+                    # OWNER_DECISION_REQUIRED (AK-05 / ODR-05): Yalnızca tam Faz-2 onaylı yapılandırmada geçerli olur
+                    return CoordinatedDecision(
+                        action="PYRAMID_CANDIDATE",
+                        reason_code="PHASE_2_APPROVED_PYRAMID_ALLOWED",
+                        reason_codes=["PHASE_2_APPROVED_PYRAMID_ALLOWED"],
+                        has_open_position=True,
+                    )
+                return CoordinatedDecision(
+                    action="HOLD",
+                    reason_code="MAX_POSITION_WEIGHT_REACHED",
+                    reason_codes=["MAX_POSITION_WEIGHT_REACHED"],
+                    has_open_position=True,
+                )
+
+            if sat_decision is None:
+                return CoordinatedDecision(
+                    action="HOLD",
+                    reason_code="OPEN_POSITION_SAT_DECISION_MISSING",
+                    reason_codes=["OPEN_POSITION_SAT_DECISION_MISSING"],
+                    has_open_position=True,
+                )
+            sat_reasons = list(sat_decision.reason_codes) or ["OPEN_POSITION_HOLD"]
+            return CoordinatedDecision(
+                action="HOLD",
+                reason_code=sat_reasons[0],
+                reason_codes=sat_reasons,
+                has_open_position=True,
+            )
+
+        # Belirsizlikte güvenli davranış: has_open_position=None ve sat_decision=None iken kör BUY üretilmez
+        if has_open_position is None:
+            if in_cooldown:
+                return CoordinatedDecision(
+                    action="WAIT",
+                    reason_code="SYMBOL_COOLDOWN_WAIT",
+                    reason_codes=["SYMBOL_COOLDOWN_WAIT", "OPEN_POSITION_UNKNOWN_FAIL_SAFE"],
+                    has_open_position=None,
+                )
+            if is_buy_signal:
+                reasons = ["OPEN_POSITION_UNKNOWN_FAIL_SAFE"]
+                if not pyramiding_authorized:
+                    reasons.insert(0, "PYRAMIDING_DISABLED_PHASE_1")
+                    if enable_pyramiding:
+                        reasons.append("PYRAMIDING_UNAPPROVED_CONFIG_BLOCKED")
+                return CoordinatedDecision(
+                    action="HOLD",
+                    reason_code=reasons[0],
+                    reason_codes=reasons,
+                    has_open_position=None,
+                )
+            return CoordinatedDecision(
+                action="WAIT",
+                reason_code="OPEN_POSITION_UNKNOWN_FAIL_SAFE",
+                reason_codes=["OPEN_POSITION_UNKNOWN_FAIL_SAFE"],
+                has_open_position=None,
+            )
+
+        # Açık pozisyon kesin olarak yok (has_open_position is False ve sat_decision is None)
+        if in_cooldown:
+            return CoordinatedDecision(
+                action="WAIT",
+                reason_code="SYMBOL_COOLDOWN_WAIT",
+                reason_codes=["SYMBOL_COOLDOWN_WAIT"],
+                has_open_position=False,
+            )
+        if al_action:
+            code = "NO_OPEN_POSITION" if al_action == "NO_OPEN_POSITION" else "NO_OPEN_POSITION_AL_PASSTHROUGH"
+            return CoordinatedDecision(
+                action=al_action,
+                reason_code=code,
+                reason_codes=[code],
+                has_open_position=False,
+            )
+        return CoordinatedDecision(
+            action="WAIT",
+            reason_code="NO_ACTIVE_SIGNAL_WAIT",
+            reason_codes=["NO_ACTIVE_SIGNAL_WAIT"],
+            has_open_position=False,
+        )
 
 
 def run_sat_step(
@@ -8472,11 +8643,30 @@ def run_sat_step(
     candidates: Optional[List[RotationCandidate]] = None,
     al_action: Optional[str] = None,
 ) -> Dict:
+    flags = sell_engine.cfg.get("feature_flags", {})
+    gov = sell_engine.cfg.get("governance", {})
+    enable_pyramiding = bool(flags.get("ENABLE_PYRAMIDING", False))
+    phase2_approved = bool(gov.get("PYRAMIDING_PHASE_2_OWNER_APPROVED", False))
+
     pos = store.get_open_by_symbol(symbol)
     if not pos:
         in_cd = store.is_symbol_in_cooldown(symbol, now)
-        coord_action = "WAIT" if in_cd else (al_action or "NO_OPEN_POSITION")
-        return {"status": "NO_OPEN_POSITION", "coordinated_action": coord_action}
+        coord = PortfolioCoordinator.resolve_action(
+            al_action=al_action or "NO_OPEN_POSITION",
+            sat_decision=None,
+            in_cooldown=in_cd,
+            has_open_position=False,
+            enable_pyramiding=enable_pyramiding,
+            cfg=sell_engine.cfg,
+            phase2_owner_approved=phase2_approved,
+        )
+        return {
+            "status": "NO_OPEN_POSITION",
+            "coordinated_action": coord.action,
+            "coordinated_reason_code": coord.reason_code,
+            "coordinated_reason_codes": coord.reason_codes,
+            "coordinated_decision": coord,
+        }
 
     decision: SatDecision = sell_engine.evaluate(pos, md, kill_switch_state, now)
     store.upsert(pos)
@@ -8519,12 +8709,26 @@ def run_sat_step(
         al_action=al_action,
         sat_decision=decision,
         in_cooldown=store.is_symbol_in_cooldown(symbol, now),
-        enable_pyramiding=bool(sell_engine.cfg.get("feature_flags", {}).get("ENABLE_PYRAMIDING", False)),
+        has_open_position=True,
+        enable_pyramiding=enable_pyramiding,
+        cfg=sell_engine.cfg,
+        phase2_owner_approved=phase2_approved,
     )
-    return {"decision": decision, "allocation": allocation, "coordinated_action": coord}
+    return {
+        "decision": decision,
+        "allocation": allocation,
+        "coordinated_action": coord.action,
+        "coordinated_reason_code": coord.reason_code,
+        "coordinated_reason_codes": coord.reason_codes,
+        "coordinated_decision": coord,
+    }
 ```
 
-> **`EK-G.4c` Güvenlik Hizalama Notu (`ENABLE_PYRAMIDING: false`):** `PortfolioCoordinator.resolve_action()` açık pozisyon (`sat_decision.action == "HOLD"`) varken `ENABLE_PYRAMIDING: false` durumunda `BUY_CANDIDATE`, `BUY_CANDIDATE (PULLBACK)` veya `PYRAMID_CANDIDATE` sinyali gelse bile `"HOLD"` döndürür (`reason_code`: `PYRAMIDING_DISABLED_PHASE_1`); açık pozisyonda asla yeni `BUY` emri üretmez (`Bölüm 77 Adım 13` ve `EK-F` ile tam senkron).
+> **`EK-G.4c` Çıktı Sözleşmesi, Güvenlik Korumaları ve Çağıran Uyumu (`ENABLE_PYRAMIDING: false`):**
+> 1. **Yapılandırılmış Çıktı (`CoordinatedDecision`):** `PortfolioCoordinator.resolve_action()` artık çıplak `str` yerine `CoordinatedDecision(action, reason_code, reason_codes, has_open_position)` döndürür; engellenen piramit/alım sinyallerinde gerçek çıktı nesnesi `action == "HOLD"` ve `reason_code == "PYRAMIDING_DISABLED_PHASE_1"` taşır (`reason_codes` içinde tüm tetiklenen gerekçeler yer alır).
+> 2. **`sat_decision=None` ve Belirsizlikte Güvenli Davranış (`Fail-Safe`):** Açık pozisyon mevcutken (`has_open_position=True`) `sat_decision=None` gelse dahi `BUY_CANDIDATE`, `BUY_CANDIDATE (PULLBACK)` veya `PYRAMID_CANDIDATE` asla `BUY` yönüne geçemez; `has_open_position=None` ve `sat_decision=None` belirsizliğinde de kör `BUY` yerine güvenli `"HOLD"` döndürülür. Yalnızca `has_open_position=False` (açık pozisyon yokluğu kesin) ve `in_cooldown=False` iken `al_action` geçirilir.
+> 3. **Onaysız `enable_pyramiding=True` Engeli:** Çağıran doğrudan `enable_pyramiding=True` geçse dahi `_is_pyramiding_authorized()` ayrıca `cfg` içinde `PHASE_1_CORE_ONLY == false`, `ENABLE_PYRAMIDING == true` ve `governance.PYRAMIDING_PHASE_2_OWNER_APPROVED == true` + `phase2_owner_approved=True` (`ODR-05`) doğrulamazsa `PYRAMID_CANDIDATE` yolunu açmaz; `"HOLD"` + `"PYRAMIDING_DISABLED_PHASE_1"` (`"PYRAMIDING_UNAPPROVED_CONFIG_BLOCKED"`) döndürür.
+> 4. **Mevcut Çağıranların Uyumu:** `run_sat_step()` mevcut sözlük anahtarı `coordinated_action` (`coord.action` string'i) ile geriye dönük uyumludur (`EK-G.5` assertion'ları kırılmaz) ve buna ek olarak `coordinated_reason_code`, `coordinated_reason_codes` ve `coordinated_decision` alanlarını döner; `PortfolioCoordinator.resolve_action()`'ı doğrudan çağıran yeni/güncellenen tüm istemciler dönüş değerini `.action` ve `.reason_code` / `.reason_codes` üzerinden okumalı ve `has_open_position` bilgisini açıkça iletmelidir.
 
 ---
 
@@ -8991,6 +9195,7 @@ def test_portfolio_coordinator_sat_priority_and_business_day_cooldown():
         al_action="BUY_CANDIDATE",
     )
     assert res["coordinated_action"] in {"TRIM_25", "TRIM_50", "TRIM_75", "EXIT"}
+    assert res["coordinated_decision"].action == res["coordinated_action"] and bool(res["coordinated_reason_code"])
     if pos.cooldown_until:
         assert pos.cooldown_until.weekday() < 5
 
@@ -9273,7 +9478,7 @@ Bu ek, `GOOGLEAI_ARFEZ_AI_REV-D_ACIK_KONULAR.md` içinde tanımlanan **10 açık
 
 ## `AK-02` — `PaperTradingGate` Kalite Metriği, Kalıcı Depo ve `max_signals=100` Sınırı (`V8-18`)
 
-- **Mevcut Sorun (`REV-D`):** `EK-G.4c` (`REV-D L8334`, bu belgede `L8498`) `quality = 1 - Exit_Risk_Score / 200.0` formülü ters orantılıdır (`ERS >= 65 => quality <= 0.675 < 0.70`), geçerli `TRIM/EXIT` sinyallerinin **tamamını** başarısız kılar. Ayrıca `EK-G.4b` bellek-içi `set` kullanmakta (`restart` ile veri kaybı) ve `max_signals=100` aşıldığında (`n > 100`) kapı kalıcı olarak kilitlenmektedir (`101.` sinyalde `PAPER_SIGNAL_COUNT_INSUFFICIENT`).
+- **Mevcut Sorun (`REV-D`):** `EK-G.4c` (`REV-D L8334`, bu belgede `L8688`) `quality = 1 - Exit_Risk_Score / 200.0` formülü ters orantılıdır (`ERS >= 65 => quality <= 0.675 < 0.70`), geçerli `TRIM/EXIT` sinyallerinin **tamamını** başarısız kılar. Ayrıca `EK-G.4b` bellek-içi `set` kullanmakta (`restart` ile veri kaybı) ve `max_signals=100` aşıldığında (`n > 100`) kapı kalıcı olarak kilitlenmektedir (`101.` sinyalde `PAPER_SIGNAL_COUNT_INSUFFICIENT`).
 - **Etkilenen Bölümler/Ekler:** `85.1`, `EK-E.2.5.3`, `EK-F` (`rollout_gates:`), `EK-G.4b`, `EK-G.4c`, `EK-G.5`, `AK-09`.
 - **Tarihsel Kaynak Görüşleri & Konsolide AK Özeti (Köken Bilgi):** Konsolide AK raporu ve tarihsel köken kaynaklarının tamamı `1 - ERS/200` formülünü ve in-memory `set` yapısını **REDDETMİŞTİR**. Tarihsel ağırlık/ufuk öneri dağılımları:
   - `GOOGLE`: `0.40*Q_outcome + 0.30*Q_whipsaw + 0.20*Q_pit + 0.10*Q_rule`, ufuk `H=10`.
@@ -9373,7 +9578,7 @@ Bu ek, `GOOGLEAI_ARFEZ_AI_REV-D_ACIK_KONULAR.md` içinde tanımlanan **10 açık
   - Şema alan sayısı: `GOOGLE` & `Ortak REV-E` `PositionState` **36 alan**, `SatDecision` **31 alan**, `SatAuditEvent` **34 alan** olarak kapattı (`GEMINI`/`ZAI` 35 alan önermişti; `avg_entry_cost` + `last_exit_risk_score` + `active_score_band` + `last_trim_trigger_score` ayrımıyla 36 kesinleştirildi).
   - Magic Number'lar: `ZAI` §6.7 `1.15`, `50M`, `0.015` sabitlerini `EK-F`'e yazmak istedi; `QWEN`, `CLOUDE`, `GOOGLE`, `Ortak REV-E` bu uydurma sabitleri **tamamen kaldırdı**.
 - **Ortak Karar & `REV-E` Kapatma Taslağı:**
-  - **`[AKTİF GÜVENLİ VARSAYILAN / KİLİT AÇIKLAMASI — REV-D + v7.0]`:** `ENABLE_PYRAMIDING: false` korunur; açık pozisyon varken `al_action ∈ {"BUY_CANDIDATE", "BUY_CANDIDATE (PULLBACK)", "PYRAMID_CANDIDATE"}` gelse dahi yeni `BUY` emri üretilmez ve `PortfolioCoordinator.resolve_action()` (`EK-G.4c`) **`HOLD`** (`reason = "PYRAMIDING_DISABLED_PHASE_1"`) döndürür (`Bölüm 77 Adım 13` ile senkron). `EK-G` magic number'ları `OWNER_DECISION_REQUIRED` etiketli geçici prototip artıklarıdır ve üretimde `EK-F` dışından sabit okunması yasaktır.
+  - **`[AKTİF GÜVENLİ VARSAYILAN / KİLİT AÇIKLAMASI — REV-D + v7.0]`:** `ENABLE_PYRAMIDING: false` korunur; açık pozisyon varken (`sat_decision=None` veya `sat_decision.action == "HOLD"`) ya da pozisyon durumu belirsizken (`has_open_position=None`, `sat_decision=None`) `al_action ∈ {"BUY_CANDIDATE", "BUY_CANDIDATE (PULLBACK)", "PYRAMID_CANDIDATE"}` gelse dahi yeni `BUY` emri üretilmez; `PortfolioCoordinator.resolve_action()` (`EK-G.4c`) gerçek çıktısı olarak `CoordinatedDecision(action="HOLD", reason_code="PYRAMIDING_DISABLED_PHASE_1", ...)` döndürür ve çağıran `enable_pyramiding=True` geçse bile onaylı Faz-2 yapılandırması (`PHASE_1_CORE_ONLY=false` + `ENABLE_PYRAMIDING=true` + `PYRAMIDING_PHASE_2_OWNER_APPROVED=true`) yoksa piramitleme yolunu açmaz (`Bölüm 77 Adım 13` ile senkron). `EK-G` magic number'ları `OWNER_DECISION_REQUIRED` etiketli geçici prototip artıklarıdır ve üretimde `EK-F` dışından sabit okunması yasaktır.
   - **`[ORTAK TEKNİK ÖNERİ / REV-E TASLAK — OWNER_DECISION_REQUIRED]`:**
     1. **3 Katmanlı Kanonik Şema Sözleşmesi (`schemas/`):**
        - **`PositionState` (36 Kanonik Alan):** `80A.1` tablosunun 33 alanı (`realized_pnl_usd` dahil, `avg_entry_price` [brüt] ve `avg_entry_cost` [komisyon/maliyet bazlı] açık ayrık) + `last_exit_risk_score: Optional[float]` + `active_score_band: BandEnum` + `last_trim_trigger_score: Optional[float]`. Ayrıca `trim_level ∈ {0..3}` ve `last_collar_breach_nyse_date` ilişkisel `position_state_v7` sütunları olarak izlenir.
@@ -9384,7 +9589,7 @@ Bu ek, `GOOGLEAI_ARFEZ_AI_REV-D_ACIK_KONULAR.md` içinde tanımlanan **10 açık
        - Yukarı yönlü risk artışında ve tüm sert kesicilerde (Hard Stop, Fundamental Collapse, Collar, Earnings Gap, Parabolic `Z_price`) histerezis **ASLA uygulanmaz**.
        - Yalnız düşüşte: `Score < T_low(B_prev) - 3.0` koşulu aranır (`T_low - 3 <= Score < T_low` aralığında `active_score_band = B_prev` korunur; aksiyon ise `AK-04` monotonluk/cooldown kapısına tabidir).
        - Kapanış teyit sayısı (`HYSTERESIS_CONFIRM_EOD_BARS`): `REV_D_LEGACY` genlik-bazlı `1` EOD vs `2` ardışık resmi `nyse_calendar.is_official_close` kapanışı **`OWNER_APPROVAL_REQUIRED`** (`EK-M`).
-    3. **`PYRAMID_CANDIDATE` → `HOLD` + `ENABLE_PYRAMIDING: false` (`Bölüm 77 Adım 13` & `EK-G.4c` Senkron):** Açık pozisyon varken `al_action ∈ {"BUY_CANDIDATE", "BUY_CANDIDATE (PULLBACK)", "PYRAMID_CANDIDATE"}` gelse dahi `PortfolioCoordinator.resolve_action()` **`HOLD`** (`reason = "PYRAMIDING_DISABLED_PHASE_1"`) döndürür; `BUY_CANDIDATE` yalnızca açık pozisyon yokken üretilir (Faz-2 kalıcı politika/istisna kararı `ODR-05` `OWNER_DECISION_REQUIRED` imzasına tabidir).
+    3. **`PYRAMID_CANDIDATE` → `HOLD` + `ENABLE_PYRAMIDING: false` (`Bölüm 77 Adım 13` & `EK-G.4c` Senkron):** Açık pozisyon varken (`sat_decision=None` dâhil) veya pozisyon belirsizken `al_action ∈ {"BUY_CANDIDATE", "BUY_CANDIDATE (PULLBACK)", "PYRAMID_CANDIDATE"}` gelse dahi `PortfolioCoordinator.resolve_action()` **`CoordinatedDecision(action="HOLD", reason_code="PYRAMIDING_DISABLED_PHASE_1", ...)`** döndürür; `BUY_CANDIDATE` yalnızca `has_open_position=False` ve `sat_decision=None` iken üretilir (Faz-2 kalıcı politika/istisna kararı `ODR-05` `OWNER_DECISION_REQUIRED` + `PHASE_1_CORE_ONLY=false` + `PYRAMIDING_PHASE_2_OWNER_APPROVED=true` imzasına tabidir).
     4. **Sahte Sabitlerin Kaldırılması:** `target_price` eksikse `close * 1.15` uydurulmaz → `TARGET_PRICE_MISSING → WAIT("DATA_MISSING")`; `atr14` eksikse `0.015 * close` uydurulmaz → `WAIT("DATA_MISSING")`; `adv_20` eksikse `50_000_000` uydurulmaz → `LOW` / muhafazakar likidite fallback; `0.999` yerine `EXACT_EPS_PRICE_TIE` veya `1e-9`; `100 - exit_risk * 0.5` yerine `EK-G.4a` gerçek `expected_return_risk_ratio` kullanılır (`EK-F` `rotation:` altına taşınır).
     5. **`Effective_RR_Net` İki Ayrı Kavrama Bölünmesi:**
        - `Entry_RR_Net` (`79.2`): Yeni alım öncesi giriş kapısı (`< 1.5 → WAIT("EFFECTIVE_RR_INSUFFICIENT")`).
@@ -9535,7 +9740,7 @@ Bu ek, `ARFEZ AI v7.0` şartnamesi oluşturulurken **fiilen çalıştırılan st
 | **VER-03** | `AK-02` `Q_signal`, `SAT_PCR`, `c_budget_eff` & `EF_i` sayısal örneği | Saf Python aritmetik kontrolü | `PASS` | `0.375 + 0.3125 + 0.1875 + 0.125 = 1.0000`; `P_exec_unit = 100.00`, `atr_eff = 2.00`, `P_hold_value = 96 + 2 = 98.00`, `SAT_PCR = 0.7500`, `Q_signal = 0.90625`; `c_budget_eff = 0.0750`, `EF_i = 0.8000`; mikro-ATR `0.05 -> atr_eff = 0.20, SAT_PCR = 1.00`. |
 | **VER-04** | `AK-07` merkezlenmiş `MAD_60` sayısal kanıtı | Saf Python aritmetik kontrolü | `PASS` | `robust_sigma = max(1.4826*0.0080, 0.005) = 0.0118608`; $\lvert -0.0700 - 0.0020 \rvert = 0.072000 \ge 0.071165$; `z_mad60 = 6.0704 >= 6.0`. |
 | **VER-05** | `77A` JSON örneği (`PF`, `unrealized_pnl_pct`, `drawdown_from_peak_pct`) | Saf Python aritmetik kontrolü | `PARTIAL (SAPMA NOTLANDI)` | `PF = 68.40 + 0.60*(100.10-68.40) = 87.42` (`PASS`); `unrealized = +37.72%` (`PASS`); `drawdown_from_peak = (94.20-100.10)/100.10 = -5.8941%` (REV-D JSON'daki `-5.80` için `v7.0` doğrulama notu eklendi). |
-| **VER-06** | `EK-G` (`7` blok) + `KISIM VI` (`1` blok) Python sözdizimi & `JSON` | Python `ast.parse()` & `json.loads()` | `PASS` | `7/7` `EK-G` bloğu (`43`, `255`, `865`, `96`, `39`, `100`, `473` gövde satırı; `EK-G.5` içinde `31` `def test_`) + `1/1` `KISIM VI` bloğu (`66` satır, `8/8` Python) ve `1/1` `JSON` (`77A`, `51` satır) sıfır sözdizimi hatası verdi (`EK-G.4c` `PYRAMIDING_DISABLED_PHASE_1` koruması sonrası `94 -> 100` satır). |
+| **VER-06** | `EK-G` (`7` blok) + `KISIM VI` (`1` blok) Python sözdizimi & `JSON` | Python `ast.parse()` & `json.loads()` | `PASS` | `7/7` `EK-G` bloğu (`43`, `255`, `865`, `96`, `39`, `300`, `474` gövde satırı; `EK-G.5` içinde `31` `def test_`) + `1/1` `KISIM VI` bloğu (`66` satır, `8/8` Python) ve `1/1` `JSON` (`77A`, `51` satır) sıfır sözdizimi hatası verdi (`EK-G.4c` `PYRAMIDING_DISABLED_PHASE_1` / `sat_decision=None` fail-safe ve `CoordinatedDecision` sözleşmesi sonrası `94 -> 300` satır). |
 | **VER-07** | Markdown kod çiti, başlık, tablo, ekler & 8+4 kilit bütünlüğü | Yapısal Python denetimi (`2026-12-11`) | `PASS` | `80` kod çiti (`40` açılış / `40` kapanış = `40` blok, `0` açık çit); kod çiti dışı **`473`** gerçek H1–H6 (`H1: 31, H2: 145, H3: 251, H4: 43, H5: 3, H6: 0`; `H1–H3 = 427`, `REV-D` `403/403` H1–H6 tam; `EK-G` çit içi `32` `#` Python yorumuyla ham taramada `505` / `H1–H3: 459` görünür); `KISIM III..EK-O` (`KISIM VI..EK-O` dahil) tablolarında `0` sütun uyumsuzluğu (`KISIM I–II` tarihsel `\|\|` / `25` `[TABLE]` Notion izi korundu); `EK-A..EK-O` (`15/15`) tam; `8/8` güvenlik kilidi + `4/4` çekirdek bayrak kanonik (`non_canonical=[]`); `40/40` `EK-O.2` testi (`RUNTIME_UNVERIFIED`) + `17/17` `EK-O.3` formülü + iç satır referansları doğrulandı. |
 
 ---
@@ -9581,7 +9786,7 @@ Bu ek, `ARFEZ AI v7.0` şartnamesi oluşturulurken **fiilen çalıştırılan st
 | **ODR-02 (`AK-02`)** | `PaperTradingGate` Çift Kapı & `LCB95` / `EF_MIN` | `Q_signal (0.375/0.3125/0.1875/0.125)`, `$T_0$ ATR_{14}`, `COHORT_CLOSED_100 + SIGNAL_QUALITY_WINDOW <= 100`, `PAPER_QUALITY_LCB95_MIN` (öneri `0.65`) ve `EXECUTION_FIDELITY_MIN` (SHADOW/BROKER) sayısal eşikleri. | `PAPER_QUALITY_LCB95_MIN: null`, `EXECUTION_FIDELITY_MIN: null` (`null == LOCKED → False`), `LIVE_EXECUTION_ALLOWED: false`. | Proje Sahibi + Risk Komitesi |
 | **ODR-03 (`AK-03`)** | `crowding_score` Katsayısı (`V8-15`) | Seçenek A: `10.0` (yalnız Faz-2 Ablation D kalibrasyonu ile) vs Seçenek B: `0.0` / alt bileşen içinde emilim; ayrı `ENABLE_CROWDING_SCORE` bayrağı açılıp açılmayacağı. | `crowding_contribution_multiplier: null`, `ENABLE_S_VOLUME_INST: false`, `ENABLE_ASYMMETRIC_TPSL: false`, asim kapalıyken `crowding_score = None` (`19.52` korunur). | Proje Sahibi + Model Validasyon |
 | **ODR-04 (`AK-04`)** | `TRIM_25` `1` Gün + 5g Kümülatif Tavan | `1` NYSE iş günü + `fill_ledger` (`<=2` event & `<=%50` 5g pencere, `TRIM_50/75` muaf, `Z_price>3.0` 5g tavanına tabi) paketinin onaylanması. | `TRIM_25: 1` NYSE iş günü (`EK-F`); `REV-E` çok-günlü kümülatif koruyucu taslak kodu bekleniyor. | Proje Sahibi + Risk Komitesi |
-| **ODR-05 (`AK-05a`)** | `PYRAMID_CANDIDATE` Politika Seçimi | `HOLD` + `ENABLE_PYRAMIDING: false` (önerilen ortak karar) vs ileride Faz-2 `BUY_CANDIDATE` destekli piramitleme tasarımı. | `ENABLE_PYRAMIDING: false`; açık pozisyonda `BUY_CANDIDATE`/`PYRAMID_CANDIDATE` sinyali **`HOLD` (`PYRAMIDING_DISABLED_PHASE_1`)** döndürür, piramit alım yapılmaz (`77 Adım 13` & `EK-G.4c` senkron). | Proje Sahibi + Sistem Mimarı |
+| **ODR-05 (`AK-05a`)** | `PYRAMID_CANDIDATE` Politika Seçimi | `HOLD` + `ENABLE_PYRAMIDING: false` (önerilen ortak karar) vs ileride Faz-2 `BUY_CANDIDATE` destekli piramitleme tasarımı (`PHASE_1_CORE_ONLY=false` + `ENABLE_PYRAMIDING=true` + `PYRAMIDING_PHASE_2_OWNER_APPROVED=true`). | `ENABLE_PYRAMIDING: false`; açık pozisyonda (`sat_decision=None` dâhil) veya belirsizlikte `BUY_CANDIDATE`/`PYRAMID_CANDIDATE` sinyali **`CoordinatedDecision(action="HOLD", reason_code="PYRAMIDING_DISABLED_PHASE_1")`** döndürür ve onaysız `enable_pyramiding=True` çağrısı reddedilir (`77 Adım 13` & `EK-G.4c` senkron). | Proje Sahibi + Sistem Mimarı |
 | **ODR-06 (`AK-05b`)** | `±3` Histerezis Kapanış Sayısı & `36/31/34` Şema | `HYSTERESIS_CONFIRM_EOD_BARS`: `1` EOD (`REV_D_LEGACY`) vs `2` ardışık resmi `nyse_calendar.is_official_close` EOD kapanışı; `36/31/34` şema birleşimi ve magic number (`1.15`, `0.015`, `50M`) temizliği onayı. | `HYSTERESIS_CONFIRM_EOD_BARS: null` (`REV_D_LEGACY` 1 bar genlik davranışı / `EK-G.3` bekleme durumu); prototipteki magic number'lar üretime taşınmaz. | Proje Sahibi + Sistem Mimarı |
 | **ODR-07 (`AK-06`)** | Watchlist Mutabakatı (`41/42/45/46`) & 4 Hisseli Portföy | `$5.00` alt sınır (kesin), `TE/NATL` tasfiyesi, gerçek SEC EDGAR CIK doğrulamaları ve kullanıcı `GOOGL/DDOG/SKHY/META` broker ekstre + 60G korelasyon mutabakatı. | Core Universe `NASDAQ/S&P 500`, `>= $5`, `ADV >= $20M`, `>= 252g`; doğrulanmamış veri `WAIT("DATA_QUALITY")`. | Proje Sahibi + Veri Mühendisliği |
 | **ODR-08 (`AK-07`)** | `Data Sanity Guard` `0.35 / 6.0·MAD_60` & 2g Eskalasyon | `DAILY_JUMP_PCT_THRESHOLD = 0.35`, `DAILY_JUMP_SIGMA_THRESHOLD = 6.0`, `ROBUST_SIGMA_FLOOR = 0.005`, `ROBUST_SIGMA_MIN_OBS = 20`, `SPLIT_GLITCH_TOLERANCE = 0.05` ve 2g `RECONCILIATION_REQUIRED` eşiklerinin onaylanması. | `DATA_SANITY_GUARD` yapısal/PIT/NaN/`<=24h` kontrolleriyle `HOLD + SAT_DATA_WARNING`; sayısal eşikler `null == LOCKED` taslağında onay bekler. | Proje Sahibi + Risk Komitesi |
@@ -9665,7 +9870,7 @@ Bu ek, **`ARFEZ_AI_v7.0_11122026.md`** (`DOCUMENT_VERSION = 7.0`, resmî sürüm
 - **Aktif Kanonik Katman:** `KISIM VI` (`Bölüm 74–87`) + `EK-F` (`config/thresholds.yaml`, 8 güvenlik/faz kilidi kapalı) normatif temeldir; `EK-G` (`7` gömülü Python modül/test bloğu) yardımcı referans kod (`SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED`); `EK-E` (`E.2.5.3`, `E.3.1`, `E.3.2`, `E.5`) + `EK-H` + `EK-I..O` ise modül statüsü, değişiklik, karar, denetim, SQL envanteri, 40 test ve 17 formül doğrulama kayıtlarıdır.
 - **Toplam Ek Sayısı:** **15 Ek (`EK-A` .. `EK-O`)** (`EK-A` `##` düzeyinde, `EK-B..EK-O` `#` düzeyinde).
 - **Kilit Bütünlüğü:** `8/8` güvenlik ve faz kilidi + `4/4` Faz-1 çekirdek bayrağı tüm ana gövde (`76.11.0`), `EK-F` YAML bloğu ve `v7.0` eklerinde kanonik durumundadır (`ENABLE_PYRAMIDING: false → HOLD / PYRAMIDING_DISABLED_PHASE_1`).
-- **Ölçülen Dosya & Yapı Metrikleri (`2026-12-11` Nihai Denetim):** **`10.500`** satır (`splitlines()` / `wc -l`; EOF sonu `\n` ile `split('\n') = 10.501` öğe), **`828.573`** karakter (`\n` dahil; `\n` hariç **`818.073`** karakter), **`874.272`** UTF-8 bayt; `80` kod çiti (`40` blok, `0` açık çit); kod çiti dışı **`473`** gerçek H1–H6 başlık (`427` H1–H3) + `EK-G` çit içi `32` `#` Python yorumu (`505` ham eşleşme); `KISIM III..EK-O` tablolarında `0` sütun uyumsuzluğu (`EK-L VER-07`).
+- **Ölçülen Dosya & Yapı Metrikleri (`2026-12-11` Nihai Denetim):** **`10.705`** satır (`splitlines()` / `wc -l`; EOF sonu `\n` ile `split('\n') = 10.706` öğe), **`841.676`** karakter (`\n` dahil; `\n` hariç **`830.971`** karakter), **`887.587`** UTF-8 bayt; `80` kod çiti (`40` blok, `0` açık çit); kod çiti dışı **`473`** gerçek H1–H6 başlık (`427` H1–H3) + `EK-G` çit içi `32` `#` Python yorumu (`505` ham eşleşme); `KISIM III..EK-O` tablolarında `0` sütun uyumsuzluğu (`EK-L VER-07`).
 
 ---
 
@@ -9774,24 +9979,24 @@ Aşağıdaki alt maddeler, yalnızca kaynak belgelerde (`AK-01–AK-07`, `ARFEZ_
 
 | No | Kaynak test fonksiyonu | İlgili AK | v7.0 karşılığı | Karşılık türü | Sonuç |
 |---|---|---|---|---|---|
-| **1** | `test_ak07_close_unadjusted_and_close_split_adjusted_strict_separation` | `AK-07` | `80A.4`, `EK-J.7 L9423` (`EK-L.3`/`EK-G.5`'te test yok) | `YALNIZCA ŞARTNAME KURALI VAR` | `EK-O.2`'de senaryo eklendi; kod yok (`SPECIFIED_NOT_IMPLEMENTED`) |
-| **2** | `test_ak07_r60_and_r1d_use_split_adjusted_close_only_no_dividend_mix` | `AK-07` | `EK-J.7 L9423, L9428` (`EK-L.3`'te ayrı test yok) | `YALNIZCA ŞARTNAME KURALI VAR` | `EK-O.2`'de senaryo eklendi; kod yok (`SPECIFIED_NOT_IMPLEMENTED`) |
+| **1** | `test_ak07_close_unadjusted_and_close_split_adjusted_strict_separation` | `AK-07` | `80A.4`, `EK-J.7 L9628` (`EK-L.3`/`EK-G.5`'te test yok) | `YALNIZCA ŞARTNAME KURALI VAR` | `EK-O.2`'de senaryo eklendi; kod yok (`SPECIFIED_NOT_IMPLEMENTED`) |
+| **2** | `test_ak07_r60_and_r1d_use_split_adjusted_close_only_no_dividend_mix` | `AK-07` | `EK-J.7 L9628, L9633` (`EK-L.3`'te ayrı test yok) | `YALNIZCA ŞARTNAME KURALI VAR` | `EK-O.2`'de senaryo eklendi; kod yok (`SPECIFIED_NOT_IMPLEMENTED`) |
 | **3** | `test_ak07_vendor_adjusted_split_does_not_false_trigger_glitch` | `AK-07` | `EK-L.3: test_provider_adjusted_4to1_split_no_false_alarm` | `FARKLI İSİMLE AYNI SENARYO` | Senaryo `EK-O.2`'de kaynak adıyla eşlendi; kod yok (`SPECIFIED_NOT_IMPLEMENTED`) |
 | **4** | `test_ak07_unadjusted_split_caught_before_mad60` | `AK-07` | `EK-L.3: test_unadjusted_4to1_split_glitch_triggers_quarantine` | `FARKLI İSİMLE AYNI SENARYO` | Senaryo `EK-O.2`'de kaynak adıyla eşlendi; kod yok (`SPECIFIED_NOT_IMPLEMENTED`) |
 | **5** | `test_ak07_mad60_centered_equivalence` | `AK-07` | `EK-L.3: test_centered_mad60_exact_threshold_triggers_60704`, `EK-L.1 VER-04` | `FARKLI İSİMLE AYNI SENARYO` | Formül aritmetiği `VER-04 PASS`; Python test kodu yok (`SPECIFIED_NOT_IMPLEMENTED`) |
-| **6** | `test_ak07_units_min_obs_20_and_floor_0_005` | `AK-07` | `EK-J.7 L9432, L9438–9439`, `EK-M ODR-08` | `YALNIZCA ŞARTNAME KURALI VAR` | `EK-O.2`'de `N<20` + `0.005` senaryosu eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
-| **7** | `test_ak07_quarantined_bar_excluded_from_r60_and_2d_reconciliation_escalation` | `AK-07` | `EK-L.3: test_2d_quarantine_escalates_reconciliation_required` + `EK-J.7 L9446` | `AYNI KAPSAMDA FARKLI TEST` | `R_60` dışlama bileşeni `EK-O.2`'de tamamlandı (`SPECIFIED_NOT_IMPLEMENTED`) |
+| **6** | `test_ak07_units_min_obs_20_and_floor_0_005` | `AK-07` | `EK-J.7 L9637, L9643–9644`, `EK-M ODR-08` | `YALNIZCA ŞARTNAME KURALI VAR` | `EK-O.2`'de `N<20` + `0.005` senaryosu eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
+| **7** | `test_ak07_quarantined_bar_excluded_from_r60_and_2d_reconciliation_escalation` | `AK-07` | `EK-L.3: test_2d_quarantine_escalates_reconciliation_required` + `EK-J.7 L9651` | `AYNI KAPSAMDA FARKLI TEST` | `R_60` dışlama bileşeni `EK-O.2`'de tamamlandı (`SPECIFIED_NOT_IMPLEMENTED`) |
 | **8** | `test_ak07_ks_latched_not_swallowed_by_single_stock_quarantine` | `AK-07` | `EK-L.3: test_ks_latched_preserves_exit_intent_as_pending_exit_manual_review` | `FARKLI İSİMLE AYNI SENARYO` | Eşlendi (`SPECIFIED_NOT_IMPLEMENTED`) |
 | **9** | `test_ak04_all_trim_percentages_applied_to_q_curr_with_clearing_rule` | `AK-04` | `EK-L.3: test_q_curr_minus_sell_lt_1_forces_exit`, `test_sell_qty_zero_returns_trim_qty_zero_hold` | `AYNI KAPSAMDA FARKLI TEST` | Tüm `TRIM_25/50/75` `q_curr` bazı + clearing `EK-O.2`'de birleştirildi (`SPECIFIED_NOT_IMPLEMENTED`) |
 | **10** | `test_ak04_trim_level_vs_trim25_event_count_5d_and_r_gain_gating` | `AK-04` | `EK-L.3: test_trim_level_monotonic_0_to_3_blocks_repeat_r_gain` | `AYNI KAPSAMDA FARKLI TEST` | `trim_level` vs `count_5d` ayrık durum testi `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
-| **11** | `test_ak04_second_trim25_by_ers_allowed_while_r_gain_blocked` | `AK-04` | `EK-J.4 L9344, L9359` | `YALNIZCA ŞARTNAME KURALI VAR` | `ERS >= 65` 2. `TRIM_25` senaryosu `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
+| **11** | `test_ak04_second_trim25_by_ers_allowed_while_r_gain_blocked` | `AK-04` | `EK-J.4 L9549, L9564` | `YALNIZCA ŞARTNAME KURALI VAR` | `ERS >= 65` 2. `TRIM_25` senaryosu `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
 | **12** | `test_ak04_5d_limit_blocks_trim25_and_zprice_3_third_event` | `AK-04` | `EK-L.3: test_5d_cumulative_cap_2_events_50pct_blocks_3rd_trim25`, `test_z_price_gt_3_bypasses_1d_cooldown_but_respects_5d_cap` | `FARKLI İSİMLE AYNI SENARYO` | İki `EK-L.3` satırı kaynak testte tek birleşik senaryo olarak eşlendi (`SPECIFIED_NOT_IMPLEMENTED`) |
-| **13** | `test_ak04_sum_trim25_qty_5d_ignores_trim50_75_and_unfilled_intents` | `AK-04` | `EK-J.4 L9356` (`sum_trim25_qty_5d`) | `YALNIZCA ŞARTNAME KURALI VAR` | `EK-O.2`'de senaryo eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
+| **13** | `test_ak04_sum_trim25_qty_5d_ignores_trim50_75_and_unfilled_intents` | `AK-04` | `EK-J.4 L9561` (`sum_trim25_qty_5d`) | `YALNIZCA ŞARTNAME KURALI VAR` | `EK-O.2`'de senaryo eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
 | **14** | `test_ak04_partial_fills_30_20_50_count_as_one_event_via_fill_ledger` | `AK-04` | `EK-L.3: test_fill_ledger_partial_fills_30_20_50_count_as_1_event` | `FARKLI İSİMLE AYNI SENARYO` | Eşlendi (`SPECIFIED_NOT_IMPLEMENTED`) |
 | **15** | `test_ak04_duplicate_cancelled_and_busted_fill_idempotency` | `AK-04` | `EK-J.4`, `EK-O.1` (`fill_ledger` idempotency) | `YALNIZCA ŞARTNAME KURALI VAR` | `UNIQUE(fill_id)` + `0` qty iptal + `CORRECTED/BUSTED` senaryosu `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
 | **16** | `test_ak04_trim50_trim75_escalation_allowed_above_50pct_5d_and_monotonic_trim_level` | `AK-04` | `EK-L.3: test_risk_escalation_trim75_bypasses_trim25_5d_cap` | `AYNI KAPSAMDA FARKLI TEST` | `TRIM_50` + `%50+` bilinçli risk izni + monotonluk `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
 | **17** | `test_ak04_cooldown_r_gain_uses_exact_regime_thresholds` | `AK-04` | `76.11.1`, `EK-F`, `EK-J.4` | `YALNIZCA ŞARTNAME KURALI VAR` | `3.0/2.5/2.0 R` (`TRIM_50`) ve `4.5/4.0/3.5 R` (`TRIM_75`) senaryosu `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
-| **18** | `test_ak04_exit_never_blocked_and_ks_latched_intent_vs_blocked_execution` | `AK-04` | `80A.3`, `EK-J.4 L9345, L9362` | `YALNIZCA ŞARTNAME KURALI VAR` | `EXIT_INTENT` muafiyeti vs `BLOCKED_EXECUTION_MANUAL_REQUIRED` `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
+| **18** | `test_ak04_exit_never_blocked_and_ks_latched_intent_vs_blocked_execution` | `AK-04` | `80A.3`, `EK-J.4 L9550, L9567` | `YALNIZCA ŞARTNAME KURALI VAR` | `EXIT_INTENT` muafiyeti vs `BLOCKED_EXECUTION_MANUAL_REQUIRED` `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
 | **19** | `test_ak02_sat_pcr_and_wf_use_only_t0_atr_zero_lookahead` | `AK-02` | `EK-L.3: test_t0_atr14_zero_lookahead_enforced` | `AYNI KAPSAMDA FARKLI TEST` | `WF` $T_0$-ATR kilidi de dahil edilerek `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
 | **20** | `test_ak02_t0_atr_unit_scaled_on_split_while_dividend_added_to_hold` | `AK-02` | `EK-L.3: test_split_2to1_and_dividend_sat_pcr_075` | `FARKLI İSİMLE AYNI SENARYO` | `EK-J.2` birim düzeltmesiyle tam hizalandı (`SPECIFIED_NOT_IMPLEMENTED`) |
 | **21** | `test_ak02_atr_zero_voids_while_positive_micro_atr_uses_floor` | `AK-02` | `EK-L.3: test_atr_zero_or_nan_marks_voided_data_error` | `AYNI KAPSAMDA FARKLI TEST` | `0.002*P` mikro-ATR tabanı (`0.05 -> 0.20`) `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
@@ -9804,15 +10009,15 @@ Aşağıdaki alt maddeler, yalnızca kaynak belgelerde (`AK-01–AK-07`, `ARFEZ_
 | **28** | `test_ak05_null_confirm_cycles_preserves_rev_d_without_casting_to_1` | `AK-05` | `EK-M ODR-06` (`HYSTERESIS_CONFIRM_EOD_BARS: null`) | `YALNIZCA ŞARTNAME KURALI VAR` | `REV_D_LEGACY_PENDING_OWNER_DECISION` senaryosu `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
 | **29** | `test_ak05_config_validation_allows_only_none_1_2` | `AK-05` | `EK-F`, `EK-M ODR-06` | `YALNIZCA ŞARTNAME KURALI VAR` | `{None, 1, 2}` dışı `ConfigValidationError` senaryosu `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
 | **30** | `test_ak05_hysteresis_1_vs_2_eod_nyse_calendar_early_close_1300_and_holidays` | `AK-05` | `EK-L.3: test_hysteresis_applies_downward_only_never_upward` | `AYNI KAPSAMDA FARKLI TEST` | `nyse_calendar.is_official_close` (`13:00 ET` / tatil) `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
-| **31** | `test_ak05_intraday_ticks_never_update_hysteresis_counter` | `AK-05` | `EK-F L7052–7053`, `EK-J.5 L9386` | `YALNIZCA ŞARTNAME KURALI VAR` | Gün-içi tik yalıtım senaryosu `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
+| **31** | `test_ak05_intraday_ticks_never_update_hysteresis_counter` | `AK-05` | `EK-F L7052–7053`, `EK-J.5 L9591` | `YALNIZCA ŞARTNAME KURALI VAR` | Gün-içi tik yalıtım senaryosu `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
 | **32** | `test_ak05_pyramiding_disabled_returns_hold_and_no_fake_fallbacks` | `AK-05` | `EK-L.3: test_pyramid_candidate_maps_to_hold_when_disabled`, `test_missing_target_or_atr_returns_wait_no_115_or_0015` | `FARKLI İSİMLE AYNI SENARYO` | İki `EK-L.3` maddesi + `50_000_000` temizliği `EK-O.2`'de eşlendi (`SPECIFIED_NOT_IMPLEMENTED`) |
 | **33** | `test_ak01_approval_ttl_24h_session_5d_override_4h_shortfall_1h` | `AK-01` | `EK-L.3: test_consume_ttl_24h_and_5_nyse_session_expiry` | `AYNI KAPSAMDA FARKLI TEST` | `4s` override ve `1s` shortfall TTL'leri `EK-O.2`'de tamamlandı (`SPECIFIED_NOT_IMPLEMENTED`) |
-| **34** | `test_ak01_hsm_ed25519_capability_verified_required` | `AK-01` | `EK-J.1 L9253, L9267`, `EK-M ODR-01` | `YALNIZCA ŞARTNAME KURALI VAR` | `HSM_ED25519_CAPABILITY_VERIFIED == false -> DENY` `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
+| **34** | `test_ak01_hsm_ed25519_capability_verified_required` | `AK-01` | `EK-J.1 L9458, L9472`, `EK-M ODR-01` | `YALNIZCA ŞARTNAME KURALI VAR` | `HSM_ED25519_CAPABILITY_VERIFIED == false -> DENY` `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
 | **35** | `test_ak01_1of3_revoke_signed_audit_anti_flapping_and_2of3_reauth` | `AK-01` | `EK-L.3: test_emergency_revoke_1of3_immediately_stops_live`, `test_false_revoke_dispute_2in7d_suspends_member_by_2of3` | `AYNI KAPSAMDA FARKLI TEST` | İmzalı `reason_code` audit + `2/3` yeniden yetkilendirme `EK-O.2`'de tamamlandı (`SPECIFIED_NOT_IMPLEMENTED`) |
-| **36** | `test_ak01_key_lost_custodian_present_requires_pop_plus_2_oob_and_2of2` | `AK-01` | `EK-J.1 L9253, L9267` (genişletildi) | `YALNIZCA ŞARTNAME KURALI VAR` | `REVOKED_LOST` + `PoP` + `2` OOB + `2/2` senaryosu `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
-| **37** | `test_ak01_custodian_temp_unavailable_fail_closed_no_forced_transfer` | `AK-01` | `EK-J.1 L9253, L9267` (genişletildi) | `YALNIZCA ŞARTNAME KURALI VAR` | Geçici ulaşılamama `fail-closed` senaryosu `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
-| **38** | `test_ak01_role_transfer_without_old_pop_and_owner_succession_lock` | `AK-01` | `EK-J.1 L9253, L9267` (genişletildi) | `YALNIZCA ŞARTNAME KURALI VAR` | `REVOKED_DEPARTED` + `EMERGENCY_OWNER_SUCCESSION_LOCK` `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
-| **39** | `test_ak01_key_compromised_latches_and_invalidates_active_nonces` | `AK-01` | `EK-J.1 L9253, L9267`, `EK-L.3: test_replay_nonce_blocked_atomically` | `AYNI KAPSAMDA FARKLI TEST` | `COMPROMISED -> LATCHED` + tüm eski nonce geçersizleştirme `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
+| **36** | `test_ak01_key_lost_custodian_present_requires_pop_plus_2_oob_and_2of2` | `AK-01` | `EK-J.1 L9458, L9472` (genişletildi) | `YALNIZCA ŞARTNAME KURALI VAR` | `REVOKED_LOST` + `PoP` + `2` OOB + `2/2` senaryosu `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
+| **37** | `test_ak01_custodian_temp_unavailable_fail_closed_no_forced_transfer` | `AK-01` | `EK-J.1 L9458, L9472` (genişletildi) | `YALNIZCA ŞARTNAME KURALI VAR` | Geçici ulaşılamama `fail-closed` senaryosu `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
+| **38** | `test_ak01_role_transfer_without_old_pop_and_owner_succession_lock` | `AK-01` | `EK-J.1 L9458, L9472` (genişletildi) | `YALNIZCA ŞARTNAME KURALI VAR` | `REVOKED_DEPARTED` + `EMERGENCY_OWNER_SUCCESSION_LOCK` `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
+| **39** | `test_ak01_key_compromised_latches_and_invalidates_active_nonces` | `AK-01` | `EK-J.1 L9458, L9472`, `EK-L.3: test_replay_nonce_blocked_atomically` | `AYNI KAPSAMDA FARKLI TEST` | `COMPROMISED -> LATCHED` + tüm eski nonce geçersizleştirme `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
 | **40** | `test_ak01_all_8_feature_flags_and_live_execution_always_false` | `AK-01` | `Yönetici Özeti`, `EK-F`, `EK-G.5` (`test_asymmetric_tpsl_disabled_...` kısmi) | `YALNIZCA ŞARTNAME KURALI VAR` | `8/8` güvenlik kilidi + `4/4` çekirdek bayrak doğrulama senaryosu `EK-O.2`'de eklendi (`SPECIFIED_NOT_IMPLEMENTED`) |
 
 ### O.2.2. Tüm 40 Test İçin 8 Alanlı Tam Teknik Spesifikasyon (`#1–#40`, `SPECIFIED_NOT_IMPLEMENTED`)
@@ -10107,13 +10312,13 @@ Aşağıdaki her test tanımı (`#1–#40`), `AK-08` / `AK-09` inşa fazında ya
     - **Kabul kriteri:** Gün içi tikler sonrası sayaç değişimi `0` ve günde en fazla `1` artım (`RUNTIME_UNVERIFIED`).
 
 32. **`Test kimliği ve adı:`** `#32` — `test_ak05_pyramiding_disabled_returns_hold_and_no_fake_fallbacks`
-    - **Test ettiği gereklilik:** `ENABLE_PYRAMIDING: false` iken açık pozisyonda `BUY_CANDIDATE`/`PYRAMID_CANDIDATE` yerine `HOLD` dönmesi (`77 Adım 13`) ve `1.15` / `0.015` / `50_000_000` / `100 - exit_risk * 0.5` sahte sabitlerinin kaldırılması.
-    - **Girdi:** Açık pozisyon + `al_action = "BUY_CANDIDATE"`; eksik `target_price`, eksik `atr14`, eksik `adv_20`, `OOS < 200` ve `Forward_RR_Net = 1.1 < 1.5` iken `ERS = 80`.
-    - **Beklenen sonuç:** Piramit çağrısı `HOLD (PYRAMIDING_DISABLED_PHASE_1)` döner; eksik `target_price` / `atr14` -> `WAIT("DATA_MISSING")` / `FR_SKIPPED_TARGET_MISSING`; eksik `adv_20` -> `LOW` / `LIQUIDITY_DATA_MISSING`; `confidence_score = None`; `Forward_RR < 1.5` koruyucu `TRIM_50`'yi engellemez.
-    - **Başarısızlık koşulu:** `close * 1.15`, `0.015 * close` veya `50_000_000` fallback üretilmesi ya da açık pozisyona `BUY_CANDIDATE` döndürülmesi.
-    - **İlgili şartname bölümü:** `77 Adım 13`, `79.2`, `EK-G.3`, `EK-G.4c`, `EK-J.5`, `EK-L.3`.
-    - **Bağımlı modül veya veri:** `PortfolioCoordinator`, `SellEngine`, `schemas/`.
-    - **Kabul kriteri:** Sıfır sahte sabit üretimi ve açık pozisyonda `HOLD` dönmesi (`RUNTIME_UNVERIFIED`).
+    - **Test ettiği gereklilik:** `ENABLE_PYRAMIDING: false` iken açık pozisyonda (`sat_decision="HOLD"` VE `sat_decision=None` dâhil) veya `has_open_position=None` belirsizliğinde `BUY_CANDIDATE` / `BUY_CANDIDATE (PULLBACK)` / `PYRAMID_CANDIDATE` yerine gerçek çıktı olarak `CoordinatedDecision(action="HOLD", reason_code="PYRAMIDING_DISABLED_PHASE_1", ...)` dönmesi (`77 Adım 13`), onaysız `enable_pyramiding=True` geçişinin bloklanması ve `1.15` / `0.015` / `50_000_000` / `100 - exit_risk * 0.5` sahte sabitlerinin kaldırılması.
+    - **Girdi:** (a) Açık pozisyon (`has_open_position=True`, `sat_decision=SatDecision("HOLD")` ve ayrıca `sat_decision=None`, `in_cooldown=False`) + `al_action ∈ {"BUY_CANDIDATE", "BUY_CANDIDATE (PULLBACK)", "PYRAMID_CANDIDATE"}`; (b) `has_open_position=None`, `sat_decision=None`, `in_cooldown=False`, `al_action="BUY_CANDIDATE"`; (c) onaysız `enable_pyramiding=True` (`PHASE_1_CORE_ONLY=true` veya `PYRAMIDING_PHASE_2_OWNER_APPROVED=false`); (d) eksik `target_price`, `atr14`, `adv_20`, `OOS < 200` ve `Forward_RR_Net = 1.1 < 1.5` iken `ERS = 80`.
+    - **Beklenen sonuç:** (a)–(c) durumlarının tamamında `PortfolioCoordinator.resolve_action()` gerçek dönüşünde `action == "HOLD"`, `reason_code == "PYRAMIDING_DISABLED_PHASE_1"` (ilgili alt gerekçeler `OPEN_POSITION_SAT_DECISION_MISSING` / `OPEN_POSITION_UNKNOWN_FAIL_SAFE` / `PYRAMIDING_UNAPPROVED_CONFIG_BLOCKED` `reason_codes` içinde) döner ve `run_sat_step()` çıktısında `coordinated_action == "HOLD"` + `coordinated_reason_code == "PYRAMIDING_DISABLED_PHASE_1"` taşınır; yalnız `has_open_position=False, sat_decision=None, in_cooldown=False` iken `BUY_CANDIDATE` geçebilir. (d) Eksik `target_price` / `atr14` -> `WAIT("DATA_MISSING")` / `FR_SKIPPED_TARGET_MISSING`; eksik `adv_20` -> `LOW` / `LIQUIDITY_DATA_MISSING`; `confidence_score = None`; `Forward_RR < 1.5` koruyucu `TRIM_50`'yi engellemez.
+    - **Başarısızlık koşulu:** `sat_decision=None` veya belirsiz pozisyonda `BUY_CANDIDATE` döndürülmesi, `reason_code`'un yalnızca yorum satırında kalıp çıktıda yer almaması, `enable_pyramiding=True`'nun onaysız Faz-2 yapılandırması olmadan `"PYRAMID_CANDIDATE"` açması ya da `close * 1.15` / `0.015 * close` / `50_000_000` fallback üretilmesi.
+    - **İlgili şartname bölümü:** `76.11.0`, `77 Adım 13`, `79.2`, `EK-G.3`, `EK-G.4c`, `EK-J.5`, `EK-L.3`, `EK-M ODR-05`.
+    - **Bağımlı modül veya veri:** `PortfolioCoordinator`, `CoordinatedDecision`, `run_sat_step`, `SellEngine`, `schemas/`.
+    - **Kabul kriteri:** Tüm açık/belirsiz/onaysız senaryolarda `res.action == "HOLD"` ve `res.reason_code == "PYRAMIDING_DISABLED_PHASE_1"`, sıfır sahte sabit üretimi (`RUNTIME_UNVERIFIED`).
 
 #### `AK-01` — Güvenlik Yönetişimi & `Custodian_Master_Roster` Testleri (`#33–#40`)
 
@@ -10199,23 +10404,23 @@ Aşağıdaki her test tanımı (`#1–#40`), `AK-08` / `AK-09` inşa fazında ya
 
 | No | AK kaynağı | Kaynak formül (Konsolide AK Raporu) | v7.0 hedef bölümü | Eşdeğerlik sonucu (Önceki `v7.0`) | Yapılan işlem (`v7.0` Kapatma) |
 |---|---|---|---|---|---|
-| **F-01** | `AK-07` (`L69`) | $r_i = \frac{\text{close\_split\_adjusted}_i}{\text{close\_split\_adjusted}_{i-1}} - 1$ | `EK-J.7` (`L9431`) + `EK-O.3.2` | `MATEMATİKSEL OLARAK EŞDEĞER` | Satır içi metinden çıkarılıp `EK-J.7` ve `EK-O.3.2`'ye tam kanonik `$$` denklem olarak işlendi. |
-| **F-02** | `AK-07` (`L78`) | $\text{MAD}_{60} = \operatorname{median}\big(\lvert r_i - \mu_{\text{med}, 60}\rvert\big), \quad r_i \in R_{60}$ | `EK-J.7` (`L9433`) + `EK-O.3.2` | `BİREBİR AYNI` | `EK-J.7`'de tam `$$` denklem ve $r_i \in R_{60}$ tanım kümesiyle hizalandı. |
-| **F-03** | `AK-07` (`L79`) | $\text{robust\_sigma}_{60d} = \max\big(1.4826 \times \text{MAD}_{60},\; \text{ROBUST\_SIGMA\_FLOOR}\big), \quad \text{ROBUST\_SIGMA\_FLOOR} = 0.005$ | `EK-J.7` (`L9434`), `EK-L VER-04` | `MATEMATİKSEL OLARAK EŞDEĞER` | `0.005` sabitinin sembolik adı `ROBUST_SIGMA_FLOOR = 0.005` `EK-J.7`'de açık gösterildi. |
-| **F-04** | `AK-07` (`L81`) | $z_{\text{mad}, 60} = \frac{r_{1d} - \mu_{\text{med}, 60}}{\text{robust\_sigma}_{60d}}$ | `EK-J.7` (`L9435`) + `VER-04` | `KISMEN EŞDEĞER` *(ayrı işaretli tanım eksikti)* | Bağımsız işaretli $z_{\text{mad}, 60}$ denklemi `EK-J.7` ve `EK-O.3.2`'ye eklendi. |
-| **F-05** | `AK-07` (`L83`) | $\lvert z_{\text{mad}, 60}\rvert \ge 6.0 \iff \frac{\lvert r_{1d} - \mu_{\text{med}, 60}\rvert}{\text{robust\_sigma}_{60d}} \ge 6.0 \iff \lvert r_{1d} - \mu_{\text{med}, 60}\rvert \ge 6.0 \times \text{robust\_sigma}_{60d}$ | `EK-J.7` (`L9436`) + `EK-O.3.2` | `MATEMATİKSEL OLARAK EŞDEĞER` | Sembolik 3'lü eşdeğerlik zinciri `EK-J.7`'ye tam eklendi (`robust_sigma_60d >= 0.005 > 0`). |
-| **F-06** | `AK-04` (`L155`) | $\text{sell\_qty} = \lfloor q_{\text{curr}} \times \text{fraction} \rfloor$ | `EK-J.4` (`L9348`) | `BİREBİR AYNI` | Değişiklik gerekmedi; birebir korundu. |
-| **F-07** | `AK-04` (`L172`) | $\text{trim\_25\_event\_count\_5d} = \big\lvert\{\text{order\_intent\_id} \in [W_{\text{start}}, d] : \text{action} = \text{"TRIM\_25"} \;\land\; \text{net\_filled\_qty}(\text{order\_intent\_id}) > 0\}\big\rvert$ | `EK-J.4` (`L9355`) + `EK-O.3.2` | **`EKSİK`** | Kaynak küme kardinalite formülü `EK-J.4` ve `EK-O.3.2`'ye birebir eklendi. |
-| **F-08** | `AK-04` (`L173`) | $\text{sum\_trim25\_qty\_5d} = \sum_{\text{order\_intent\_id} \in [W_{\text{start}}, d],\; \text{TRIM\_25}} \max\big(0,\; \text{net\_filled\_qty}(\text{order\_intent\_id})\big)$ | `EK-J.4` (`L9356`) + `EK-O.3.2` | **`EKSİK`** | Kaynak toplam formülü (`max(0, ...)` korumalı) `EK-J.4` ve `EK-O.3.2`'ye birebir eklendi. |
-| **F-09** | `AK-02` (`L269`) | $Q_{\text{signal}, i} = 0.375 \cdot \text{SAT\_PCR}_i + 0.3125 \cdot \text{WF}_i + 0.1875 \cdot \text{DI}_i + 0.125 \cdot \text{RA}_i \in [0, 1]$ | `EK-J.2` (`L9291`) | `BİREBİR AYNI` | `∈ [0, 1]` değer aralığı da `EK-J.2`'ye eklenerek korundu (`sum = 1.0000`). |
-| **F-10** | `AK-02` (`L273`) | $EF_i = \operatorname{clip}\!\left(1 - \frac{\max\!\big(0,\; \lvert\text{slippage}_{\text{gerçek}, i}\rvert - c_{\text{budget\_eff}, i}\big)}{c_{\text{budget\_eff}, i}},\; 0,\; 1\right)$ | `EK-J.2` (`L9296`) | **`MATEMATİKSEL FARK VAR`** | Önceki `v7.0` paydası `3·max(Spread_i, $0.01)` idi (`L306` örneğinde `0.8750 != 0.8000` farkı yaratıyordu). `EK-J.2` kanonik `c_{budget_eff,i}` paydasına düzeltildi (`0.8000` doğrulandı). |
-| **F-11** | `AK-02` (`L281`) | $P_{\text{exec}}^{\text{unit\_at\_}T+k} = \frac{P_{\text{exec}}}{S_{T_0 \to T+k}}, \qquad \text{ATR}_{14, T_0}^{\text{unit\_at\_}T+k} = \frac{\text{ATR}_{14, T_0}}{S_{T_0 \to T+k}}$ | `EK-J.2` (`L9301`) | **`MATEMATİKSEL FARK VAR`** | Önceki `v7.0` $T_0$ birimine çarpıyordu; kaynak $T+k$ birimine bölme ölçeği `EK-J.2`'ye aktarıldı. |
-| **F-12** | `AK-02` (`L283`) | $P_{\text{hold\_value}, T+k} = P_{\text{close}, T+k} + \sum_{d \in (T_0, T+k]} \frac{\text{div\_cash}_d}{\prod_{m \in (d, T+k]} S_m}$ | `EK-J.2` (`L9302, L9307`) | **`MATEMATİKSEL FARK VAR`** | Önceki `v7.0` `S·P_{T_H} + D_cash` yazıp split-öncesi temettü ölçeğini atlamış ve `L9301` örneğinde `$100` ile `$48*2` birimlerini karıştırmıştı; `EK-J.2` kanonik $T+k$ formülüne düzeltildi. |
-| **F-13** | `AK-02` (`L287`) | $\text{atr\_eff}_{T_0 \mid T+k} = \max\!\left(\text{ATR}_{14, T_0}^{\text{unit\_at\_}T+k},\;\; 0.002 \times P_{\text{exec}}^{\text{unit\_at\_}T+k}\right)$ | `EK-J.2` (`L9303`) | `KISMEN EŞDEĞER` *(birim ölçeği $T_0$ vs $T+k$)* | $S=1$ iken özdeş, $S \neq 1$ iken $1/S$ ölçekli; `F-11` ile tutarlı $T+k$ formülü `EK-J.2`'ye yazıldı. |
-| **F-14** | `AK-02` (`L289`) | $\text{SAT\_PCR}_i = \operatorname{clip}\!\left(0.5 + 0.5 \cdot \frac{P_{\text{exec}}^{\text{unit\_at\_}T+10} - P_{\text{hold\_value}, T+10}}{2.0 \cdot \text{atr\_eff}_{T_0 \mid T+10}},\; 0,\; 1\right)$ | `EK-J.2` (`L9304`) | `KISMEN EŞDEĞER` | Split-sonrası temettüde eşit, ara split+temettüde `F-12` nedeniyle ayrışıyordu; kanonik `T+10` formülü `EK-J.2`'ye yazıldı. |
-| **F-15** | `AK-02` (`L290`) | $\text{WF}_i = \begin{cases} 0.0, & P_{\text{hold\_value}, T+5} > P_{\text{exec}}^{\text{unit\_at\_}T+5} + 1.0 \cdot \text{atr\_eff}_{T_0 \mid T+5} \land \text{Exit\_Risk}_{T+5} < 50 \\ 1.0, & \text{aksi hâlde} \end{cases}$ | `EK-J.2` (`L9305`) + `EK-O.3.2` | **`EKSİK`** | Kaynak `WF_i` (`T+5` whipsaw filtresi) formülü `EK-J.2` ve `EK-O.3.2`'ye birebir eklendi. |
-| **F-16** | `AK-02` (`L295`) | $c_{\text{budget\_raw}} = \frac{\text{Spread}_{\text{usd}}}{2} + (\text{SLIPPAGE\_BP} \times P_{\text{ref}}) + \text{commission}_{\text{usd}} \quad [\text{USD/pay}]$ | `EK-J.2` (`L9294`) + `EK-O.3.2` | **`EKSİK`** | Kaynak `c_budget_raw` formülü `EK-J.2` ve `EK-O.3.2`'ye birebir eklendi. |
-| **F-17** | `AK-02` (`L296`) | $c_{\text{budget\_eff}} = \max\!\big(c_{\text{budget\_raw}},\; \text{SLIPPAGE\_BP} \times P_{\text{ref}},\; 0.0001\big) \quad [\text{USD/pay}]$ | `EK-J.2` (`L9295`) + `EK-O.3.2` | **`EKSİK`** | Kaynak `c_budget_eff` formülü `EK-J.2` ve `EK-O.3.2`'ye eklendi; `0.0750 USD/pay` örneği doğrulandı. |
+| **F-01** | `AK-07` (`L69`) | $r_i = \frac{\text{close\_split\_adjusted}_i}{\text{close\_split\_adjusted}_{i-1}} - 1$ | `EK-J.7` (`L9636`) + `EK-O.3.2` | `MATEMATİKSEL OLARAK EŞDEĞER` | Satır içi metinden çıkarılıp `EK-J.7` ve `EK-O.3.2`'ye tam kanonik `$$` denklem olarak işlendi. |
+| **F-02** | `AK-07` (`L78`) | $\text{MAD}_{60} = \operatorname{median}\big(\lvert r_i - \mu_{\text{med}, 60}\rvert\big), \quad r_i \in R_{60}$ | `EK-J.7` (`L9638`) + `EK-O.3.2` | `BİREBİR AYNI` | `EK-J.7`'de tam `$$` denklem ve $r_i \in R_{60}$ tanım kümesiyle hizalandı. |
+| **F-03** | `AK-07` (`L79`) | $\text{robust\_sigma}_{60d} = \max\big(1.4826 \times \text{MAD}_{60},\; \text{ROBUST\_SIGMA\_FLOOR}\big), \quad \text{ROBUST\_SIGMA\_FLOOR} = 0.005$ | `EK-J.7` (`L9639`), `EK-L VER-04` | `MATEMATİKSEL OLARAK EŞDEĞER` | `0.005` sabitinin sembolik adı `ROBUST_SIGMA_FLOOR = 0.005` `EK-J.7`'de açık gösterildi. |
+| **F-04** | `AK-07` (`L81`) | $z_{\text{mad}, 60} = \frac{r_{1d} - \mu_{\text{med}, 60}}{\text{robust\_sigma}_{60d}}$ | `EK-J.7` (`L9640`) + `VER-04` | `KISMEN EŞDEĞER` *(ayrı işaretli tanım eksikti)* | Bağımsız işaretli $z_{\text{mad}, 60}$ denklemi `EK-J.7` ve `EK-O.3.2`'ye eklendi. |
+| **F-05** | `AK-07` (`L83`) | $\lvert z_{\text{mad}, 60}\rvert \ge 6.0 \iff \frac{\lvert r_{1d} - \mu_{\text{med}, 60}\rvert}{\text{robust\_sigma}_{60d}} \ge 6.0 \iff \lvert r_{1d} - \mu_{\text{med}, 60}\rvert \ge 6.0 \times \text{robust\_sigma}_{60d}$ | `EK-J.7` (`L9641`) + `EK-O.3.2` | `MATEMATİKSEL OLARAK EŞDEĞER` | Sembolik 3'lü eşdeğerlik zinciri `EK-J.7`'ye tam eklendi (`robust_sigma_60d >= 0.005 > 0`). |
+| **F-06** | `AK-04` (`L155`) | $\text{sell\_qty} = \lfloor q_{\text{curr}} \times \text{fraction} \rfloor$ | `EK-J.4` (`L9553`) | `BİREBİR AYNI` | Değişiklik gerekmedi; birebir korundu. |
+| **F-07** | `AK-04` (`L172`) | $\text{trim\_25\_event\_count\_5d} = \big\lvert\{\text{order\_intent\_id} \in [W_{\text{start}}, d] : \text{action} = \text{"TRIM\_25"} \;\land\; \text{net\_filled\_qty}(\text{order\_intent\_id}) > 0\}\big\rvert$ | `EK-J.4` (`L9560`) + `EK-O.3.2` | **`EKSİK`** | Kaynak küme kardinalite formülü `EK-J.4` ve `EK-O.3.2`'ye birebir eklendi. |
+| **F-08** | `AK-04` (`L173`) | $\text{sum\_trim25\_qty\_5d} = \sum_{\text{order\_intent\_id} \in [W_{\text{start}}, d],\; \text{TRIM\_25}} \max\big(0,\; \text{net\_filled\_qty}(\text{order\_intent\_id})\big)$ | `EK-J.4` (`L9561`) + `EK-O.3.2` | **`EKSİK`** | Kaynak toplam formülü (`max(0, ...)` korumalı) `EK-J.4` ve `EK-O.3.2`'ye birebir eklendi. |
+| **F-09** | `AK-02` (`L269`) | $Q_{\text{signal}, i} = 0.375 \cdot \text{SAT\_PCR}_i + 0.3125 \cdot \text{WF}_i + 0.1875 \cdot \text{DI}_i + 0.125 \cdot \text{RA}_i \in [0, 1]$ | `EK-J.2` (`L9496`) | `BİREBİR AYNI` | `∈ [0, 1]` değer aralığı da `EK-J.2`'ye eklenerek korundu (`sum = 1.0000`). |
+| **F-10** | `AK-02` (`L273`) | $EF_i = \operatorname{clip}\!\left(1 - \frac{\max\!\big(0,\; \lvert\text{slippage}_{\text{gerçek}, i}\rvert - c_{\text{budget\_eff}, i}\big)}{c_{\text{budget\_eff}, i}},\; 0,\; 1\right)$ | `EK-J.2` (`L9501`) | **`MATEMATİKSEL FARK VAR`** | Önceki `v7.0` paydası `3·max(Spread_i, $0.01)` idi (`L306` örneğinde `0.8750 != 0.8000` farkı yaratıyordu). `EK-J.2` kanonik `c_{budget_eff,i}` paydasına düzeltildi (`0.8000` doğrulandı). |
+| **F-11** | `AK-02` (`L281`) | $P_{\text{exec}}^{\text{unit\_at\_}T+k} = \frac{P_{\text{exec}}}{S_{T_0 \to T+k}}, \qquad \text{ATR}_{14, T_0}^{\text{unit\_at\_}T+k} = \frac{\text{ATR}_{14, T_0}}{S_{T_0 \to T+k}}$ | `EK-J.2` (`L9506`) | **`MATEMATİKSEL FARK VAR`** | Önceki `v7.0` $T_0$ birimine çarpıyordu; kaynak $T+k$ birimine bölme ölçeği `EK-J.2`'ye aktarıldı. |
+| **F-12** | `AK-02` (`L283`) | $P_{\text{hold\_value}, T+k} = P_{\text{close}, T+k} + \sum_{d \in (T_0, T+k]} \frac{\text{div\_cash}_d}{\prod_{m \in (d, T+k]} S_m}$ | `EK-J.2` (`L9507, L9512`) | **`MATEMATİKSEL FARK VAR`** | Önceki `v7.0` `S·P_{T_H} + D_cash` yazıp split-öncesi temettü ölçeğini atlamış ve `L9506` örneğinde `$100` ile `$48*2` birimlerini karıştırmıştı; `EK-J.2` kanonik $T+k$ formülüne düzeltildi. |
+| **F-13** | `AK-02` (`L287`) | $\text{atr\_eff}_{T_0 \mid T+k} = \max\!\left(\text{ATR}_{14, T_0}^{\text{unit\_at\_}T+k},\;\; 0.002 \times P_{\text{exec}}^{\text{unit\_at\_}T+k}\right)$ | `EK-J.2` (`L9508`) | `KISMEN EŞDEĞER` *(birim ölçeği $T_0$ vs $T+k$)* | $S=1$ iken özdeş, $S \neq 1$ iken $1/S$ ölçekli; `F-11` ile tutarlı $T+k$ formülü `EK-J.2`'ye yazıldı. |
+| **F-14** | `AK-02` (`L289`) | $\text{SAT\_PCR}_i = \operatorname{clip}\!\left(0.5 + 0.5 \cdot \frac{P_{\text{exec}}^{\text{unit\_at\_}T+10} - P_{\text{hold\_value}, T+10}}{2.0 \cdot \text{atr\_eff}_{T_0 \mid T+10}},\; 0,\; 1\right)$ | `EK-J.2` (`L9509`) | `KISMEN EŞDEĞER` | Split-sonrası temettüde eşit, ara split+temettüde `F-12` nedeniyle ayrışıyordu; kanonik `T+10` formülü `EK-J.2`'ye yazıldı. |
+| **F-15** | `AK-02` (`L290`) | $\text{WF}_i = \begin{cases} 0.0, & P_{\text{hold\_value}, T+5} > P_{\text{exec}}^{\text{unit\_at\_}T+5} + 1.0 \cdot \text{atr\_eff}_{T_0 \mid T+5} \land \text{Exit\_Risk}_{T+5} < 50 \\ 1.0, & \text{aksi hâlde} \end{cases}$ | `EK-J.2` (`L9510`) + `EK-O.3.2` | **`EKSİK`** | Kaynak `WF_i` (`T+5` whipsaw filtresi) formülü `EK-J.2` ve `EK-O.3.2`'ye birebir eklendi. |
+| **F-16** | `AK-02` (`L295`) | $c_{\text{budget\_raw}} = \frac{\text{Spread}_{\text{usd}}}{2} + (\text{SLIPPAGE\_BP} \times P_{\text{ref}}) + \text{commission}_{\text{usd}} \quad [\text{USD/pay}]$ | `EK-J.2` (`L9499`) + `EK-O.3.2` | **`EKSİK`** | Kaynak `c_budget_raw` formülü `EK-J.2` ve `EK-O.3.2`'ye birebir eklendi. |
+| **F-17** | `AK-02` (`L296`) | $c_{\text{budget\_eff}} = \max\!\big(c_{\text{budget\_raw}},\; \text{SLIPPAGE\_BP} \times P_{\text{ref}},\; 0.0001\big) \quad [\text{USD/pay}]$ | `EK-J.2` (`L9500`) + `EK-O.3.2` | **`EKSİK`** | Kaynak `c_budget_eff` formülü `EK-J.2` ve `EK-O.3.2`'ye eklendi; `0.0750 USD/pay` örneği doğrulandı. |
 
 *(Sayısal Yeniden Hesaplama Özeti — Python Doğrulaması: `AK-07`: `robust_sigma = 0.0118608`, `|-0.0700 - 0.0020| = 0.072000 >= 0.071165`, `|z_mad60| = 6.0704 >= 6.0`; `AK-04`: `sell1 = 25`, `sell2 = 18`, `43/100 = 0.43 <= 0.50`, `TRIM_75 = floor(57 * 0.75) = 42` (`q_curr = 15`); `AK-02 Ex1`: `P_exec_unit = 100.0`, `atr_eff = 2.0`, `P_hold_value = 98.0`, `SAT_PCR = 0.7500`, `Q_signal = 0.90625`, `c_budget_eff = 0.0750`, `EF_canon = 0.8000`; `AK-02 Ex2`: `atr_eff = 0.20`, `SAT_PCR = 1.00`.)*
 
