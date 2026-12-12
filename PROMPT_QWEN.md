@@ -643,7 +643,9 @@ Açık pozisyonlarda yalnız Faz-1 aktif bileşenlerini çalıştır:
           "source": "...",
           "quality_status": "VALID | DELAYED | STALE | MISSING | CONFLICT | INVALID | UNKNOWN",
           "macro_quality_status": null,
-          "field_quality": "VALID | DELAYED | STALE | MISSING | CONFLICT | INVALID"
+          "field_quality": {
+  "close": "VALID"
+}
         }
       ],
       "spec_conflicts": []
