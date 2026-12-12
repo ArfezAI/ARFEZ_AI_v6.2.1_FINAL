@@ -91,7 +91,7 @@ A3 aşağıdaki işleri **kesinlikle yapmaz**:
 | **76.4** (Risk / Edge) | `Single Trade Risk <= %1.0`, `MIN_EDGE_SAFETY_MARGIN = 0.002`, `SLIPPAGE_BP = 0.0005 * Entry` (3x tavan) | Stop mesafesi maliyet ve risk bütçesinin temel girdisidir | `[AKTİF_ŞARTNAME]` | Net getiri hesabında maliyet+slippage düşülür |
 | **76.7 & 76.7.1** (Evren) | `NASDAQ` veya `S&P 500`, `P >= $5.0`, `ADV_20 >= $20M`, `HISTORY >= 252g`, `MAX_ADV_PARTICIPATION = 0.05` | Kısıtları sağlamayan aday `UNIVERSE_OUT_OF_SCOPE` olur | `[AKTİF_ŞARTNAME]` | Fiyat/ADV/geçmiş gün sayısını bağımsız doğrula |
 | **76.8** (Earnings Gap) | `EARNINGS_BLACKOUT_DAYS = 5` (bilanço öncesi 5 iş günü yeni alım yasağı); `EARNINGS_POST_COOLDOWN_MIN = 30` dk (sonrası açılış yasağı); `> %5` (%50 küçültme) / `> %10` (kapatma); `Core` muaf | Teknik fiyat gap'i ve alım yasağı penceresi net yönlüdür (`±5g` değil!) | `[AKTİF_ŞARTNAME]` | Bilanço öncesi 5 iş günü + açılış sonrası 30 dk + gap yüzdesi + Core muafiyet kontrolü |
-| **76.9 & EK-F** *(doğrulama kaydı: `EK-O.1.4`)* | `available_at <= decision_time`, `asof_date` zorunlu; 6 etiketli `QualityEnum` (`VALID`, `DELAYED`, `STALE`, `MISSING`, `CONFLICT`, `INVALID`); `UNKNOWN` yalnız global/macro | Tek geçersiz bar tüm teknik seriyi `DATA_QUALITY` / `Sanity Guard` kapısına sokar | `[AKTİF_ŞARTNAME]` | Her seri için `asof_date`, `available_at`, `source`, `quality_status` yaz |
+| **76.9 & EK-F** *(doğrulama kaydı: `EK-O.1.4`)* | `available_at <= decision_time`, `asof_date`, `revision_no`, `source` zorunlu; global `quality_status` & `macro_quality_status` **7 etiket** (`VALID`, `DELAYED`, `STALE`, `MISSING`, `CONFLICT`, `INVALID`, `UNKNOWN`); alan bazlı `field_quality` **6 etiket** (`UNKNOWN` kullanılamaz) | Tek geçersiz bar tüm teknik seriyi `DATA_QUALITY` / `Sanity Guard` kapısına sokar; eksik veri `MISSING` olur | `[AKTİF_ŞARTNAME]` | Her seri için `asof_date`, `available_at`, `revision_no`, `source`, global `quality_status`, `macro_quality_status` ve `field_quality` yaz |
 | **76.10 & 38.3** (Rejim) | 6 rejim (`CRISIS_STRESS`, `HIGH_VOLATILITY`, `RISK_OFF`, `NEUTRAL`, `RISK_ON`, `TRANSITION`); `BIST/TRY` Faz-2 pasif | `S_Regime` ve SAT `M / α / trim_score` satırını belirler | `[AKTİF_ŞARTNAME]` | BIST/TRY hisselerini `FAZ_2_PASIF` işaretle; rejim verisini doğrula |
 | **76.11.0–76.11.5** (SAT Kapıları) | 8 güvenlik kilidi, rejim tablosu (`M`, `α`, `R`-bazlı `TRIM/EXIT`), `Exit_Risk_Score` bantları (`HOLD <50`, `WATCH 50–64`, `TRIM_25 65–74`, `TRIM_50 75–84`, `TRIM_75 85–91`, `EXIT >=92`), `Cooldown` | SAT teknik değerlendirmesinin bağlayıcı sayısal çerçevesi | `[AKTİF_ŞARTNAME]` | Çift tetik (`Exit_Risk_Score` VEYA `R_gain` vs rejim `TRIM` eşiği) kuralını izle |
 | **76.11.6–76.11.7** | `SAT-W-2026-12-A`, `Asymmetric TP/SL`, `Intraday Collar` (`-3.5%`, `2/5d`), `Liquidity/Execution` (`VWAP` entry, `MKT` SL) | Asimetrik ve collar kısımları Faz-1 kilidiyle kapalı; emir tipi ve likidite sınırları yürürlükte | `[AKTİF_ŞARTNAME]` / `[DEVRE_DIŞI / FAZ_2]` | `asymmetric_tpsl_active=false` altında collar/offset uygulama |
@@ -128,7 +128,7 @@ Her bir gösterge/modül için ham alanlar, minimum geçmiş penceresi, zaman da
 | **10. `Destek / Direnç ve Swing Yapısı`** | Günlük `High`, `Low`, `Open`, `Close` (bölünme düzeltmeli), `252g` yüksek/düşük | `20–252` bar (`Wick_Penetration_60d` için `60` bar, `52W` için `252` bar) | `§79.1` `Stop_struct_long = son_higher_low - 0.005*Entry` `[AKTİF_ŞARTNAME]`; `Wick_Penetration_60d` `[DEVRE_DIŞI / FAZ_2]` | `Stop_struct < Entry` olmalı (`>= Entry` → `WAIT("INVALID_STRUCTURAL_STOP_ABOVE_ENTRY")`) |
 | **11. `Hacim ve Kurumsal Dağıtım`** | `Volume`, `Close`, `Open`, `High`, `Low`, `SMA(Vol, 20)` | `>= 20–50` bar (`25` gün `N_dist`, `20` gün `SMA(Vol, 20)`) | `§79A.3` `Vol_t > 1.2 * SMA(Vol, 20)` `[AKTİF_ŞARTNAME]`; `§78A.4` `S_Volume/Inst` (`N_dist`, `Climax Top`) `[DEVRE_DIŞI / FAZ_2]` | `S_Volume/Inst` Faz-1'de `ENABLE_S_VOLUME_INST=false` ile kapalıdır; A3 `79A.3` için yalnızca `Vol_t / SMA(Vol, 20)` oranını aktif kullanır |
 | **12. `Likidite, Spread ve Slippage`** | `Close` (varsa düzeltmesiz güncel fiyat), `Volume`, `High`, `Low`, varsa `L1 NBBO (Bid, Ask, BidSize, AskSize)` | `20` PIT işlem günü (`ADV_20`, `SPREAD_AVG_WINDOW_DAYS = 20`, `MEDIAN_SPREAD_20D`) | `§76.4`, `76.7`, `77 Adım 10`, `79.2` `[AKTİF_ŞARTNAME]`; dinamik `c_norm_usd` / `Front-Run` `[DEVRE_DIŞI / FAZ_2]` | `L2_L3_DATA_AVAILABLE = false` sabit kilidi (`EK-F`); `L1` yoksa `INFERRED` (`Range_proxy_20d`), `EOD` + gün içi veri yoksa `UNKNOWN` |
-| **13. `Piyasa Rejimi & Olay Kapıları`** | `VIX`, `S&P 500` vs `SMA(50)`, `% > 50-SMA`, `% > 200-SMA`, `NH-NL`, `DXY`, `US10Y`, bilanço takvimi (`earnings_timestamp_utc`) | VIX/DXY/US10Y için `>= 20–50` gün; genişlik göstergeleri (`breadth`) günlük | `§76.8`, `76.10`, `38.3`, `78A.6` `S_Regime` `[AKTİF_ŞARTNAME]` | Makro/rejim serisi eksikse `macro_quality_status = UNKNOWN`; bilanço saati BMO/AMC belirsizse güvenli kabul (`blackout`) uygulanır |
+| **13. `Piyasa Rejimi & Olay Kapıları`** | `VIX`, `S&P 500` vs `SMA(50)`, `% > 50-SMA`, `% > 200-SMA`, `NH-NL`, `DXY`, `US10Y`, bilanço takvimi (`earnings_timestamp_utc`) | VIX/DXY/US10Y için `>= 20–50` gün; genişlik göstergeleri (`breadth`) günlük | `§76.8`, `76.10`, `38.3`, `78A.6` `S_Regime` `[AKTİF_ŞARTNAME]` | Makro/rejim serisi veya kalite alanı eksikse `macro_quality_status = MISSING` atanır (`UNKNOWN` yalnızca veri mevcut olup kalitesi belirsizse kullanılır ve makro veride `VALID` sayılmaz); bilanço saati BMO/AMC belirsizse güvenli kabul (`blackout`) uygulanır |
 | **14. `Zorunlu PIT & Şema Meta Verisi`** | `symbol`, `exchange`, `currency`, `asof_date`, `available_at`, `revision_no`, `source`, `quality_status`, `field_quality`, `data_mode`, `splits[]`, `dividends[]` | Her veri kaydı için zorunlu | Tüm modüller (`§76.9`, `EK-F`, `80A.4`, `87.1`; şema/doğrulama kaydı: `EK-O.1.4`) `[AKTİF_ŞARTNAME]` | `available_at > decision_time` = PIT ihlali (`INVALID` / test geçersiz); eksik veri asla `0.0`, `False` veya `VALID` yapılmaz |
 
 ---
@@ -452,11 +452,11 @@ Sabit akış: `A0 -> A1 -> A2 -> A3 (SEN) -> A4 -> A0 Çapraz Denetim -> A5`.
    - Ana araştırma evreni yalnızca `NASDAQ` veya `S&P 500` bileşeni, `Fiyat >= $5.00` (`MIN_PRICE_USD`, mümkünse güncel/düzeltmesiz fiyat üzerinden), `20D ADV >= $20,000,000` ve `history_days >= 252` USD bazlı hisse senetleridir.
    - BIST/TRY, ETF (`GLD`, `EMXC`), OTC, warrant, opsiyon veya `$5` / `$20M` / `252g` altı semboller için **`UNIVERSE_OUT_OF_SCOPE`** (BIST ise **`FAZ_2_PASIF`**) işaretle; otomatik AL kapsamına sokma (`WAIT("UNIVERSE_OUT_OF_SCOPE")`).
 2. **Zorunlu PIT ve Kalite Sözleşmesi (`Bölüm 76.9`, `EK-F QUALITY_STATES`; şema doğrulama kaydı: `EK-O.1.4`):**
-   - Her veri kaydında `asof_date`, `available_at`, `source`, `revision_no`, `quality_status` / `field_quality` alanlarını kontrol et.
+   - Her veri kaydında **`asof_date`**, **`available_at`**, **`revision_no`**, **`source`**, **global `quality_status`**, makro girdilerde **`macro_quality_status`** (`is_macro=true` iken zorunlu) ve alan bazlı **`field_quality`** haritasını (`dict[field, QualityEnum]`) kontrol et.
    - **PIT Kuralı:** `available_at <= decision_time` zorunludur; `available_at > decision_time` ise veri **GEÇERSİZDİR** (`INVALID` / PIT ihlali).
-   - `field_quality` ve `quality_status: QualityEnum` yalnızca 6 kanonik etiketi alır: `VALID`, `DELAYED`, `STALE`, `MISSING`, `CONFLICT`, `INVALID`.
-   - `UNKNOWN` yalnızca global `quality_status` / `macro_quality_status` (`Bölüm 76.9`) ve `EOD` likidite güveni (`liquidity_confidence_level`) bağlamında kullanılabilir; alan düzeyi `field_quality`'ye `UNKNOWN` yazılmaz.
-   - Eksik veriyi asla `0.0`, `False` veya `VALID` sayma.
+   - **Global `quality_status` ve `macro_quality_status` (7 Kanonik Etiket — `Bölüm 76.9`):** `VALID`, `DELAYED`, `STALE`, `MISSING`, `CONFLICT`, `INVALID`, `UNKNOWN`.
+   - **Alan Bazlı `field_quality` (6 Kanonik Etiket — `QualityEnum`):** Yalnızca `VALID`, `DELAYED`, `STALE`, `MISSING`, `CONFLICT`, `INVALID` değerlerini alır; **`UNKNOWN` alan bazlı `field_quality` içinde kullanılamaz**. Eksik `field_quality` haritası veya haritada bulunmayan alan otomatik `VALID` sayılmaz, **`MISSING`** kabul edilir.
+   - **`MISSING` vs `UNKNOWN` Ayrımı:** Veri veya kalite alanı gerçekten eksikse mutlaka **`MISSING`** atanır; **`UNKNOWN`** yalnızca veri mevcut olduğu hâlde kalitesinin/kaynak güvenilirliğinin belirsiz olduğu durumlar için (`quality_status`, `macro_quality_status` ve `EOD` `liquidity_confidence_level`) ayrılır ve makro veride `UNKNOWN` asla `VALID` sayılmaz. Eksik veriyi asla `0.0`, `False` veya `VALID` sayma.
 3. **Data Sanity Guard (`Bölüm 80A.4`, `EK-F`):**
    - **Yürürlükteki Zorunlu Kontroller:** Eksik bar (`missing_bars > 0`), `available_at > decision_time`, `quality_status != VALID`, kurumsal aksiyon/bölünme düzeltme hatası (`corporate action glitch`), `<= 0` / `NaN` / `Inf` fiyat, OHLCV bütünlük ihlali (`high < max(Open, Close)` veya `min(Open, Close) < low`), **`24 saatten eski temel veri`** (`Bölüm 80A.4`) veya fiyat verisinde `REALTIME` / `DELAYED_15M` / `EOD` modu ile beklenen yayın/işlem takvimine (NYSE takvimi) aykırı gecikme tespit edilirse:
      - **24 Saat Eşiği Kapsamı:** `24 saat` eşiği `Bölüm 80A.4` uyarınca **temel veri** için uygulanır; **fiyat verisi** ise `REALTIME` / `DELAYED_15M` / `EOD` modu ve beklenen yayın takvimine göre değerlendirilir. `EOD` fiyat verisi kendi yayın takvimi içinde geçerlidir; bir kapanış verisinin saat farkı olarak 24 saati aşması tek başına bozuk veri veya `DATA_SANITY_GUARD` sebebi **sayılmaz**.
@@ -565,7 +565,7 @@ Açık pozisyonlarda yalnız Faz-1 aktif bileşenlerini çalıştır:
 - **Güvenlik / Enjeksiyon Taraması:** `[CLEAN / SECURITY_PROMPT_INJECTION_ATTEMPT]`
 
 ## 2. Evren Uygunluğu, PIT ve Data Sanity Guard Tablosu
-| Sembol | Borsa / Endeks (`NASDAQ` / `S&P 500`) | Fiyat (USD) | `20D ADV (USD)` | Geçmiş Gün (`>=252`) | `asof_date` & `available_at <= decision_time` | Kaynak (`source`) | `field_quality` (`QualityEnum`) | `Data Sanity Guard` & Evren Kararı |
+| Sembol | Borsa / Endeks (`NASDAQ` / `S&P 500`) | Fiyat (USD) | `20D ADV (USD)` | Geçmiş Gün (`>=252`) | `asof_date`, `available_at <= decision_time` & `revision_no` | Kaynak (`source`) | Global `quality_status` (7 etiket) & `field_quality` (6 etiket) | `Data Sanity Guard` & Evren Kararı |
 |---|---|---|---|---|---|---|---|---|
 
 ## 3. Piyasa Rejimi Teknik Girdileri (`S_Regime` & `Bölüm 76.11.1`)
@@ -602,6 +602,7 @@ Açık pozisyonlarda yalnız Faz-1 aktif bileşenlerini çalıştır:
   "audit_mode": "BLIND_AUDIT_EXECUTED | POST_HOC_COMPARISON_ONLY | NOT_INDEPENDENTLY_VERIFIED",
   "runtime_status": "RUNTIME_UNVERIFIED",
   "data_timestamp": "YYYY-MM-DDTHH:MM:SSZ",
+  "macro_quality_status": "VALID | DELAYED | STALE | MISSING | CONFLICT | INVALID | UNKNOWN",
   "phase_1_locks": {
     "PHASE_1_CORE_ONLY": true,
     "ENABLE_ASYMMETRIC_TPSL": false,
@@ -613,6 +614,11 @@ Açık pozisyonlarda yalnız Faz-1 aktif bileşenlerini çalıştır:
     {
       "symbol": "...",
       "universe_status": "VALID_CORE | UNIVERSE_OUT_OF_SCOPE | FAZ_2_PASIF",
+      "quality_status": "VALID | DELAYED | STALE | MISSING | CONFLICT | INVALID | UNKNOWN",
+      "field_quality": {
+        "close": "VALID | DELAYED | STALE | MISSING | CONFLICT | INVALID",
+        "volume": "VALID | DELAYED | STALE | MISSING | CONFLICT | INVALID"
+      },
       "impact_direction": "BULLISH | BEARISH | NEUTRAL | UNKNOWN",
       "confidence": "NOT_AVAILABLE",
       "s_tech_inputs": {},
@@ -630,10 +636,14 @@ Açık pozisyonlarda yalnız Faz-1 aktif bileşenlerini çalıştır:
         {
           "field": "...",
           "value": null,
+          "is_macro": false,
           "asof_date": "YYYY-MM-DD",
           "available_at": "YYYY-MM-DDTHH:MM:SSZ",
+          "revision_no": 1,
           "source": "...",
-          "quality_status": "VALID | DELAYED | STALE | MISSING | CONFLICT | INVALID"
+          "quality_status": "VALID | DELAYED | STALE | MISSING | CONFLICT | INVALID | UNKNOWN",
+          "macro_quality_status": null,
+          "field_quality": "VALID | DELAYED | STALE | MISSING | CONFLICT | INVALID"
         }
       ],
       "spec_conflicts": []
@@ -652,7 +662,7 @@ Açık pozisyonlarda yalnız Faz-1 aktif bileşenlerini çalıştır:
 ## SON KALİTE KONTROL DENETİMİ (BÖLÜM 11 ÖZ-DENETİMİ)
 
 1. **`ARFEZ_AI_v7.0.md` ile Çelişki Taraması:**
-   - **Durum:** `GEÇTİ` — Normatif kaynak hiyerarşisi (`Bölüm 84` / `EK-N.3`: bağlayıcı `KISIM VI` + `EK-F` + yalnızca onaylı `EK-J/EK-M`; yardımcı prototip `EK-G`; bilgilendirici `EK-E`, `EK-H`, `EK-I–EK-O`; `OWNER_DECISION_REQUIRED` maddeleri pasif), ağırlıklar (`W-2026-11-B` `0.15 + 0.10 = 0.25`; `SAT-W-2026-12-A` `0.451613 / 0.387097 / 0.161290`), `76.11.1` rejim tablosu (`M`, `α`, `R`-bazlı `TRIM/EXIT`, `trim_score`), `R_unit = max(P_entry - Stop_init, M*ATR_14_entry)`, `Profit Floor` (`1.0 / 2.0`), `79A.3` 4 parçalı tez çöküşü + negatif EPS istisnası, `76.8` `5g` öncesi / `30dk` sonrası / `> %5` & `> %10` + `Core` muafiyeti, `Cooldown`, `Data Mode`, `Data Sanity Guard` OHLCV bütünlüğü (`high >= max(O,C) >= min(O,C) >= low`), 24 saat temel veri vs moda/takvime bağlı fiyat tazeliği ayrımı ve `AK-07` (`close_unadjusted` + `close_split_adjusted` dahil) taslak ayrımı `ARFEZ_AI_v7.0.md` üzerinden doğrulanmıştır.
+   - **Durum:** `GEÇTİ` — Normatif kaynak hiyerarşisi (`Bölüm 84` / `EK-N.3`: bağlayıcı `KISIM VI` + `EK-F` + yalnızca onaylı `EK-J/EK-M`; yardımcı prototip `EK-G`; bilgilendirici `EK-E`, `EK-H`, `EK-I–EK-O`; `OWNER_DECISION_REQUIRED` maddeleri pasif), `76.9` kalite ayrımı (global `quality_status` ve `macro_quality_status` 7 etiket vs alan bazlı `field_quality` 6 etiket; eksik veri `MISSING`, kalitesi belirsiz mevcut veri `UNKNOWN`; JSON kanıt şemasında `revision_no`, `quality_status`, `field_quality` ve `macro_quality_status`), ağırlıklar (`W-2026-11-B` `0.15 + 0.10 = 0.25`; `SAT-W-2026-12-A` `0.451613 / 0.387097 / 0.161290`), `76.11.1` rejim tablosu (`M`, `α`, `R`-bazlı `TRIM/EXIT`, `trim_score`), `R_unit = max(P_entry - Stop_init, M*ATR_14_entry)`, `Profit Floor` (`1.0 / 2.0`), `79A.3` 4 parçalı tez çöküşü + negatif EPS istisnası, `76.8` `5g` öncesi / `30dk` sonrası / `> %5` & `> %10` + `Core` muafiyeti, `Cooldown`, `Data Mode`, `Data Sanity Guard` OHLCV bütünlüğü (`high >= max(O,C) >= min(O,C) >= low`), 24 saat temel veri vs moda/takvime bağlı fiyat tazeliği ayrımı ve `AK-07` (`close_unadjusted` + `close_split_adjusted` dahil) taslak ayrımı `ARFEZ_AI_v7.0.md` üzerinden doğrulanmıştır.
 2. **Eski/Geçersiz Kuralların Sızma Kontrolü (`SUPERSEDED`):**
    - **Durum:** `GEÇTİ` — `R_max >= 0.20/0.40`, "%50" uzaklık stop kuralı, ölü seviye-çarpım formülü ve eski `Bölüm 8/30/31.2/61.x/71.1` kuralları aktif mantıktan tamamen dışlanmış, yalnızca "yasaklı/geçersiz" referansı olarak işaretlenmiştir.
 3. **8 Güvenlik Kilidi Tutarlılık Kontrolü:**
