@@ -3865,6 +3865,7 @@ Bölüm 38.1'deki eski earnings gap kuralı (Bölüm 41.4 referansı) tarihseldi
 | `revision_no` | Zorunlu | alan | Tüm veri |
 | `source` | Zorunlu | alan | Tüm veri |
 | `quality_status` | Zorunlu | global | Kayıt/snapshot seviyesinde zorunlu global kalite durumu (`VALID/DELAYED/STALE/MISSING/CONFLICT/INVALID/UNKNOWN`) |
+| `macro_quality_status` | Makro veri için zorunlu (`is_macro=True`) | makro blok | Makro/rejim verileri (`regime`, `s_regime`, `vix`, `sp500_below_sma50`, `nh_nl_negative`, `dxy_spike_2sigma`) için zorunlu blok kalitesi; eksikse `MISSING` döner ve makro veri kabul edilmez |
 | `field_quality` | Zorunlu alt harita | alan | Alan bazındaki kalite durumu haritası (`dict[str, QualityEnum]`; alan/sözlük eksikse sessiz `VALID` sayılmaz → `MISSING`) |
 | Backtest filtresi | `available_at <= decision_time` | kural | Backtest — veri karar anında erişilebilir olmalıdır |
 | Karar akışı filtresi | `available_at <= decision_time` | kural | Bölüm 77 Adım 3 |
@@ -3885,7 +3886,7 @@ Bölüm 77 Adım 3'teki "Tek alan adı: `available_at`" ifadesi, PIT filtresi i�
 1. **Rol ayrımı:** `quality_status` kayıt/snapshot düzeyindeki **global** kalite durumunu; `macro_quality_status` makro veri bloğunun kalite durumunu; `field_quality` (`dict[field, status]`) ise tekil **alan bazındaki** kalite durumunu temsil eder.
 2. **Sıkı öncelik sırası (`GLOBAL > MACRO > FIELD`):**
    - **Global `quality_status` belirleyicidir:** Global `quality_status` eksikse (`MISSING`) veya `"VALID"` değilse (`INVALID`, `CONFLICT`, `STALE`, `DELAYED`, `UNKNOWN` veya tanımsız değer), alan bazında `field_quality[key] == "VALID"` olsa bile veri **kabul edilmez** ve global durumla reddedilir (sessizce `VALID` sayılmaz).
-   - **Makro kalite (`is_macro=True`):** `macro_quality_status` anahtarı verilmiş ve `"VALID"` değilse (`None` dahil → `MISSING`), makro alan kabul edilmez; `CONFLICT`/`INVALID` durumunda rejim skoru fail-closed `None` ile bloklanır.
+   - **Makro kalite (`is_macro=True` — ZORUNLU):** Makro/rejim verileri hisse OHLCV akışından bağımsız makro kaynaklardan (`FRED`/`Treasury`/`CBOE` — aşağıda kaynak mutabakatı) geldiği için `is_macro=True` iken `macro_quality_status` **zorunludur**. Anahtar eksikse veya `None` ise `MISSING` döner ve global + alan kalitesi `VALID` olsa dahi makro veri **kabul edilmez**; `"VALID"` değilse kendi durumuyla (`INVALID`, `CONFLICT`, `STALE`, `DELAYED`, `UNKNOWN`) reddedilir.
    - **Alan bazlı `field_quality` zorunluluğu:** Global `quality_status == "VALID"` olsa bile `field_quality` sözlüğü veya ilgili alanın `field_quality[key]` girişi yoksa (`None` / anahtar eksik), ilgili alan **otomatik olarak `VALID` kabul edilmez** → `MISSING` döner (`field_quality` `dict` dışı ise `INVALID`).
 3. **Durum ayrımı & değer doğrulama:** `None` (değer yokluğu), `MISSING` (alan veya kalite bilgisi yok), `UNKNOWN` (doğrulanamayan/belirsiz kalite), `STALE` (bayat veri), `DELAYED` (gecikmeli), `CONFLICT` (kaynak çelişkisi) ve `INVALID` (bozuk tip/`NaN`/`Inf`/`<= 0`/geçersiz enum) birbirine karıştırılmaz. Sayısal alanlar sonlu (`isfinite`) kontrolünden geçer (`bool`, `NaN`, `Inf` reddedilir); Boolean alanlarda eksik veri asla `False` varsayılmaz.
 
@@ -3902,6 +3903,7 @@ Bölüm 77 Adım 3'teki "Tek alan adı: `available_at`" ifadesi, PIT filtresi i�
 | Sayısal değer `NaN` | `quality_status="VALID"`, `field_quality[k]="VALID"`, `NaN` | Reddedilir (`INVALID` — sonlu sayı kontrolü) |
 | Sayısal değer `Infinity` | `quality_status="VALID"`, `field_quality[k]="VALID"`, `±Inf` | Reddedilir (`INVALID` — sonlu sayı kontrolü) |
 | Boolean alan eksik | `quality_status="VALID"`, `field_quality[k]="VALID"`, anahtar yok/`None` | Asla `False` varsayılmaz (`MISSING`, `SAT_DATA_WARNING`) |
+| Makro kalite (`macro_quality_status`) eksik | `quality_status="VALID"`, `field_quality[k]="VALID"`, `macro_quality_status` yok/`None` | Zorunlu makro kalite eksik olduğu için `MISSING` döner; makro veri kabul edilmez (`compute_regime_score` → `None`) |
 | Global ve alan çelişkili | Ör. `CONFLICT`/`STALE` vs `VALID` veya `VALID` vs `STALE`/`INVALID` | `GLOBAL > MACRO > FIELD` önceliği uygulanır |
 
 **Veri Türü Bazlı Kaynak Mutabakatı Sözleşmesi (`P1`):**
@@ -4872,7 +4874,7 @@ Temel veri (`fund_data`) yoksa veya geçerli 5 yıllık çarpan yoksa:
 - NH-NL negatif (`nh_nl_negative == True`, yeni dip > yeni zirve) → S_Regime += 5
 - DXY hızlı yükseliş (`dxy_spike_2sigma == True`, `> +2σ` 20-gün) → S_Regime += 10 (büyüme hisseleri için Risk-Off tetikleyici)
 - **Sessiz `False` Yasağı ve `GLOBAL > MACRO > FIELD` Kalite Kapısı (`Bölüm 76.9` uyumu):** Tüm sayısal ve Boolean makro modifikatörler ortak `_resolve_quality_status` kapısından geçer. Global `quality_status != "VALID"` (veya eksik), `macro_quality_status != "VALID"`, `field_quality` / `field_quality[key]` eksik ya da `!= "VALID"`, değer eksik (`None`/anahtar yok), tip geçersiz (`bool`/sonlu sayı dışı) veya `vix <= 0` durumunda faktör **asla `False` (risksiz) veya `VALID` kabul edilmez**; gerçek durum etiketi (`MISSING`, `UNKNOWN`, `STALE`, `DELAYED`, `CONFLICT`, `INVALID`) korunur.
-- **Kısmi Hesaplama ve Bloklama:** Global `quality_status != "VALID"` ise, `market_regime` geçersiz/eksik ise veya makro/alan kalitesi `CONFLICT` / `INVALID` (veya `vix <= 0`) ise `S_Regime = None` döner (`REGIME_*_BLOCKED`, `SAT_DATA_WARNING`). Global ve `market_regime` geçerli (`VALID`) iken modifikatörlerden bir kısmı `MISSING`/`UNKNOWN`/`STALE`/`DELAYED` ise (çatışma/bozukluk yoksa) Bölüm 78A.6 taban rejim eşlemesi + doğrulanmış modifikatörler üzerinden kısmi `S_Regime` hesaplanır; ancak kullanılan modifikatör oranı (`k/4`), eksik faktör adları, faktör durum haritası, `REGIME_PARTIAL_MODIFIERS_COVERAGE_{k}OF4` ve `SAT_DATA_WARNING` kodları karar ve audit çıktısına açıkça yazılır.
+- **Kısmi Hesaplama ve Bloklama:** Global `quality_status != "VALID"` ise, zorunlu `macro_quality_status` eksik/`!= "VALID"` ise (`REGIME_MACRO_DATA_{status}_BLOCKED`), `market_regime` geçersiz/eksik ise veya alan kalitesi `CONFLICT` / `INVALID` (veya `vix <= 0`) ise `S_Regime = None` döner (`REGIME_*_BLOCKED`, `SAT_DATA_WARNING`). Global, makro ve `market_regime` geçerli (`VALID`) iken tekil modifikatörlerden bir kısmı `MISSING`/`UNKNOWN`/`STALE`/`DELAYED` ise (çatışma/bozukluk yoksa) Bölüm 78A.6 taban rejim eşlemesi + doğrulanmış modifikatörler üzerinden kısmi `S_Regime` hesaplanır; ancak kullanılan modifikatör oranı (`k/4`), eksik faktör adları, faktör durum haritası, `REGIME_PARTIAL_MODIFIERS_COVERAGE_{k}OF4` ve `SAT_DATA_WARNING` kodları karar ve audit çıktısına açıkça yazılır.
 
 ### 78A.7. Exit_Risk_Score Sentezi ve Sınıflandırma (v6.2.1)
 
@@ -7940,7 +7942,8 @@ def _resolve_quality_status(md: Dict, key: str, is_macro: bool = False) -> Tuple
 
     - Global `quality_status` eksik (`MISSING`) veya `"VALID"` değilse (`INVALID`, `STALE`, `DELAYED`,
       `CONFLICT`, `UNKNOWN`), alan bazında `field_quality[key] == "VALID"` olsa dahi reddedilir.
-    - `is_macro=True` iken `macro_quality_status` verilmiş ve `"VALID"` değilse reddedilir.
+    - `is_macro=True` iken `macro_quality_status` ZORUNLUDUR: eksik/None ise `MISSING`, `"VALID"` değilse
+      kendi durumuyla reddedilir (global + alan kalitesi `VALID` olsa dahi kabul edilmez).
     - `field_quality` sözlüğü veya `field_quality[key]` eksikse otomatik `VALID` sayılmaz (`MISSING`).
     """
     if "quality_status" not in md or md.get("quality_status") is None:
@@ -7949,7 +7952,9 @@ def _resolve_quality_status(md: Dict, key: str, is_macro: bool = False) -> Tuple
     if global_q != "VALID":
         return False, global_q
 
-    if is_macro and "macro_quality_status" in md:
+    if is_macro:
+        if "macro_quality_status" not in md or md.get("macro_quality_status") is None:
+            return False, "MISSING"
         macro_q = _normalize_quality_label(md.get("macro_quality_status"))
         if macro_q != "VALID":
             return False, macro_q
@@ -8169,14 +8174,17 @@ def compute_regime_score(md: Dict) -> Tuple[Optional[float], List[str], Dict]:
             "regime_factor_statuses": {"quality_status": global_q},
         }
 
-    if "macro_quality_status" in md:
-        macro_q = _normalize_quality_label(md.get("macro_quality_status"))
-        if macro_q in {"CONFLICT", "INVALID"}:
-            return None, [f"REGIME_MACRO_DATA_{macro_q}_BLOCKED", "SAT_DATA_WARNING"], {
-                "regime_coverage_ratio": 0.0,
-                "missing_regime_factors": ["vix", "sp500_below_sma50", "nh_nl_negative", "dxy_spike_2sigma"],
-                "regime_factor_statuses": {"macro_quality_status": macro_q},
-            }
+    macro_q = (
+        _normalize_quality_label(md.get("macro_quality_status"))
+        if "macro_quality_status" in md and md.get("macro_quality_status") is not None
+        else "MISSING"
+    )
+    if macro_q != "VALID":
+        return None, [f"REGIME_MACRO_DATA_{macro_q}_BLOCKED", "SAT_DATA_WARNING"], {
+            "regime_coverage_ratio": 0.0,
+            "missing_regime_factors": ["regime", "vix", "sp500_below_sma50", "nh_nl_negative", "dxy_spike_2sigma"],
+            "regime_factor_statuses": {"macro_quality_status": macro_q},
+        }
 
     base_map = {
         "RISK_ON": 10.0,
@@ -9918,6 +9926,31 @@ def test_quality_global_and_field_conflict_priority():
         "field_quality": {"vix": "VALID"},
     }
     assert _resolve_quality_status(md_macro_wins, "vix", is_macro=True) == (False, "STALE")
+
+
+def test_quality_macro_quality_missing_rejected():
+    from arfez.core.sell_engine import _verified_finite_float, _verified_bool_flag, compute_regime_score
+    md = {
+        "quality_status": "VALID",
+        "regime": "NEUTRAL",
+        "vix": 18.0,
+        "sp500_below_sma50": False,
+        "nh_nl_negative": False,
+        "dxy_spike_2sigma": False,
+        "field_quality": {
+            "regime": "VALID",
+            "vix": "VALID",
+            "sp500_below_sma50": "VALID",
+            "nh_nl_negative": "VALID",
+            "dxy_spike_2sigma": "VALID",
+        },
+    }
+    assert _verified_finite_float(md, "vix", is_macro=True) == (None, "MISSING")
+    assert _verified_bool_flag(md, "sp500_below_sma50", is_macro=True) == (None, "MISSING")
+    score, reasons, meta = compute_regime_score(md)
+    assert score is None
+    assert "REGIME_MACRO_DATA_MISSING_BLOCKED" in reasons
+    assert meta["regime_factor_statuses"]["macro_quality_status"] == "MISSING"
 ```
 
 
@@ -10467,7 +10500,7 @@ Bu ek, `ARFEZ AI v7.0` şartnamesi oluşturulurken **fiilen çalıştırılan st
 | **VER-03** | `AK-02` `Q_signal`, `SAT_PCR`, `c_budget_eff` & `EF_i` sayısal örneği | Saf Python aritmetik kontrolü | `STATIC_CHECKED` *(Aritmetik Doğrulandı; Kod `RUNTIME_UNVERIFIED`)* | `0.375 + 0.3125 + 0.1875 + 0.125 = 1.0000`; `P_exec_unit = 100.00`, `atr_eff = 2.00`, `P_hold_value = 96 + 2 = 98.00`, `SAT_PCR = 0.7500`, `Q_signal = 0.90625`; `c_budget_eff = 0.0750`, `EF_i = 0.8000`; mikro-ATR `0.05 -> atr_eff = 0.20, SAT_PCR = 1.00`. |
 | **VER-04** | `AK-07` merkezlenmiş `MAD_60` sayısal kanıtı | Saf Python aritmetik kontrolü | `STATIC_CHECKED` *(Aritmetik Doğrulandı; Kod `RUNTIME_UNVERIFIED`)* | `robust_sigma = max(1.4826*0.0080, 0.005) = 0.0118608`; $\lvert -0.0700 - 0.0020 \rvert = 0.072000 \ge 0.071165$; `z_mad60 = 6.0704 >= 6.0`. |
 | **VER-05** | `77A` JSON örneği (`PF`, `unrealized_pnl_pct`, `drawdown_from_peak_pct`) | Saf Python aritmetik kontrolü | `STATIC_CHECKED` *(Aritmetik Doğrulandı; Kod `RUNTIME_UNVERIFIED`)* | `PF = 68.40 + 0.60*(100.10-68.40) = 87.42` (`PASS`); `unrealized = +37.72%` (`PASS`); `drawdown_from_peak_pct` `-5.80 → -5.89` olarak güncellenip `(94.20-100.10)/100.10 = -5.8941%` ile doğrulandı (`PASS`). |
-| **VER-06** | `EK-G` (`7` blok) + `KISIM VI` (`1` blok) Python sözdizimi & `JSON` (`2` blok) | Python `ast.parse()` & `json.loads()` | `STATIC_CHECKED` *(Sözdizimi Doğrulandı; Kod `RUNTIME_UNVERIFIED`)* | `7/7` `EK-G` bloğu (`43`, `255`, `1153`, `99`, `39`, `301`, `615` gövde satırı; `EK-G.5` içinde `31` `v6.2.1` + `10` `P0-05` kalite = `41` `def test_`) + `1/1` `KISIM VI` bloğu (`66` satır, toplam `8/8` Python `ast.parse()`) ve `2/2` `JSON` (`77A`, `51` satır / `30` kök alan + `EK-O.1.4` `SatAuditEvent`, `38` satır / `36` alan `json.loads()`) sıfır sözdizimi hatası verdi (`P0-05` `GLOBAL > MACRO > FIELD` kalite hiyerarşisi & `P0-03` düzeltmeleri dahil). |
+| **VER-06** | `EK-G` (`7` blok) + `KISIM VI` (`1` blok) Python sözdizimi & `JSON` (`2` blok) | Python `ast.parse()` & `json.loads()` | `STATIC_CHECKED` *(Sözdizimi Doğrulandı; Kod `RUNTIME_UNVERIFIED`)* | `7/7` `EK-G` bloğu (`43`, `255`, `1159`, `99`, `39`, `301`, `640` gövde satırı; `EK-G.5` içinde `31` `v6.2.1` + `11` `P0-05` kalite = `42` `def test_`) + `1/1` `KISIM VI` bloğu (`66` satır, toplam `8/8` Python `ast.parse()`) ve `2/2` `JSON` (`77A`, `51` satır / `30` kök alan + `EK-O.1.4` `SatAuditEvent`, `38` satır / `36` alan `json.loads()`) sıfır sözdizimi hatası verdi (`P0-05` `GLOBAL > MACRO > FIELD` zorunlu makro kalite & `P0-03` düzeltmeleri dahil). |
 | **VER-07** | Markdown kod çiti, başlık, tablo, ekler & 8+4 kilit bütünlüğü | Yapısal Python denetimi (`2026-12-11`) | `STATIC_CHECKED` *(Belge Yapısı Doğrulandı)* | Tüm kod çitleri dengeli (`0` açık çit), `EK-A..EK-O` (`15/15`) tam, `8/8` güvenlik kilidi + `4/4` çekirdek bayrak kanonik (`non_canonical=[]`), `40/40` `EK-O.2` senaryosu (`RUNTIME_UNVERIFIED`) + `17/17` `EK-O.3` formülü doğrulandı. |
 | **VER-08** | `P0-01` `%43` faktörler + tam `W-2026-11-B` yön skoru örneği | Saf Python aritmetik kontrolü | `STATIC_CHECKED` *(Kod/Veri `RUNTIME_UNVERIFIED`)* | `0.4725 / 0.98 = +0.482143 → ARFEZ_Score = 74.11` (`WEAK_BULLISH`); ağırlık toplamı `1.00`, eksik opsiyonel `%2` normalizasyonu doğrulandı. |
 | **VER-09** | `P0-02` `SLIPPAGE_BP=0.0005` (`$10/$100/$200`) & `Q_planned/Q_gap` tek kesintisi | Saf Python aritmetik kontrolü | `STATIC_CHECKED` *(Kod `RUNTIME_UNVERIFIED`)* | Slippage `$0.0050 / $0.0500 / $0.1000`, `c_round_trip_usd = $0.0240 / $0.1500 / $0.2900`, `Q_planned = 1602 / 162 / 81`, `Q_gap = 1820 / 184 / 92` (`79.2` `$0.1300/163` tutarsızlığı temizlendi). |
