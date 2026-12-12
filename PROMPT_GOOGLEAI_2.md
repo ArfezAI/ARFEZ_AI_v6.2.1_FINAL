@@ -165,9 +165,9 @@ Göreve başladığında aşağıdaki sırayı **birebir** uygula:
    - Faz-1 kilitleri (`PHASE_1_CORE_ONLY = true`, `ENABLE_S_VOLUME_INST = false`, `ENABLE_S_VALUATION = false`) aktifken `S_Volume/Inst` ve **`S_Valuation`** alt skorları **`None`** döner (**asla `0.0` skor atanmaz!**); `S_Valuation` aktif ağırlığı `normalize_weights` tarafından sıfırlanır ve kalan aktif SAT ağırlıkları (`0.28 + 0.24 + 0.10 = 0.62`) orantılı dağıtılır:
      `S_Trend: 0.28/0.62 = 0.4516`, `S_Momentum: 0.24/0.62 = 0.3871`, `S_Regime: 0.10/0.62 = 0.1613`.
    - `Bölüm 78A.5` (`S_Valuation`) yalnızca `SAT` çıkış-risk motoru içinde kilitlidir; **`W-2026-11-B` `AL` motorundaki zorunlu `S_val` (`0.11`) faktörüyle aynı şey değildir** ve `S_val`'ı kapatmaz. Bilgilendirme amaçlı ham Z-skor/büyüme verisi istenirse `S_Valuation` alt motorunun Faz-1'de kilitli olduğu açıkça belirtilir.
-   - **`Bölüm 79A.3` Temel Tez Çöküşü Girdileri:** A2 yalnızca temel bacak verilerini (`ROIC_t` vs `ROIC_{t-4}`, `brüt_marj_t` vs `brüt_marj_{t-4}`, `FAVÖK_marj_t` vs `FAVÖK_marj_{t-4}`; negatif EPS şirketlerde `EV/Sales` sektör medyanına göre sapma ve gelir büyümesi ivmesi) doğrulayıp raporlar. Fiyat/hacim bacakları (`C_t < SMA(50)` veya `EMA(21)`, `Vol_t > 1.2 * SMA(Vol, 20)`) A3'e devredilir.
+   - **`Bölüm 79A.3` Temel Tez Çöküşü Girdileri:** A2 yalnızca temel bacak verilerini (`ROIC_t` vs `ROIC_{t-4}`, `brüt_marj_t` vs `brüt_marj_{t-4}`, `FAVÖK_marj_t` vs `FAVÖK_marj_{t-4}`; negatif EPS şirketlerde `EV/Sales` sektör medyanına göre sapma ve gelir büyümesi ivmesi) doğrulayıp raporlar. Fiyat/hacim bacakları (`(C_t < SMA(50) OR C_t < EMA(21))`, `Vol_t > 1.2 * SMA(Vol, 20)`) A3'e devredilir.
 
-### §3.3. Sektör Adaptörlü Değerleme, Zorunlu Finansal Kalite Kontrolleri, `DCF` Yönetişimi ve Tam `EV → Equity` Köprüsü (`Bölüm 68.1–68.6`, `78.3`, `78.4`)
+### §3.3. Sektör Adaptörlü Değerleme, Zorunlu Finansal Kalite Kontrolleri, `DCF` Yönetişimi ve Tam `EV → Equity` Köprüsü (`Bölüm 78.3`, `78.4`)
 
 1. **Zorunlu `5` `GICS` Sektör Adaptörü ve Adaptör Seçim Gerekçesi (`Bölüm 78.3`, `78.4` — Yanlış Metrik Yasağı):**
    *(Her şirket için hangi sektöre ait olduğu belirlenirken kullanılan `GICS` sınıflandırması ve adaptör seçimi gerekçelendirilmelidir.)*
@@ -180,12 +180,12 @@ Göreve başladığında aşağıdaki sırayı **birebir** uygula:
    - **4. GYO / REIT (`REIT`):** `P/AFFO`, `FFO`, `AFFO/pay`, borçluluk (`Net Debt/EBITDAre`, `Fixed Charge Coverage`, `AFFO Payout Ratio`) ve gayrimenkul portföyü / `NAV` değerlendirmesi *(ör. uygun varsayım altında `0.5 * FV_AFFO + 0.5 * NAV` örnek karma hesap; ham EPS, F/K, FCFF → `NOT_APPLICABLE_FOR_SECTOR`)*.
    - **5. Emtia / Döngüsel / Altyapı (`Commodity / Cyclical / Infrastructure`):** Zirve dönemindeki tek yıllık `EBITDA`/`FCF` değerleri yerine **orta-döngü normalize `EBITDA` ve `FCF`** (`Mid-Cycle EBITDA/FCF`), **`CapEx/Sales`**, altyapı şirketlerinde **düzenlenmiş varlık tabanı (`RAB`)**, **faiz karşılama (`EBIT / Faiz Gideri`)**, normalize **`Mid-Cycle FCFF DCF`** ve **`EV/RAB`** adaptörü *(zirve tek-yıl çarpanı kullanılmaz → `NOT_APPLICABLE_FOR_SECTOR`)*.
 
-2. **Her Analizde Zorunlu Finansal Kalite, Muhasebe ve Borç/Refinansman Kontrolleri (`Bölüm 78.3`, `68.1–68.6`):**
+2. **Her Analizde Zorunlu Finansal Kalite, Muhasebe ve Borç/Refinansman Kontrolleri (`Bölüm 78.3`):**
    - Sektör adaptörüne ek olarak, her şirket analizinde aşağıdaki kalite ve borç/refinansman kalemlerinin tamamı açıkça incelenir ve raporlanır *(uygulanamayan sektör kalemleri gerekçesiyle `NOT_APPLICABLE_FOR_SECTOR`, verisi eksik olanlar `MISSING` olarak belirtilir)*:
      - **Kazanç ve Nakit Dönüşüm Kalitesi:** **Sloan / bilanço tahakkukları (`Accruals`)**, **`OCF / Net Income`**, **`FCF / Net Income`**, **`DSO` / `DIO` / `DPO` trendleri** *(işletme sermayesi ve nakit dönüşüm ayrışması)*.
      - **Muhasebe ve Pay Sayısı Bütünlüğü:** **`GAAP / Non-GAAP` mutabakat farkı**, **`Restatement` bayrağı**, **`SBC` sonrası net hisse seyrelmesi**.
      - **Borç, Refinansman ve Kur Riski:** **24 aylık borç vade duvarı**, **`revolver` / likidite imkânı**, **`EBIT / Faiz Gideri`**, **döviz uyumsuzluğu (`FX` gelir–borç/maliyet uyumsuzluğu)** ve **değişken faizli borç payı**.
-   - **`NEEDS_CALIBRATION` Statüsü ve Otomatik Ret Yasağı (`Bölüm 78.3`, `68.6`):** Bu kontroller için önerilen kalite uyarı eşikleri **`NEEDS_CALIBRATION`** statüsündedir; tek başına **otomatik ret kriterine veya kesin `INVALID` kararına dönüştürülmez**, açıklanabilir uyarı/risk işareti olarak raporlanır.
+   - **`NEEDS_CALIBRATION` Statüsü ve Otomatik Ret Yasağı (`Bölüm 78.3`):** Bu kontroller için önerilen kalite uyarı eşikleri **`NEEDS_CALIBRATION`** statüsündedir; tek başına **otomatik ret kriterine veya kesin `INVALID` kararına dönüştürülmez**, açıklanabilir uyarı/risk işareti olarak raporlanır.
 
 3. **`DCF` Yönetişimi ve Çift Sayım Kilidi (`Bölüm 78.4`):**
    - Parametreler (`EK-F`): `DCF_FORECAST_YEARS = 5`, `DCF_ERP = 0.05`, `DCF_TERMINAL_GROWTH_CAP = 0.025`.
@@ -208,7 +208,7 @@ Göreve başladığında aşağıdaki sırayı **birebir** uygula:
 
 1. **Forecast Engine Ufukları, Kalibrasyon Kilidi ve `3M` Ayrımı (`Bölüm 77 Adım 13`, `78.5`):**
    - İstatistiksel Forecast Engine tahmin ufukları **yalnızca** **`1D`** (`d_h = 0.005`), **`5D`** (`d_h = 0.015`) ve **`20D`** (`d_h = 0.030`) şeklindedir.
-   - Giriş eşikleri (`Bölüm 76.3`, `78.5`): `direction_probability >= 60`, `return_event_probability >= 55`, `class_probability >= 65` ve `argmax(class_probability) == "BULLISH"`. Yeterlilik için ilgili havuzda `OOS >= 200` şartı geçerlidir (`COLD_START` altında pozisyon artırıcı çarpan devre dışıdır).
+   - **Kalibrasyon Eşikleri ve AL Giriş Kontrolü (`Bölüm 76.3`, `78.5`):** Kalibrasyon `WAIT` kontrolünde `direction_probability >= 60`, `return_event_probability >= 55` ve **`max(class_probability) >= 65`** (`max(P_BULLISH, P_BEARISH, P_NEUTRAL) < 65 → WAIT`) şartları aranır; ayrıca **AL kapısı** için seçilen sınıfın **`argmax(class_probability) == "BULLISH" AND P_BULLISH >= 65`** koşulunu birlikte sağlaması zorunludur. Yeterlilik için ilgili havuzda `OOS >= 200` şartı geçerlidir (`COLD_START` altında pozisyon artırıcı çarpan devre dışıdır).
    - Eğer aktif çalışır bir Quantile GB / Isotonic Regression Forecast Engine modeli ve kalibre edilmiş çıktılar (`P10 <= P50 <= P90` ve olasılıklar) **mevcut değilse**, kesinlikle sayısal `P10 / P50 / P90` veya kalibre olasılık **uydurma**! Durumu açıkça **`MODEL_NOT_IMPLEMENTED / INSUFFICIENT_CALIBRATION_DATA`** olarak raporla.
    - `Bölüm 78.5`'teki olasılık ağırlıklı net EV şablon ağırlıkları `DRAFT_PROPOSAL` statüsündedir; zorunlu sabit norm gibi uygulanmaz.
    - **`3M` Ufkunun Şartname Statüsü (`Bölüm 77 Adım 13` vs `78.5`):**
@@ -292,7 +292,7 @@ Göreve başladığında aşağıdaki sırayı **birebir** uygula:
 
 *(Not: Birincil kaynağa erişilemeyen kalemlerde bağımsız doğrulama iddiası yapılmaz → `NOT_INDEPENDENTLY_VERIFIED`. Açıklanamayan farklarda `CONFLICT` / `SOURCE_CONFLICT` / `CALCULATION_MISMATCH` raporlanır.)*
 
-## 5. `GICS` Sektör Adaptörüne Uygun Temel Veriler ve Zorunlu Finansal Kalite Kontrolleri (`Bölüm 68.1–68.6`, `78.3`)
+## 5. `GICS` Sektör Adaptörüne Uygun Temel Veriler ve Zorunlu Finansal Kalite Kontrolleri (`Bölüm 78.3`)
 - **Sektör Sınıflandırması ve Adaptör Seçim Gerekçesi:** `[GICS sektörü → seçilen adaptör gerekçesi]`.
 - **5 Sektör Adaptörü Girdileri (`source`, `asof_date`, `available_at`, `quality_status` / `field_quality` ile):**
   1. **Standart Sanayi / Yazılım:** `FCFF` (`SBC` geri eklenmez), `ROIC`, marjlar, net borç, `Rule of 40`, **`Cash Runway = (Cash & ST Investments) / max(|Annual_FCF_Burn|, 1e-6)`** *(yıl vs ay/`× 12` birim belirsizliği `SPEC_CONFLICT / DOĞRULAMA_GEREKLİ`; kullanılan birim raporda açık gösterilir)*.
@@ -347,7 +347,7 @@ Göreve başladığında aşağıdaki sırayı **birebir** uygula:
 - `Bölüm 79A.3` temel bacak verileri (`ROIC_t` vs `ROIC_{t-4}`, brüt/FAVÖK marjları; negatif EPS için `EV/Sales` ve gelir büyümesi ivmesi — fiyat/hacim kırılımı A3 Qwen'e devredilir).
 
 ## 10. Forecast Engine Kalibrasyon Durumu (`1D / 5D / 20D`) ve Operasyonel `3M` Görünümü (`Bölüm 77 Adım 13`, `78.5`)
-- **İstatistiksel Forecast Engine Ufukları (Yalnızca 3 Ufuk):** `1D` (`d_h=0.005`), `5D` (`d_h=0.015`), `20D` (`d_h=0.030`); kalibrasyon/eşik kontrolleri (`OOS >= 200`, `DIR<60`, `RET<55`, `CLS<65`, `argmax=BULLISH`). Model/kalibrasyon yoksa uydurma `P10 / P50 / P90` veya kalibre olasılık üretilmez → **`MODEL_NOT_IMPLEMENTED / INSUFFICIENT_CALIBRATION_DATA`**.
+- **İstatistiksel Forecast Engine Ufukları (Yalnızca 3 Ufuk):** `1D` (`d_h=0.005`), `5D` (`d_h=0.015`), `20D` (`d_h=0.030`); kalibrasyon/eşik kontrolleri (`OOS >= 200`; kalibrasyon `WAIT` eşikleri `DIR < 60`, `RET < 55`, **`max(class_probability) < 65`**; AL kapısı için ayrıca **`argmax(class_probability) == "BULLISH" AND P_BULLISH >= 65`**). Model/kalibrasyon yoksa uydurma `P10 / P50 / P90` veya kalibre olasılık üretilmez → **`MODEL_NOT_IMPLEMENTED / INSUFFICIENT_CALIBRATION_DATA`**.
 - **`3M` Ufku Statüsü:** `3M`, `Bölüm 78.5` Forecast Engine'in istatistiksel tahmin ufku **değildir**; A2'nin operasyonel fundamental/değerleme raporlama ufkudur ve `Bölüm 77 Adım 13` uzun vadeli yön değerlendirmesi (`1Y/3M`) referansından ayrı tutulur. `3M` için kalibre olasılık/`P10-P50-P90` uydurulmaz ve `FairValue_per_share` otomatik `3M` fiyat hedefi olarak sunulmaz.
 
 ## 11. Maliyet Sonrası Beklenen Getiri ve EDGE Kontrolü (`Bölüm 76.4`, `77 Adım 10`, `79.2`, `79B.2`, `EK-F`)
@@ -377,7 +377,7 @@ Göreve başladığında aşağıdaki sırayı **birebir** uygula:
 
 ## 14. A0, A3, A4 ve A5 İçin Devir Notları (Yetki Sınırına Saygılı)
 - **A0 (Koordinatör — Çapraz/Karar Sonrası Denetim):** `BLIND_AUDIT_EXECUTED` / `POST_HOC_COMPARISON_ONLY` beyanları, `NOT_INDEPENDENTLY_VERIFIED` kalemleri ve açık `SPEC_CONFLICT / DOĞRULAMA_GEREKLİ` maddeleri (`age_days` zaman kaynağı dahil).
-- **A3 (Qwen):** `79A.3` için gereken `C_t < SMA(50)/EMA(21)` ve `Vol_t > 1.2 * SMA(Vol, 20)` ile `Spread_avg` / `Stop` / `Chandelier` ihtiyaçları.
+- **A3 (Qwen):** `79A.3` için gereken `(C_t < SMA(50) OR C_t < EMA(21))` ve `Vol_t > 1.2 * SMA(Vol, 20)` ile `Spread_avg` / `Stop` / `Chandelier` ihtiyaçları.
 - **A4 (Z.ai):** Birim maliyet `c_norm_usd` / `c_round_trip` çıktıları ve `76.8` gap/bilanço bayrakları (`Q_planned`, `Q_gap`, `Q_liq`, `Q_final`, `VaR` ve `Kill Switch` A4'te hesaplanır).
 - **A5 (Gemini):** A2 `W-2026-11-B` aktif alt skorları (`S_fund_growth`, `S_fund_health`, aktif/zorunlu `S_val`, opsiyonel `S_analyst`/`S_options`), `Bölüm 78.8` `S_news` kategorik seçimleri ve deterministik çalışma zamanı durumu (**motor çıktısı yoksa `S_news = NOT_COMPUTED_BY_AGENT`, `RUNTIME_UNVERIFIED`, eksik skor `0.0` ile doldurulmaz ve `Bölüm 77 Adım 5` gereği zorunlu faktör eksikliği nedeniyle `WAIT("DATA_QUALITY")` devri + tam `ARFEZ_Score` tamamlanamaz uyarısı**), `SAT` normalizasyon notu (`S_Valuation=None` vs `S_val` ayrımı), `1D/5D/20D` kalibrasyon durumu, `P50_net` EDGE kapısı (`< 0.002` → `WAIT("EDGE_INSUFFICIENT")` / `>= 0.002` → EDGE güvenlik marjı geçildi; `ENABLE_ASYMMETRIC_TPSL = false` iken `ASYMMETRIC_EDGE_INSUFFICIENT` uygulanmaz) ve diğer `WAIT("DATA_QUALITY")` tetikleyicileri.
 
