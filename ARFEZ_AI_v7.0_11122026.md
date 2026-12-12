@@ -3864,7 +3864,8 @@ Bölüm 38.1'deki eski earnings gap kuralı (Bölüm 41.4 referansı) tarihseldi
 | `available_at` | Zorunlu | alan | Verinin sistem tarafından erişilebilir olduğu ilk zaman (PIT açısından kullanılabilirlik zamanı) |
 | `revision_no` | Zorunlu | alan | Tüm veri |
 | `source` | Zorunlu | alan | Tüm veri |
-| `quality_status` | Zorunlu | alan | Tüm veri (VALID/DELAYED/STALE/MISSING/CONFLICT/INVALID) |
+| `quality_status` | Zorunlu | global | Kayıt/snapshot seviyesinde zorunlu global kalite durumu (`VALID/DELAYED/STALE/MISSING/CONFLICT/INVALID/UNKNOWN`) |
+| `field_quality` | Zorunlu alt harita | alan | Alan bazındaki kalite durumu haritası (`dict[str, QualityEnum]`; alan/sözlük eksikse sessiz `VALID` sayılmaz → `MISSING`) |
 | Backtest filtresi | `available_at <= decision_time` | kural | Backtest — veri karar anında erişilebilir olmalıdır |
 | Karar akışı filtresi | `available_at <= decision_time` | kural | Bölüm 77 Adım 3 |
 | PIT ihlali | Test GEÇERSİZ | kural | Backtest |
@@ -3879,6 +3880,29 @@ Bölüm 38.1'deki eski earnings gap kuralı (Bölüm 41.4 referansı) tarihseldi
 PIT filtresi `available_at <= decision_time` kullanır (veri karar anında erişilebilir olmalıdır). `asof_date` veri içeriğini tanımlar; `available_at` erişilebilirliği tanımlar. İki alan aynı olabilir (örn: gerçek zamanlı fiyat verisinde `asof_date = available_at = now`), ancak genellikle farklıdır (revize edilmiş verilerde `asof_date` geçmiş, `available_at` yayın zamanıdır).
 
 Bölüm 77 Adım 3'teki "Tek alan adı: `available_at`" ifadesi, PIT filtresi için tek kanonik alanın `available_at` olduğunu belirtir; `asof_date` ayrıca zorunludur ancak filtreleme `available_at` üzerinden yapılır. Audit kaydı, veri şeması (`REQUIRED_FIELDS`), PIT filtresi ve testler aynı tanımı kullanır (EK-F `data_quality:` bloğu ile senkron).
+
+**Veri Kalite Doğrulama Hiyerarşisi ve Öncelik Kuralı (`GLOBAL > MACRO > FIELD` — `EK-G.3` `_resolve_quality_status`):**
+1. **Rol ayrımı:** `quality_status` kayıt/snapshot düzeyindeki **global** kalite durumunu; `macro_quality_status` makro veri bloğunun kalite durumunu; `field_quality` (`dict[field, status]`) ise tekil **alan bazındaki** kalite durumunu temsil eder.
+2. **Sıkı öncelik sırası (`GLOBAL > MACRO > FIELD`):**
+   - **Global `quality_status` belirleyicidir:** Global `quality_status` eksikse (`MISSING`) veya `"VALID"` değilse (`INVALID`, `CONFLICT`, `STALE`, `DELAYED`, `UNKNOWN` veya tanımsız değer), alan bazında `field_quality[key] == "VALID"` olsa bile veri **kabul edilmez** ve global durumla reddedilir (sessizce `VALID` sayılmaz).
+   - **Makro kalite (`is_macro=True`):** `macro_quality_status` anahtarı verilmiş ve `"VALID"` değilse (`None` dahil → `MISSING`), makro alan kabul edilmez; `CONFLICT`/`INVALID` durumunda rejim skoru fail-closed `None` ile bloklanır.
+   - **Alan bazlı `field_quality` zorunluluğu:** Global `quality_status == "VALID"` olsa bile `field_quality` sözlüğü veya ilgili alanın `field_quality[key]` girişi yoksa (`None` / anahtar eksik), ilgili alan **otomatik olarak `VALID` kabul edilmez** → `MISSING` döner (`field_quality` `dict` dışı ise `INVALID`).
+3. **Durum ayrımı & değer doğrulama:** `None` (değer yokluğu), `MISSING` (alan veya kalite bilgisi yok), `UNKNOWN` (doğrulanamayan/belirsiz kalite), `STALE` (bayat veri), `DELAYED` (gecikmeli), `CONFLICT` (kaynak çelişkisi) ve `INVALID` (bozuk tip/`NaN`/`Inf`/`<= 0`/geçersiz enum) birbirine karıştırılmaz. Sayısal alanlar sonlu (`isfinite`) kontrolünden geçer (`bool`, `NaN`, `Inf` reddedilir); Boolean alanlarda eksik veri asla `False` varsayılmaz.
+
+**Kalite Hiyerarşisi Doğrulama Senaryoları (`EK-G.5` Prototip Test Tanımları — `SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED` / `RUNTIME_UNVERIFIED`):**
+
+| Senaryo | Girdi Durumu | Beklenen Davranış |
+|---|---|---|
+| Global `VALID` + alan `VALID` | `quality_status="VALID"`, `field_quality[k]="VALID"`, geçerli değer | Diğer kontroller (`isfinite`, `bool` vb.) de geçerliyse veri kabul edilir (`VALID`) |
+| Global `INVALID` + alan `VALID` | `quality_status="INVALID"`, `field_quality[k]="VALID"` | Global kalite önceliğiyle reddedilir (`INVALID`) |
+| Global `STALE` + alan `VALID` | `quality_status="STALE"`, `field_quality[k]="VALID"` | `STALE` politikası uygulanır; sessizce `VALID` sayılmaz (`STALE`) |
+| Global kalite eksik | `quality_status` yok veya `None` (`UNKNOWN` dahil) | Otomatik geçerli kabul edilmez (`MISSING` / `UNKNOWN`) |
+| Alan kalitesi eksik | `quality_status="VALID"`, `field_quality` veya `field_quality[k]` eksik | Otomatik geçerli kabul edilmez (`MISSING`) |
+| Alan `INVALID` | `quality_status="VALID"`, `field_quality[k]="INVALID"` | Alan verisi reddedilir (`INVALID`) |
+| Sayısal değer `NaN` | `quality_status="VALID"`, `field_quality[k]="VALID"`, `NaN` | Reddedilir (`INVALID` — sonlu sayı kontrolü) |
+| Sayısal değer `Infinity` | `quality_status="VALID"`, `field_quality[k]="VALID"`, `±Inf` | Reddedilir (`INVALID` — sonlu sayı kontrolü) |
+| Boolean alan eksik | `quality_status="VALID"`, `field_quality[k]="VALID"`, anahtar yok/`None` | Asla `False` varsayılmaz (`MISSING`, `SAT_DATA_WARNING`) |
+| Global ve alan çelişkili | Ör. `CONFLICT`/`STALE` vs `VALID` veya `VALID` vs `STALE`/`INVALID` | `GLOBAL > MACRO > FIELD` önceliği uygulanır |
 
 **Veri Türü Bazlı Kaynak Mutabakatı Sözleşmesi (`P1`):**
 
@@ -4701,7 +4725,7 @@ S_Trend = 0.40 · S_Trend_MA + 0.30 · S_Trend_ADX + 0.30 · S_Trend_RS
 **Eksik Önceki Dönem (`adx14_prev`, `+DI_prev`) Davranışı (`P0-05`):**
 - Güncel `ADX(14)` veya `+DI(14)` değerleri **asla** önceki dönem değeri (`adx14_prev`, `plus_di_prev`) yerine kullanılmaz (`else adx` / `else plus_di` sessiz fallback'i yasaktır).
 - `ADX < 20 AND -DI > +DI` (`S_Trend_ADX = 100`) koşulu önceki dönem verisine bağlı değildir; bu durum oluşmuşsa `S_Trend_ADX = 100` uygulanır (eksik önceki dönem bilgisi ayrıca `TREND_ADX_PREV_MISSING_WEAK_TREND_APPLIED` ile loglanır).
-- Aksi halde, `+DI` aşağı kırılımı (`+DI < +DI_prev`) veya `ADX >= 40` zirve dönüşü (`ADX < ADX_prev`) karşılaştırması için gerekli `adx14_prev` veya `plus_di_prev` eksik/geçersizse (`None`, `NaN/Inf`, `bool` veya `quality_status != "VALID"`), önceki dönem karşılaştırması **çalıştırılmaz** (`S_Trend_ADX = None`, `TREND_ADX14_PREV_MISSING_COMPARISON_SKIPPED` / `TREND_PLUS_DI_PREV_MISSING_COMPARISON_SKIPPED` + `SAT_DATA_WARNING`), `S_Trend` ağırlıkları yalnız mevcut alt bileşenler (`S_Trend_MA`, `S_Trend_RS`) üzerinden yeniden normalize edilir ve kapsama oranı (`trend_coverage_ratio`) ile eksik faktörler kaydedilir. Tüm bileşenler `None` ise `S_Trend = None` döner.
+- Aksi halde, `+DI` aşağı kırılımı (`+DI < +DI_prev`) veya `ADX >= 40` zirve dönüşü (`ADX < ADX_prev`) karşılaştırması için gerekli `adx14_prev` veya `plus_di_prev` eksik/geçersizse (`None`, `NaN/Inf`, `bool` veya `Bölüm 76.9` `GLOBAL > MACRO > FIELD` kalite kapısında `quality_status != "VALID"` ya da `field_quality[key] != "VALID"` / eksik), önceki dönem karşılaştırması **çalıştırılmaz** (`S_Trend_ADX = None`, `TREND_ADX14_PREV_MISSING_COMPARISON_SKIPPED` / `TREND_PLUS_DI_PREV_MISSING_COMPARISON_SKIPPED` + `SAT_DATA_WARNING`), `S_Trend` ağırlıkları yalnız mevcut alt bileşenler (`S_Trend_MA`, `S_Trend_RS`) üzerinden yeniden normalize edilir ve kapsama oranı (`trend_coverage_ratio`) ile eksik faktörler kaydedilir. Tüm bileşenler `None` ise `S_Trend = None` döner.
 
 **Kanonik kaynak:** O'Neil (50-SMA kırılımı), Weinstein (30-haftalık MA = ~150-günlük SMA evre geçişi), Wilder (ADX), Jegadeesh-Titman (RS). Tüm formüller deterministiktir; Bölüm 78.2 S_tech ile ortak girdileri paylaşır ancak farklı normalizasyon ve eşikler kullanır.
 
@@ -4847,8 +4871,8 @@ Temel veri (`fund_data`) yoksa veya geçerli 5 yıllık çarpan yoksa:
 - S&P 500 < 50-SMA (`sp500_below_sma50 == True`) → S_Regime += 5
 - NH-NL negatif (`nh_nl_negative == True`, yeni dip > yeni zirve) → S_Regime += 5
 - DXY hızlı yükseliş (`dxy_spike_2sigma == True`, `> +2σ` 20-gün) → S_Regime += 10 (büyüme hisseleri için Risk-Off tetikleyici)
-- **Sessiz `False` Yasağı (`Bölüm 76.9` uyumu):** Eksik (`None`/anahtar yok), geçersiz tip (`bool` dışı veya sonlu sayı dışı), `vix <= 0` ya da alan kalite durumu `VALID` olmayan (`DELAYED`, `STALE`, `MISSING`, `CONFLICT`, `INVALID`) makro modifikatör **asla `False` (risksiz) kabul edilmez**; açıkça `MISSING` / `UNKNOWN` (veya ilgili `quality_status`) olarak işaretlenir.
-- **Kısmi Hesaplama ve Bloklama:** `market_regime` geçersiz/eksik ise veya makro veri kalitesi `CONFLICT` / `INVALID` ise (ya da `vix <= 0` ise) `S_Regime = None` döner (`REGIME_*_BLOCKED`, `SAT_DATA_WARNING`). `market_regime` geçerli (`VALID`) iken modifikatörlerden bir kısmı `MISSING`/`UNKNOWN` ise (çatışma/bozukluk yoksa) Bölüm 78A.6 taban rejim eşlemesi + doğrulanmış modifikatörler üzerinden kısmi `S_Regime` hesaplanır; ancak kullanılan modifikatör oranı (`k/4`), eksik faktör adları, faktör durum haritası (`VALID_TRUE` / `VALID_FALSE` / `MISSING` / `UNKNOWN`), `REGIME_PARTIAL_MODIFIERS_COVERAGE_{k}OF4` ve `SAT_DATA_WARNING` kodları karar ve audit çıktısına açıkça yazılır.
+- **Sessiz `False` Yasağı ve `GLOBAL > MACRO > FIELD` Kalite Kapısı (`Bölüm 76.9` uyumu):** Tüm sayısal ve Boolean makro modifikatörler ortak `_resolve_quality_status` kapısından geçer. Global `quality_status != "VALID"` (veya eksik), `macro_quality_status != "VALID"`, `field_quality` / `field_quality[key]` eksik ya da `!= "VALID"`, değer eksik (`None`/anahtar yok), tip geçersiz (`bool`/sonlu sayı dışı) veya `vix <= 0` durumunda faktör **asla `False` (risksiz) veya `VALID` kabul edilmez**; gerçek durum etiketi (`MISSING`, `UNKNOWN`, `STALE`, `DELAYED`, `CONFLICT`, `INVALID`) korunur.
+- **Kısmi Hesaplama ve Bloklama:** Global `quality_status != "VALID"` ise, `market_regime` geçersiz/eksik ise veya makro/alan kalitesi `CONFLICT` / `INVALID` (veya `vix <= 0`) ise `S_Regime = None` döner (`REGIME_*_BLOCKED`, `SAT_DATA_WARNING`). Global ve `market_regime` geçerli (`VALID`) iken modifikatörlerden bir kısmı `MISSING`/`UNKNOWN`/`STALE`/`DELAYED` ise (çatışma/bozukluk yoksa) Bölüm 78A.6 taban rejim eşlemesi + doğrulanmış modifikatörler üzerinden kısmi `S_Regime` hesaplanır; ancak kullanılan modifikatör oranı (`k/4`), eksik faktör adları, faktör durum haritası, `REGIME_PARTIAL_MODIFIERS_COVERAGE_{k}OF4` ve `SAT_DATA_WARNING` kodları karar ve audit çıktısına açıkça yazılır.
 
 ### 78A.7. Exit_Risk_Score Sentezi ve Sınıflandırma (v6.2.1)
 
@@ -7657,7 +7681,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 import hashlib
 from math import floor, isfinite
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 
 from arfez.core.pit_guard import filter_pit_records
@@ -7898,11 +7922,57 @@ def check_intraday_collar(
     return breached, count, kept, (count >= max_breaches)
 
 
-def _verified_finite_float(md: Dict, key: str) -> Tuple[Optional[float], str]:
-    """Sayısal alanı kalite/sonluluk kontrolüyle okur; eksik/bozuksa sessiz fallback üretmez."""
-    field_q = (md.get("field_quality") or {}).get(key)
-    if field_q is not None and field_q != "VALID":
-        return None, str(field_q)
+_KNOWN_QUALITY_STATES = {"VALID", "DELAYED", "STALE", "MISSING", "CONFLICT", "INVALID", "UNKNOWN"}
+
+
+def _normalize_quality_label(raw: Any) -> str:
+    """Kalite etiketini kanonik duruma çevirir; None -> MISSING, tanımsız/tip dışı -> INVALID."""
+    if raw is None:
+        return "MISSING"
+    if not isinstance(raw, str):
+        return "INVALID"
+    s = raw.strip()
+    return s if s in _KNOWN_QUALITY_STATES else "INVALID"
+
+
+def _resolve_quality_status(md: Dict, key: str, is_macro: bool = False) -> Tuple[bool, str]:
+    """Ortak kalite hiyerarşisi kapısı (`GLOBAL > MACRO > FIELD`).
+
+    - Global `quality_status` eksik (`MISSING`) veya `"VALID"` değilse (`INVALID`, `STALE`, `DELAYED`,
+      `CONFLICT`, `UNKNOWN`), alan bazında `field_quality[key] == "VALID"` olsa dahi reddedilir.
+    - `is_macro=True` iken `macro_quality_status` verilmiş ve `"VALID"` değilse reddedilir.
+    - `field_quality` sözlüğü veya `field_quality[key]` eksikse otomatik `VALID` sayılmaz (`MISSING`).
+    """
+    if "quality_status" not in md or md.get("quality_status") is None:
+        return False, "MISSING"
+    global_q = _normalize_quality_label(md.get("quality_status"))
+    if global_q != "VALID":
+        return False, global_q
+
+    if is_macro and "macro_quality_status" in md:
+        macro_q = _normalize_quality_label(md.get("macro_quality_status"))
+        if macro_q != "VALID":
+            return False, macro_q
+
+    if "field_quality" not in md or md.get("field_quality") is None:
+        return False, "MISSING"
+    fq_map = md.get("field_quality")
+    if not isinstance(fq_map, dict):
+        return False, "INVALID"
+    if key not in fq_map or fq_map.get(key) is None:
+        return False, "MISSING"
+    field_q = _normalize_quality_label(fq_map.get(key))
+    if field_q != "VALID":
+        return False, field_q
+
+    return True, "VALID"
+
+
+def _verified_finite_float(md: Dict, key: str, is_macro: bool = False) -> Tuple[Optional[float], str]:
+    """Sayısal alanı ortak kalite kapısı + sonluluk kontrolüyle okur; eksik/bozuksa sessiz fallback üretmez."""
+    q_ok, q_st = _resolve_quality_status(md, key, is_macro=is_macro)
+    if not q_ok:
+        return None, q_st
     raw = md.get(key)
     if raw is None:
         return None, "MISSING"
@@ -7917,14 +7987,11 @@ def _verified_finite_float(md: Dict, key: str) -> Tuple[Optional[float], str]:
     return val, "VALID"
 
 
-def _verified_bool_flag(md: Dict, key: str) -> Tuple[Optional[bool], str]:
-    """Boolean piyasa faktörünü doğrular; eksik/geçersiz/kalitesiz veriyi asla False saymaz."""
-    macro_q = md.get("macro_quality_status")
-    if macro_q is not None and macro_q != "VALID":
-        return None, str(macro_q)
-    field_q = (md.get("field_quality") or {}).get(key)
-    if field_q is not None and field_q != "VALID":
-        return None, str(field_q)
+def _verified_bool_flag(md: Dict, key: str, is_macro: bool = False) -> Tuple[Optional[bool], str]:
+    """Boolean piyasa faktörünü ortak kalite kapısıyla doğrular; eksik/geçersiz/kalitesiz veriyi asla False saymaz."""
+    q_ok, q_st = _resolve_quality_status(md, key, is_macro=is_macro)
+    if not q_ok:
+        return None, q_st
     if key not in md or md[key] is None:
         return None, "MISSING"
     raw = md[key]
@@ -7936,8 +8003,14 @@ def _verified_bool_flag(md: Dict, key: str) -> Tuple[Optional[bool], str]:
 def compute_trend_score(md: Dict) -> Tuple[Optional[float], List[str], Dict]:
     """Bölüm 78A.2 fail-closed deterministik S_Trend hesabı (P0-05: güncel değer asla prev yerine konmaz)."""
     reasons: List[str] = []
-    if md.get("s_trend") is not None and not isinstance(md.get("s_trend"), bool):
-        return float(md["s_trend"]), reasons, {"trend_coverage_ratio": 1.0, "missing_trend_factors": []}
+    if md.get("s_trend") is not None:
+        s_pre, s_pre_st = _verified_finite_float(md, "s_trend")
+        if s_pre is None:
+            return None, [f"TREND_PRECOMPUTED_{s_pre_st}", "SAT_DATA_WARNING"], {
+                "trend_coverage_ratio": 0.0,
+                "missing_trend_factors": ["s_trend"],
+            }
+        return s_pre, reasons, {"trend_coverage_ratio": 1.0, "missing_trend_factors": []}
 
     c_val, c_st = _verified_finite_float(md, "close")
     ema20_val, ema20_st = _verified_finite_float(md, "ema20")
@@ -8022,16 +8095,16 @@ def compute_trend_score(md: Dict) -> Tuple[Optional[float], List[str], Dict]:
 
 
 def compute_momentum_score(md: Dict) -> Optional[float]:
-    """Bölüm 78A.3 fail-closed deterministik S_Momentum hesabı (P0-05: eksik girdi -> None)."""
+    """Bölüm 78A.3 fail-closed deterministik S_Momentum hesabı (P0-05: ortak kalite kapılı)."""
     if md.get("s_momentum") is not None:
-        return float(md["s_momentum"])
+        s_pre, _ = _verified_finite_float(md, "s_momentum")
+        return s_pre
 
-    has_div_inputs = all(k in md and md[k] is not None for k in ("rsi_neg_div_14", "macd_neg_div_14", "obv_neg_div_14"))
+    rsi_div, _ = _verified_bool_flag(md, "rsi_neg_div_14")
+    macd_div, _ = _verified_bool_flag(md, "macd_neg_div_14")
+    obv_div, _ = _verified_bool_flag(md, "obv_neg_div_14")
     s_div: Optional[float] = None
-    if has_div_inputs:
-        rsi_div = bool(md["rsi_neg_div_14"])
-        macd_div = bool(md["macd_neg_div_14"])
-        obv_div = bool(md["obv_neg_div_14"])
+    if rsi_div is not None and macd_div is not None and obv_div is not None:
         if rsi_div and macd_div and obv_div:
             s_div = 100.0
         elif rsi_div and macd_div:
@@ -8042,15 +8115,22 @@ def compute_momentum_score(md: Dict) -> Optional[float]:
             s_div = 0.0
 
     s_par: Optional[float] = None
-    req_par = ("close", "high", "low", "ema50", "atr14", "r_15d")
-    if all(md.get(k) is not None for k in req_par) and float(md["atr14"]) > 0:
-        atr14 = float(md["atr14"])
-        d_atr = (float(md["close"]) - float(md["ema50"])) / atr14
-        r_15d = float(md["r_15d"])
-        rng_atr = (float(md["high"]) - float(md["low"])) / atr14
-        if d_atr > 4.5 and r_15d > 0.25 and rng_atr > 2.0:
+    c_val, _ = _verified_finite_float(md, "close")
+    h_val, _ = _verified_finite_float(md, "high")
+    l_val, _ = _verified_finite_float(md, "low")
+    ema50_val, _ = _verified_finite_float(md, "ema50")
+    atr_val, _ = _verified_finite_float(md, "atr14")
+    r15_val, _ = _verified_finite_float(md, "r_15d")
+    if (
+        c_val is not None and h_val is not None and l_val is not None
+        and ema50_val is not None and atr_val is not None and r15_val is not None
+        and atr_val > 0
+    ):
+        d_atr = (c_val - ema50_val) / atr_val
+        rng_atr = (h_val - l_val) / atr_val
+        if d_atr > 4.5 and r15_val > 0.25 and rng_atr > 2.0:
             s_par = 100.0
-        elif d_atr > 4.0 and r_15d > 0.25:
+        elif d_atr > 4.0 and r15_val > 0.25:
             s_par = 75.0
         elif d_atr > 3.0:
             s_par = 50.0
@@ -8065,14 +8145,39 @@ def compute_momentum_score(md: Dict) -> Optional[float]:
 
 
 def compute_regime_score(md: Dict) -> Tuple[Optional[float], List[str], Dict]:
-    """Bölüm 78A.6 fail-closed S_Regime hesabı (P0-05: eksik makro veri asla False sayılmaz)."""
+    """Bölüm 78A.6 fail-closed S_Regime hesabı (P0-05: GLOBAL > MACRO > FIELD ortak kalite kapısı)."""
     reasons: List[str] = []
-    if md.get("s_regime") is not None and not isinstance(md.get("s_regime"), bool):
-        return float(np.clip(float(md["s_regime"]), 0.0, 100.0)), reasons, {
+    if md.get("s_regime") is not None:
+        s_pre, s_pre_st = _verified_finite_float(md, "s_regime", is_macro=True)
+        if s_pre is None:
+            return None, [f"REGIME_PRECOMPUTED_{s_pre_st}_BLOCKED", "SAT_DATA_WARNING"], {
+                "regime_coverage_ratio": 0.0,
+                "missing_regime_factors": ["s_regime"],
+                "regime_factor_statuses": {"s_regime": s_pre_st},
+            }
+        return float(np.clip(s_pre, 0.0, 100.0)), reasons, {
             "regime_coverage_ratio": 1.0,
             "missing_regime_factors": [],
             "regime_factor_statuses": {"precomputed": "VALID"},
         }
+
+    global_q = _normalize_quality_label(md.get("quality_status")) if "quality_status" in md else "MISSING"
+    if global_q != "VALID":
+        return None, [f"REGIME_GLOBAL_DATA_{global_q}_BLOCKED", "SAT_DATA_WARNING"], {
+            "regime_coverage_ratio": 0.0,
+            "missing_regime_factors": ["regime", "vix", "sp500_below_sma50", "nh_nl_negative", "dxy_spike_2sigma"],
+            "regime_factor_statuses": {"quality_status": global_q},
+        }
+
+    if "macro_quality_status" in md:
+        macro_q = _normalize_quality_label(md.get("macro_quality_status"))
+        if macro_q in {"CONFLICT", "INVALID"}:
+            return None, [f"REGIME_MACRO_DATA_{macro_q}_BLOCKED", "SAT_DATA_WARNING"], {
+                "regime_coverage_ratio": 0.0,
+                "missing_regime_factors": ["vix", "sp500_below_sma50", "nh_nl_negative", "dxy_spike_2sigma"],
+                "regime_factor_statuses": {"macro_quality_status": macro_q},
+            }
+
     base_map = {
         "RISK_ON": 10.0,
         "NEUTRAL": 30.0,
@@ -8081,20 +8186,14 @@ def compute_regime_score(md: Dict) -> Tuple[Optional[float], List[str], Dict]:
         "RISK_OFF": 90.0,
         "CRISIS_STRESS": 100.0,
     }
+    regime_q_ok, regime_q_st = _resolve_quality_status(md, "regime", is_macro=True)
     regime_raw = md.get("regime")
-    if regime_raw not in base_map:
-        return None, ["REGIME_MISSING_OR_INVALID", "SAT_DATA_WARNING"], {
+    if not regime_q_ok or regime_raw not in base_map:
+        st_out = regime_q_st if not regime_q_ok else ("MISSING" if regime_raw is None else "INVALID")
+        return None, ["REGIME_MISSING_OR_INVALID", f"REGIME_STATUS_{st_out}", "SAT_DATA_WARNING"], {
             "regime_coverage_ratio": 0.0,
             "missing_regime_factors": ["regime"],
-            "regime_factor_statuses": {"regime": "MISSING"},
-        }
-
-    macro_q = md.get("macro_quality_status")
-    if macro_q in {"CONFLICT", "INVALID"}:
-        return None, [f"REGIME_MACRO_DATA_{macro_q}_BLOCKED", "SAT_DATA_WARNING"], {
-            "regime_coverage_ratio": 0.0,
-            "missing_regime_factors": ["vix", "sp500_below_sma50", "nh_nl_negative", "dxy_spike_2sigma"],
-            "regime_factor_statuses": {"macro_quality_status": str(macro_q)},
+            "regime_factor_statuses": {"regime": st_out},
         }
 
     score = base_map[regime_raw]
@@ -8102,8 +8201,9 @@ def compute_regime_score(md: Dict) -> Tuple[Optional[float], List[str], Dict]:
     missing_factors: List[str] = []
     valid_mods = 0
 
-    vix_val, vix_st = _verified_finite_float(md, "vix")
+    vix_val, vix_st = _verified_finite_float(md, "vix", is_macro=True)
     if vix_val is not None and vix_val <= 0:
+        vix_val = None
         vix_st = "INVALID"
     if vix_st in {"CONFLICT", "INVALID"}:
         return None, [f"REGIME_VIX_{vix_st}_BLOCKED", "SAT_DATA_WARNING"], {
@@ -8111,16 +8211,15 @@ def compute_regime_score(md: Dict) -> Tuple[Optional[float], List[str], Dict]:
             "missing_regime_factors": ["vix"],
             "regime_factor_statuses": {"vix": vix_st},
         }
-    if vix_val is not None and (macro_q is None or macro_q == "VALID"):
+    if vix_val is not None:
         valid_mods += 1
         factor_statuses["vix"] = "VALID"
         if vix_val > 25.0:
             score += 10.0
     else:
-        st_label = "UNKNOWN" if macro_q not in (None, "VALID") else vix_st
-        factor_statuses["vix"] = st_label
+        factor_statuses["vix"] = vix_st
         missing_factors.append("vix")
-        reasons.append(f"REGIME_FACTOR_{st_label}_VIX")
+        reasons.append(f"REGIME_FACTOR_{vix_st}_VIX")
 
     bool_modifiers = [
         ("sp500_below_sma50", 5.0),
@@ -8128,7 +8227,7 @@ def compute_regime_score(md: Dict) -> Tuple[Optional[float], List[str], Dict]:
         ("dxy_spike_2sigma", 10.0),
     ]
     for key, bonus in bool_modifiers:
-        val, st = _verified_bool_flag(md, key)
+        val, st = _verified_bool_flag(md, key, is_macro=True)
         if st in {"CONFLICT", "INVALID"}:
             return None, [f"REGIME_{key.upper()}_{st}_BLOCKED", "SAT_DATA_WARNING"], {
                 "regime_coverage_ratio": round(valid_mods / 4.0, 4),
@@ -8312,12 +8411,12 @@ class SellEngine:
         cal_mode = self.cfg.get("calibration_mode", "CALIBRATED")
         risk_pct = 0.005 if cal_mode == "COLD_START" else 0.01
 
-        # 0. Data Sanity Guard + PIT Kontrolü (Bölüm 80A.4 & 77A Adım 3 — V8-14)
-        close_raw = md.get("close")
-        high_raw = md.get("high")
-        atr_raw = md.get("atr14")
+        # 0. Data Sanity Guard + PIT + Hiyerarşik Kalite Kontrolü (Bölüm 76.9, 80A.4 & 77A Adım 3 — V8-14)
+        global_q = _normalize_quality_label(md.get("quality_status")) if "quality_status" in md else "MISSING"
+        close_t, close_st = _verified_finite_float(md, "close")
+        high_t, high_st = _verified_finite_float(md, "high")
+        atr14, atr_st = _verified_finite_float(md, "atr14")
         regime_raw = md.get("regime")
-        quality_status = md.get("quality_status")
         avail_raw = md.get("available_at")
         pit_future = False
         if avail_raw is not None:
@@ -8328,18 +8427,22 @@ class SellEngine:
                 pit_future = True
         unknown_regime = regime_raw not in self.sat["regime_params"]
         if (
-            quality_status != "VALID"
+            global_q != "VALID"
+            or close_t is None
+            or high_t is None
+            or atr14 is None
             or pit_future
             or unknown_regime
-            or close_raw is None
-            or high_raw is None
-            or atr_raw is None
-            or any(isinstance(x, bool) for x in (close_raw, high_raw, atr_raw))
-            or not all(isfinite(float(x)) for x in (close_raw, high_raw, atr_raw))
-            or float(close_raw) <= 0
-            or float(atr_raw) <= 0
+            or close_t <= 0
+            or atr14 <= 0
         ):
             guard_reasons = ["DATA_SANITY_GUARD_ACTIVATED", "SAT_DATA_WARNING"]
+            if global_q != "VALID":
+                guard_reasons.append(f"GLOBAL_QUALITY_{global_q}")
+            else:
+                for fld, st in (("CLOSE", close_st), ("HIGH", high_st), ("ATR14", atr_st)):
+                    if st != "VALID":
+                        guard_reasons.append(f"FIELD_{fld}_{st}")
             if unknown_regime:
                 guard_reasons.append("UNKNOWN_REGIME_DATA_MISSING")
             return SatDecision(
@@ -8362,10 +8465,6 @@ class SellEngine:
                 single_trade_risk_pct_preserved=True,
                 liquidity_confidence_level="UNKNOWN",
             )
-
-        close_t = float(close_raw)
-        high_t = float(high_raw)
-        atr14 = float(atr_raw)
         regime = md["regime"]
         base_hash = hashlib.sha256(f"{pos.position_id}|{close_t}|{atr14}|{regime}".encode()).hexdigest()[:16]
 
@@ -9285,13 +9384,14 @@ BASE_CFG = {
 
 # SENTETİK TEST FİKSTÜRÜ (`EK-G.5` Birim Test Verisi — ÜRETİM KODU VARSAYILANI DEĞİLDİR):
 # Gerçek üretimde `EK-G.3`/`EK-G.4a` eksik veride `None`/fail-closed (`DATA_SANITY_GUARD_ACTIVATED`) üretir.
-# SENTETİK TEST FİKSTÜRÜ (`EK-G.5` Birim Test Verisi — ÜRETİM KODU VARSAYILANI DEĞİLDİR; gerçek üretimde `EK-G.3`/`EK-G.4a` eksik veride fail-closed/`None` üretir):
+# SENTETİK TEST FİKSTÜRÜ (`EK-G.5` Birim Test Verisi — ÜRETİM KODU VARSAYILANI DEĞİLDİR; gerçek üretimde `EK-G.3`/`EK-G.4a` eksik `quality_status` veya eksik `field_quality` durumunda fail-closed/`None` üretir):
 def _make_market_data(symbol="TEST", close=100.0, high=101.0, **kwargs):
     c = float(close) + float(kwargs.get("seed", 0)) * 0.01
-    return {
+    md = {
         "symbol": symbol,
         "regime": kwargs.get("regime", "RISK_ON"),
         "quality_status": kwargs.get("quality_status", "VALID"),
+        "macro_quality_status": kwargs.get("macro_quality_status", "VALID"),
         "close": c,
         "high": float(high),
         "highs": [float(high)] * 22,
@@ -9330,6 +9430,15 @@ def _make_market_data(symbol="TEST", close=100.0, high=101.0, **kwargs):
         "adx14": kwargs.get("adx14", 25.0),
         "vix": kwargs.get("vix", 18.0),
     }
+    if "field_quality" in kwargs:
+        md["field_quality"] = kwargs["field_quality"]
+    else:
+        md["field_quality"] = {
+            k: "VALID"
+            for k, v in md.items()
+            if v is not None and k not in {"symbol", "quality_status", "macro_quality_status", "data_mode"}
+        }
+    return md
 
 
 def _v621_reference_exit_risk(md, cfg):
@@ -9690,6 +9799,125 @@ def test_regression_v621_decision_id_stable():
         md = _make_market_data(seed=i)
         d = engine.evaluate(pos, md, "NORMAL", datetime(2026, 12, 2))
         assert d.decision_hash == _v621_reference_decision_hash(pos, md)
+
+
+# --- P0-05 KALİTE HİYERARŞİSİ (GLOBAL > MACRO > FIELD) PROTOTİP TESTLERİ (RUNTIME_UNVERIFIED) ---
+
+def test_quality_global_valid_and_field_valid_accepted():
+    from arfez.core.sell_engine import _verified_finite_float, _verified_bool_flag
+    md = {
+        "quality_status": "VALID",
+        "macro_quality_status": "VALID",
+        "close": 100.0,
+        "sp500_below_sma50": False,
+        "field_quality": {"close": "VALID", "sp500_below_sma50": "VALID"},
+    }
+    assert _verified_finite_float(md, "close") == (100.0, "VALID")
+    assert _verified_bool_flag(md, "sp500_below_sma50", is_macro=True) == (False, "VALID_FALSE")
+
+
+def test_quality_global_invalid_overrides_field_valid():
+    from arfez.core.sell_engine import _verified_finite_float, compute_regime_score
+    md = {
+        "quality_status": "INVALID",
+        "regime": "NEUTRAL",
+        "close": 100.0,
+        "vix": 18.0,
+        "field_quality": {"close": "VALID", "regime": "VALID", "vix": "VALID"},
+    }
+    assert _verified_finite_float(md, "close") == (None, "INVALID")
+    score, reasons, _ = compute_regime_score(md)
+    assert score is None and "REGIME_GLOBAL_DATA_INVALID_BLOCKED" in reasons
+
+
+def test_quality_global_stale_overrides_field_valid():
+    from arfez.core.sell_engine import _verified_finite_float, compute_regime_score
+    md = {
+        "quality_status": "STALE",
+        "regime": "NEUTRAL",
+        "close": 100.0,
+        "field_quality": {"close": "VALID", "regime": "VALID"},
+    }
+    assert _verified_finite_float(md, "close") == (None, "STALE")
+    score, reasons, _ = compute_regime_score(md)
+    assert score is None and "REGIME_GLOBAL_DATA_STALE_BLOCKED" in reasons
+
+
+def test_quality_global_missing_not_auto_valid():
+    from arfez.core.sell_engine import _verified_finite_float
+    md = {"close": 100.0, "field_quality": {"close": "VALID"}}
+    assert _verified_finite_float(md, "close") == (None, "MISSING")
+    md_unknown = {"quality_status": "UNKNOWN", "close": 100.0, "field_quality": {"close": "VALID"}}
+    assert _verified_finite_float(md_unknown, "close") == (None, "UNKNOWN")
+
+
+def test_quality_field_missing_not_auto_valid():
+    from arfez.core.sell_engine import _verified_finite_float
+    md_no_map = {"quality_status": "VALID", "close": 100.0}
+    assert _verified_finite_float(md_no_map, "close") == (None, "MISSING")
+    md_no_key = {"quality_status": "VALID", "close": 100.0, "field_quality": {"high": "VALID"}}
+    assert _verified_finite_float(md_no_key, "close") == (None, "MISSING")
+
+
+def test_quality_field_invalid_rejected():
+    from arfez.core.sell_engine import _verified_finite_float
+    md = {"quality_status": "VALID", "close": 100.0, "field_quality": {"close": "INVALID"}}
+    assert _verified_finite_float(md, "close") == (None, "INVALID")
+
+
+def test_quality_numeric_nan_rejected():
+    from arfez.core.sell_engine import _verified_finite_float
+    md = {"quality_status": "VALID", "close": float("nan"), "field_quality": {"close": "VALID"}}
+    assert _verified_finite_float(md, "close") == (None, "INVALID")
+
+
+def test_quality_numeric_infinity_rejected():
+    from arfez.core.sell_engine import _verified_finite_float
+    md_pos = {"quality_status": "VALID", "close": float("inf"), "field_quality": {"close": "VALID"}}
+    md_neg = {"quality_status": "VALID", "close": float("-inf"), "field_quality": {"close": "VALID"}}
+    assert _verified_finite_float(md_pos, "close") == (None, "INVALID")
+    assert _verified_finite_float(md_neg, "close") == (None, "INVALID")
+
+
+def test_quality_boolean_missing_not_assumed_false():
+    from arfez.core.sell_engine import _verified_bool_flag, compute_regime_score
+    md = {
+        "quality_status": "VALID",
+        "macro_quality_status": "VALID",
+        "regime": "NEUTRAL",
+        "vix": 18.0,
+        "nh_nl_negative": False,
+        "dxy_spike_2sigma": False,
+        "field_quality": {
+            "regime": "VALID",
+            "vix": "VALID",
+            "sp500_below_sma50": "VALID",
+            "nh_nl_negative": "VALID",
+            "dxy_spike_2sigma": "VALID",
+        },
+    }
+    assert _verified_bool_flag(md, "sp500_below_sma50", is_macro=True) == (None, "MISSING")
+    score, reasons, meta = compute_regime_score(md)
+    assert score == 30.0
+    assert meta["regime_coverage_ratio"] == 0.75
+    assert "sp500_below_sma50" in meta["missing_regime_factors"]
+    assert "SAT_DATA_WARNING" in reasons
+
+
+def test_quality_global_and_field_conflict_priority():
+    from arfez.core.sell_engine import _resolve_quality_status
+    md_global_wins = {
+        "quality_status": "CONFLICT",
+        "macro_quality_status": "VALID",
+        "field_quality": {"vix": "VALID"},
+    }
+    assert _resolve_quality_status(md_global_wins, "vix", is_macro=True) == (False, "CONFLICT")
+    md_macro_wins = {
+        "quality_status": "VALID",
+        "macro_quality_status": "STALE",
+        "field_quality": {"vix": "VALID"},
+    }
+    assert _resolve_quality_status(md_macro_wins, "vix", is_macro=True) == (False, "STALE")
 ```
 
 
@@ -10239,7 +10467,7 @@ Bu ek, `ARFEZ AI v7.0` şartnamesi oluşturulurken **fiilen çalıştırılan st
 | **VER-03** | `AK-02` `Q_signal`, `SAT_PCR`, `c_budget_eff` & `EF_i` sayısal örneği | Saf Python aritmetik kontrolü | `STATIC_CHECKED` *(Aritmetik Doğrulandı; Kod `RUNTIME_UNVERIFIED`)* | `0.375 + 0.3125 + 0.1875 + 0.125 = 1.0000`; `P_exec_unit = 100.00`, `atr_eff = 2.00`, `P_hold_value = 96 + 2 = 98.00`, `SAT_PCR = 0.7500`, `Q_signal = 0.90625`; `c_budget_eff = 0.0750`, `EF_i = 0.8000`; mikro-ATR `0.05 -> atr_eff = 0.20, SAT_PCR = 1.00`. |
 | **VER-04** | `AK-07` merkezlenmiş `MAD_60` sayısal kanıtı | Saf Python aritmetik kontrolü | `STATIC_CHECKED` *(Aritmetik Doğrulandı; Kod `RUNTIME_UNVERIFIED`)* | `robust_sigma = max(1.4826*0.0080, 0.005) = 0.0118608`; $\lvert -0.0700 - 0.0020 \rvert = 0.072000 \ge 0.071165$; `z_mad60 = 6.0704 >= 6.0`. |
 | **VER-05** | `77A` JSON örneği (`PF`, `unrealized_pnl_pct`, `drawdown_from_peak_pct`) | Saf Python aritmetik kontrolü | `STATIC_CHECKED` *(Aritmetik Doğrulandı; Kod `RUNTIME_UNVERIFIED`)* | `PF = 68.40 + 0.60*(100.10-68.40) = 87.42` (`PASS`); `unrealized = +37.72%` (`PASS`); `drawdown_from_peak_pct` `-5.80 → -5.89` olarak güncellenip `(94.20-100.10)/100.10 = -5.8941%` ile doğrulandı (`PASS`). |
-| **VER-06** | `EK-G` (`7` blok) + `KISIM VI` (`1` blok) Python sözdizimi & `JSON` (`2` blok) | Python `ast.parse()` & `json.loads()` | `STATIC_CHECKED` *(Sözdizimi Doğrulandı; Kod `RUNTIME_UNVERIFIED`)* | `7/7` `EK-G` bloğu (`43`, `255`, `1078`, `99`, `39`, `301`, `486` gövde satırı; `EK-G.5` içinde `31` `def test_`) + `1/1` `KISIM VI` bloğu (`66` satır, toplam `8/8` Python `ast.parse()`) ve `2/2` `JSON` (`77A`, `51` satır / `30` kök alan + `EK-O.1.4` `SatAuditEvent`, `38` satır / `36` alan `json.loads()`) sıfır sözdizimi hatası verdi (`P0-05` fail-closed & `P0-03` öncelik düzeltmeleri dahil). |
+| **VER-06** | `EK-G` (`7` blok) + `KISIM VI` (`1` blok) Python sözdizimi & `JSON` (`2` blok) | Python `ast.parse()` & `json.loads()` | `STATIC_CHECKED` *(Sözdizimi Doğrulandı; Kod `RUNTIME_UNVERIFIED`)* | `7/7` `EK-G` bloğu (`43`, `255`, `1153`, `99`, `39`, `301`, `615` gövde satırı; `EK-G.5` içinde `31` `v6.2.1` + `10` `P0-05` kalite = `41` `def test_`) + `1/1` `KISIM VI` bloğu (`66` satır, toplam `8/8` Python `ast.parse()`) ve `2/2` `JSON` (`77A`, `51` satır / `30` kök alan + `EK-O.1.4` `SatAuditEvent`, `38` satır / `36` alan `json.loads()`) sıfır sözdizimi hatası verdi (`P0-05` `GLOBAL > MACRO > FIELD` kalite hiyerarşisi & `P0-03` düzeltmeleri dahil). |
 | **VER-07** | Markdown kod çiti, başlık, tablo, ekler & 8+4 kilit bütünlüğü | Yapısal Python denetimi (`2026-12-11`) | `STATIC_CHECKED` *(Belge Yapısı Doğrulandı)* | Tüm kod çitleri dengeli (`0` açık çit), `EK-A..EK-O` (`15/15`) tam, `8/8` güvenlik kilidi + `4/4` çekirdek bayrak kanonik (`non_canonical=[]`), `40/40` `EK-O.2` senaryosu (`RUNTIME_UNVERIFIED`) + `17/17` `EK-O.3` formülü doğrulandı. |
 | **VER-08** | `P0-01` `%43` faktörler + tam `W-2026-11-B` yön skoru örneği | Saf Python aritmetik kontrolü | `STATIC_CHECKED` *(Kod/Veri `RUNTIME_UNVERIFIED`)* | `0.4725 / 0.98 = +0.482143 → ARFEZ_Score = 74.11` (`WEAK_BULLISH`); ağırlık toplamı `1.00`, eksik opsiyonel `%2` normalizasyonu doğrulandı. |
 | **VER-09** | `P0-02` `SLIPPAGE_BP=0.0005` (`$10/$100/$200`) & `Q_planned/Q_gap` tek kesintisi | Saf Python aritmetik kontrolü | `STATIC_CHECKED` *(Kod `RUNTIME_UNVERIFIED`)* | Slippage `$0.0050 / $0.0500 / $0.1000`, `c_round_trip_usd = $0.0240 / $0.1500 / $0.2900`, `Q_planned = 1602 / 162 / 81`, `Q_gap = 1820 / 184 / 92` (`79.2` `$0.1300/163` tutarsızlığı temizlendi). |
