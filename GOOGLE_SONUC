@@ -1,0 +1,518 @@
+# ARFEZ AI v7.0 — GEMINI NİHAİ SENTEZ VE KARAR DESTEK RAPORU (`14122026_GEMINI.md`)
+
+## 1. Ajan Kimliği, Rol ve Dosya Kimliği
+- **Ajan / Rol:** `Gemini (A5 — OPERATIONAL_MULTI_AGENT Nihai Sentez ve Karar Uzmanı)`
+- **Hedef Dosya:** `14122026_GEMINI.md`
+- **Mimari / `AK-10` Notu:** `OPERATIONAL_MULTI_AGENT` akışı yalnızca `AK-10` kapsamında operasyonel prompt senkronizasyonudur; `ARFEZ_AI_v7.0.md` ana şartnamesini, `0 .py` (`RUNTIME_UNVERIFIED`) uygulama durumunu veya `CANONICAL_SINGLE_AGENT` mimari temelini değiştirmez.
+
+## 2. Bağlayıcı Şartname Sürümü, Dosya Kimliği, Normatif Hiyerarşi ve Çalışma Modu Beyanı
+- **Doğrulanmış Bağlayıcı Kaynak:** `ARFEZ_AI_v7.0.md` *(Kanonik: `https://github.com/ArfezAI/ARFEZ_AI_v6.2.1_FINAL/blob/main/ARFEZ_AI_v7.0.md`; iç kapak/EK-N revizyon kimliği: `DOCUMENT_VERSION = 7.0`, `2026-12-08` / `2026-12-11` `ARFEZ_AI_v7.0_11122026.md` referansı — canlı `main` dalında dosya `ARFEZ_AI_v7.0.md` altındadır)*
+- **Normatif Katman (`Yönetici Özeti Madde 5`):** `KISIM VI (74–87)` + `EK-F` + onaylı `EK-J/EK-M`; `EK-G` yardımcı prototip (`SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED`); `EK-E [E.2.5.3, E.3.1, E.3.2, E.5]/EK-H/EK-I..O` bilgilendirici (`E.2.5.3` hariç `E.1–E.2.6` ve `E.4` tarihsel); `KISIM I–V/EK-A..D` tarihsel; `AK-01..AK-10` / `ODR-01..ODR-12` pasif/ertelenmiş.
+- **Çalışma Modu (`workflow_mode`):** `OPERATIONAL_MULTI_AGENT` *(Aktif sıra: `A0 [Google AI_3] → A1 [Google AI] → A2 [Google AI_2] → A3 [Google AI_4] → A4 [Google AI_5] → A0 [Google AI_3] Çapraz Denetim → A5 [Gemini] → A0 [Google AI_3] Son Denetim`)*
+
+## 3. Zaman Damgaları ve Oturum Kimlikleri
+- **`analysis_id`:** `NOT_PROVIDED` | **`session_id`:** `NOT_PROVIDED`
+- **`decision_time` (UTC & NYSE ET):** `NOT_PROVIDED` *(Portföy kesiti: `2026-12-14`, makro kapanış referansı: `2026-12-14 21:00 UTC / 16:00 ET`, izleme fiyat kesiti: `2026-12-10 15:05 UTC / 10:05 ET`)* | **`asof_date`:** `2026-12-14` | **`data_timestamp`:** `2026-12-14T21:00:00Z` *(makro)* / `2026-12-10T15:05:00Z` *(izleme fiyatları — `STALE`)*
+
+## 4. Çalışma Modları, 8 Güvenlik Kilidi ve Kalibrasyon / Ön Onay Durumu
+- **`workflow_mode`:** `OPERATIONAL_MULTI_AGENT` | **`execution_mode`:** `MANUAL_PORTFOLIO` | **`data_mode`:** `EOD` *(karma kullanıcı kesiti)*
+- **`calibration_mode` (`§75.2–75.4`):** `COLD_START` *(kanıt durumu: `UNVERIFIED_DEFAULT_COLD_START` — `OOS >= 200` kalibre havuz ve çalışan ML motoru yok)*
+- **8 Değişmez Kilit:** `LIVE_EXECUTION_ALLOWED=false`, `AUTO_EXECUTE_DEFAULT=false`, `PHASE_1_CORE_ONLY=true`, `ENABLE_PYRAMIDING=false`, `ENABLE_ASYMMETRIC_TPSL=false`, `ENABLE_CAPITAL_ROTATION=false`, `ENABLE_S_VOLUME_INST=false`, `ENABLE_S_VALUATION=false`
+- **4 Aktif Faz-1 Çekirdek Bayrak + 3 Ayrı Sistem Parametresi:** `ENABLE_PORTFOLIO_STATE_STORE=true`, `ENABLE_CHANDELIER_EXIT=true`, `ENABLE_PROFIT_FLOOR=true`, `ENABLE_TRIM_COOLDOWN=true` | `KELLY_ENABLED=false`, `L2_L3_DATA_AVAILABLE=false`, `CASH_DEFAULT="T-BILL_4W"`
+- **`A0 (Google AI_3)` Aşama-6 Ön Onay Durumu:** `MISSING_GOOGLE_AI_3_FILE` *(`14122026_GOOGLE_AI_3.md` ve Aşama-6 `READY_FOR_A5_SYNTHESIS` onayı sağlanmadığından `BLOCKED_PENDING_A0_REWORK`)*
+
+## 5. Küresel Piyasa Rejimi, Siyah Kuğu Kriterleri, `macro_quality_status` ve `macro_context_status`
+- **Ana Piyasa Rejimi (`76.10A`, `38.3`, `61.16`):** **`HIGH_VOLATILITY`** / **`TRANSITION` Eşiği Sınırında** *(gözlemlenen `VIX = 24.61` `<= 25`, `S&P 500 = 6,984.58 < 50-SMA (~7,232.73)`, `DGS10 = 4.86%`, `DGS2 = 4.74%–4.80%`, `HY OAS = 348–380 bps < 500 bps`; `CRISIS_STRESS` `6` kriterden `0` / eksik `NH-NL` & genişlik ile teyitsiz — muhafazakâr rejim etiketi: `HIGH_VOLATILITY`, `S_Regime` `A0` yokluğunda `NOT_COMPUTED`)*.
+- **`macro_quality_status` (7 etiket) & `macro_context_status` (`INDPRO/PAYEMS/CPI`):**
+  - `macro_quality_status`: **`DELAYED`** *(`FRED/BLS/Cboe/Treasury` ikincil/özet erişimi; ham `available_at` ve `revision_no` alanları kısmen `MISSING`)*
+  - `macro_context_status`: **`WARNING`** | `macro_context_warning`: `["CPI_NOV2026_3.7PCT_YOY", "PAYEMS_NOV2026_-6K_COOLING", "INDPRO_MIXED_PRE_DEC_G17_UPDATE"]`
+
+## 6. Makroekonomik Koşullar, Çapraz-Varlık Görünümü ve `§78.6` / `§78A.6` Skorları
+- **Makro & Çapraz-Varlık Özeti (`14.12.2026`):** `CPI` Kasım 2026 `%3.7` YoY (`-0.1%` MoM), `Nonfarm Payrolls` `-6K` (işsizlik `%4.0`), `INDPRO` yatay/karma, `2Y-10Y` spread `+6..+12 bps` (`%4.74–%4.80` vs `%4.86`), `HY OAS` `348–380 bps` (`< 500 bps` stres sınırı), `DXY ~105.95`, `VIX 24.61`, `S&P 500 6,984.58 < 50-SMA (~7,232.73)`.
+- **`S_macro_regime` (`0.13`), `S_cross_asset` (`0.08`), `S_Regime` (`w_norm=0.161290`):** **`null` (`NOT_COMPUTED / RUNTIME_UNVERIFIED`)** *(Bölüm 74 İlke 4 gereği Python/SQL motoru çalıştırılmadan sayısal skor üretilmez ve sahte `0` yazılmaz; `78A.6` 4 modifikatörden yalnızca `2`'si `VIX <= 25` [tetiklenmedi] ve `SP500 < 50-SMA [+5]` doğrudan gözlenmiştir, `NH-NL` ve `DXY +2σ` `MISSING` olduğu için `k/4` kısmi kapsama uyarısı geçerlidir)*.
+
+## 7. Sektör, Alt-Sektör ve Rekabet Görünümü (`Bölüm 78.7` — `S_sector`, `w = 0.09`)
+- **GICS Sektör Bağlamı:** Portföyde `Communication Services` (`GOOGL`, `META` — USD ağırlığı `%26.48 > %25`) ve `Information Technology` (`DDOG`, `SKHY` — `%23.80`) yoğunlaşmıştır. İzleme listesinde kalan 21 aday `IT` (`8`), `Financials` (`5`), `Utilities` (`4`), `Materials` (`1`), `Consumer Discretionary` (`1`), `Health Care` (`1`) sektörlerine dağılmaktadır.
+- **Hisse Bazlı `§78.7` `S_sector` Skoru:** **`null` (`NOT_COMPUTED / RUNTIME_UNVERIFIED`)** *(Python/SQL motoru yok)*.
+
+## 8. Girdi/Ajan Dosya Kontrolü, İsim Standardı ve `A4 (GOOGLE AI_5)` Bağımsız Risk Denetim Modu
+- **`OPERATIONAL_MULTI_AGENT` Kanonik Dosya Envanteri (`14122026`):**
+  - `14122026_GOOGLE_AI_3.md` (`A0`): **`MISSING_GOOGLE_AI_3_FILE`**
+  - `14122026_GOOGLE.md` (`A1`): **`MISSING_GOOGLE_FILE`**
+  - `14122026_GOOGLE_2.md` (`A2`): **`FOUND`** *(önceki oturumda üretildi; XBRL tam seri eksik)*
+  - `14122026_GOOGLE_AI_4.md` (`A3`): **`FOUND`** *(önceki oturumda üretildi; 252G OHLCV & `PositionState` eksik)*
+  - `14122026_GOOGLE_AI_5.md` (`A4`): **`FOUND`** *(önceki oturumda üretildi; `agent_id="A4_GOOGLE_AI_5"`, `A5` rolüne müdahale yok, 6 VaR/6 korelasyon/3 stres/`11` State Store/`9` KS/`Q_final` denetimleri eksiksiz ve sahte `0`/`false` yasağına uyumlu)*
+  - `naming_status`: **`STANDARD_OK`** *(ancak `A0` ve `A1` eksik)*
+- **`A4 (GOOGLE AI_5)` Risk Denetimi & Sağlayıcı Bağımsızlığı (`ODR-12`):** `audit_mode_a4: POST_HOC_COMPARISON_ONLY`, `independent_verification_status: NOT_INDEPENDENTLY_VERIFIED` *(tüm ajanlar aynı Google sağlayıcı ailesindedir; `SOURCE_CONSISTENCY_REVIEW` + `SPEC_COMPLIANCE_REVIEW` yürütülmüştür)*.
+
+## 9. Kaynak / Ajan Çelişkileri, `SPEC_CONFLICT` Kayıtları ve Çözüm Hiyerarşisi
+*(Tek-Ana-Yer: 1. Normatif Şartname > 2. Katman-1 Kaynak > 3. PIT > 4. Alan Otoritesi & `A4`/`A0` Veto > 5. Muhafazakâr Taraf)*
+
+| Kaynak / Konu | Tespit Edilen Çelişki veya `SPEC_CONFLICT` | Bağlayıcı Şartname Hükmü & Çözüm |
+|---|---|---|
+| `Bölüm 76.5 vs 80` (`-10%` Haftalık KS) | `WEEKLY_LOSS_STRUCTURAL = -0.10` ile `Bölüm 80` durum geçiş tablosu farkı | `SPEC_CONFLICT` korunur; haftalık zarar otomatik durum geçişi sayılmaz |
+| `Bölüm 79.1/79.2 vs EK-F` (`Spread_avg` `0.10` vs `1.0`) | L1 NBBO yokluğunda `0.10*Range` vs `Range` (`10×`) farkı | `SPEC_CONFLICT` korunur; `INFERRED` spread gerçek NBBO sayılmaz (`BLOCKED_BY_SPEC_CONFLICT`) |
+| `Bölüm 77 Adım 10 vs 79B.2` (`0.002` EDGE) | `0 <= P50_net < 0.002` aralığı çelişkisi | `SPEC_CONFLICT` korunur; `P50_net` zaten `NOT_COMPUTABLE` |
+| `Bölüm 76.9 vs EK-O.1.4 / 78.3 / 78.8 / 79.1 / 78A` | `7` vs `6` kalite etiketi, negatif `EPS/FCF`, `Cash Runway` birimi, `age_days` kaynağı, `Stop_ATR` rejim eşiği (`STOP_MULTIPLIER_REGIME_UNDEFINED`), `A3` 14 maddelik SAT ölçekleri | `SPEC_CONFLICT / OWNER_DECISION_REQUIRED` korunur; hiçbir alt kural ajan tarafından uydurulmaz |
+| Kullanıcı `₺107.844,26` vs USD Toplam `$1.840,46` (`≈ ₺94.287,20`) & `A0=MISSING` | `₺13.557,06` mutabakat farkı + `A0/A1` yokluğu | **`A4` `BLOCKED_BY_RECONCILIATION` & `A0` `MISSING_GOOGLE_AI_3_FILE` vetosu aşılamaz → tüm alımlarda `WAIT`, açık pozisyonda `HOLD`** |
+
+## 10. Aday Hisseler ve Evren Değerlendirmesi (`Bölüm 77` 14 Adım → `AL / BEKLE / RED`)
+
+| Sembol | Evren (`76.7`) & `76.8` | PIT & `76.9` | `W-2026-11-B` | `78.5` & EDGE | `A4 (GOOGLE AI_5)` `Q_final` Kapısı | Nihai Karar (`BUY_CANDIDATE` / `WAIT(...)` / `REJECT`) & Dayanağı |
+|---|---|---|---|---|---|---|
+| `EMXC` | `NASDAQ` **ETF** (`UNIVERSE_OUT_OF_SCOPE`) | `STALE` | `NOT_APPLICABLE` | `NOT_APPLICABLE` | `NOT_APPLICABLE` | **`REJECT`** (`RED` — ETF Faz-1 evreni dışıdır) |
+| `ACHR`, `TE` | `$3.17`, `$1.06 < $5.0` & `NYSE` S&P 500 dışı | `STALE` | `NOT_APPLICABLE` | `NOT_APPLICABLE` | `NOT_APPLICABLE` | **`REJECT`** (`RED` — `MIN_PRICE_USD >= $5.0` ve `["NASDAQ","S&P_500"]` ihlali) |
+| `SUNB`, `CCJ`, `ITT`, `BWA`, `ALH`, `NATL`, `CRBG`, `OGE`, `AA`, `CLS`, `DPC`, `BXMT` | `NYSE` & `S&P 500` dışı (`SUNB`/`DPC` `< 252g`) | `STALE` | `NOT_APPLICABLE` | `NOT_APPLICABLE` | `NOT_APPLICABLE` | **`REJECT`** (`RED` — `UNIVERSE_OUT_OF_SCOPE`) |
+| `ACCV`, `YARW`, `BCBP` | `NASDAQ`; `ACCV` `< 252g`, `YARW`/`BCBP` `ADV < $20M` | `STALE` | `NOT_APPLICABLE` | `NOT_APPLICABLE` | `NOT_APPLICABLE` | **`REJECT`** (`RED` — `MIN_HISTORY_DAYS`/`MIN_ADV_USD` ihlali) |
+| `MU` | `NASDAQ` + `S&P 500` uyumlu; **`17.12.2026` Bilanço Blackout (`<= 5g`)** | `STALE` (`10.12.2026`), `MISSING` | `null` (`NOT_COMPUTED`) | `NOT_AVAILABLE` / `NOT_COMPUTABLE` | `null` (`EARNINGS_BLACKOUT_DAYS_5`, `COLD_START_LOCK`) | **`WAIT`** (`BEKLE`: `EVENT_OR_REGIME_LOCK`, `COLD_START_LOCK`, `DATA_QUALITY`, `BLOCKED_PENDING_A0_REWORK`, `BLOCKED_BY_RECONCILIATION`) |
+| `CRM`, `COF`, `ETR`, `AEE`, `INTC`, `LNT`, `XEL`, `MCHP`, `CRWV`, `CG`, `TPG`, `TTMI`, `BGC`, `GLXY`, `CENX`, `SONO`, `RUN`, `VRNS`, `SYNA`, `PAYO`, `ABCL` *(21 Aday)* | `NASDAQ` veya `NYSE`+`S&P 500` (`PIT_MEMBERSHIP_UNVERIFIED`; `ABCL/TTMI/PAYO/SONO/GLXY` `ADV_20` teyit gerekli) | `STALE` (`10.12.2026`), `available_at` & `field_quality` `MISSING` | `null` (`NOT_COMPUTED` — `S_news`, `S_val`, `S_fund`, `S_tech`, `S_macro`, `S_sector` eksik/çalıştırılmamış) | `NOT_AVAILABLE` / `NOT_COMPUTABLE` (`MODEL_NOT_IMPLEMENTED`) | `null` (`NOT_COMPUTED` — `COLD_START_LOCK`, `RECONCILIATION_REQUIRED`, `VaR/corr/Stop` eksik) | **`WAIT`** (`BEKLE`: `COLD_START_LOCK`, `BLOCKED_PENDING_A0_REWORK`, `BLOCKED_BY_RECONCILIATION`, `DATA_QUALITY`) |
+
+## 11. Mevcut Portföy Pozisyonları Değerlendirmesi (`Bölüm 77A` 10 Adım → `TUT / AZALT / ÇIK`)
+
+| Pozisyon | Maliyet / HWM / `R_gain` | `Data Sanity Guard` | `Stop_active` / `79A.3` / Gap | `Exit_Risk_Score` & Çift Tetik | Cooldown & `T-BILL_4W` | Nihai Karar (`HOLD`/`WATCH`/`TRIM_*`/`EXIT`) & Dayanağı |
+|---|---|---|---|---|---|---|
+| `GOOGL` (`$270.22` / `$272.70`, `-$24.29`, `-%8.18`) | Resmi `A0` `P_entry`, `HWM`, `Stop_init` `NOT_PROVIDED` → `R_gain=null` | **`DATA_SANITY_GUARD_ACTIVATED`** (`SAT_DATA_WARNING`) | `Stop_active=null` (`STOP_MULTIPLIER_REGIME_UNDEFINED`); `C < SMA50` gözlendi ama `Vol` & `A2` temel bacak `MISSING` → `79A.3` aktif değil | `null` (`NOT_COMPUTED` / `BLOCKED_BY_SPEC_CONFLICT`) | `cooldown=NOT_PROVIDED`; serbest nakit `$915.21` `T-BILL_4W` (`actual_bond_purchase: false`) | **`HOLD`** (`TUT` — `80A.4` eksik veri/mutabakat altında zorla satış yok; ek alımda `PYRAMIDING_DISABLED_PHASE_1`; `>%10` ağırlık riski A0 mutabakatı sonrası yeniden değerlendirilmelidir) |
+| `DDOG` (`$166.05` / `$230.84`, `-$19.15`, `-%7.66`) | Resmi `A0` 11 alan `NOT_PROVIDED` → `R_gain=null` | **`DATA_SANITY_GUARD_ACTIVATED`** (`SAT_DATA_WARNING`) | `Stop_active=null`; `C < SMA200 < SMA50` (`Vol` & `A2` `MISSING` → `79A.3` aktif değil) | `null` (`NOT_COMPUTED` / `BLOCKED_BY_SPEC_CONFLICT`) | `cooldown=NOT_PROVIDED`; `T-BILL_4W` (`cash_classification_only: true`) | **`HOLD`** (`TUT` — `80A.4` & `BLOCKED_BY_RECONCILIATION`; ek alım yok) |
+| `META` (`$689.63` / `$214.58`, `$16.58`, `%8.38`) | Resmi `A0` 11 alan `NOT_PROVIDED` → `R_gain=null` | **`DATA_SANITY_GUARD_ACTIVATED`** (`SAT_DATA_WARNING`) | `Stop_active=null`; `C > SMA50 > SMA200` (yapısal kırılma yok) | `null` (`NOT_COMPUTED` / `BLOCKED_BY_SPEC_CONFLICT`) | `cooldown=NOT_PROVIDED`; `T-BILL_4W` (`cash_classification_only: true`) | **`HOLD`** (`TUT` — `80A.4` & `BLOCKED_BY_RECONCILIATION`; ek alım yok) |
+| `SKHY` (`$129.40` / `$207.13`, `$9.13`, `%4.61`) | Resmi `A0` 11 alan `NOT_PROVIDED` → `R_gain=null`; `<252g` NASDAQ ADR | **`DATA_SANITY_GUARD_ACTIVATED`** (`SAT_DATA_WARNING`) | `Stop_active=null`; `SMA50/200=MISSING` | `null` (`NOT_COMPUTED` / `BLOCKED_BY_SPEC_CONFLICT`) | `cooldown=NOT_PROVIDED`; `T-BILL_4W` (`cash_classification_only: true`) | **`HOLD`** (`TUT` — `80A.4` & `BLOCKED_BY_RECONCILIATION`; 6-adım ADR/KRX mutabakatı beklemede) |
+
+## 12. Portföy Risk, Tarihsel VaR/ES, Yoğunlaşma, Kill Switch ve `Q_final` Doğrulaması (`A4 GOOGLE AI_5`)
+- `A4 (14122026_GOOGLE_AI_5.md)` bulguları tam teyit edilmiştir: `252G` Historical Simulation `VaR/ES = null` (`NOT_COMPUTED`, 6 reproducibility maddesi `SPEC_GAP`), `60G` korelasyon = `null` (`NOT_COMPUTED`, 6 çift eksik), `2008/2020/2022` stres testleri = `null` (`stress_test_dd_gt_20pct_warning: null`), `Portfolio State Store` 11 alanı = `NOT_PROVIDED`, `Kill Switch` = `BLOCKED_BY_RECONCILIATION` (`₺107.844,26` vs `$1.840,46`), `Q_final = null` (`COLD_START_LOCK`). USD portföyünde 4 pozisyonun tamamının `%10` Core sınırını (`%11.25–%14.82`) ve `Communication Services`'in `%25` sınırını (`%26.48`) aştığı bulgusu `A5` tarafından değiştirilmez ve veto olarak korunur.
+
+## 13. Kanonik Tahmin Ufukları (`1D / 5D / 20D` — `Bölüm 78.5`)
+
+| Sembol | Ufuk (`d_h`) | `P10 / P50 / P90` | `direction_prob` | `return_event_prob` | `class_prob (BULL/BEAR/NEUT)` | Statü (`PYTHON_SQL_VERIFIED` / `NOT_AVAILABLE`) |
+|---|---|---|---|---|---|---|
+| Tüm Portföy (`4`) & Evren Adayları (`22`) | `1D (0.5%)`, `5D (1.5%)`, `20D (3.0%)` | `null` / `null` / `null` | `null` | `null` | `null` | `NOT_AVAILABLE` (`MODEL_NOT_IMPLEMENTED / RUNTIME_UNVERIFIED`) |
+
+## 14. `3M` Kanonik-Dışı Senaryo Analizi (Varsayım & Mantık vs Motor Tabanlı Sayısal Hedef Ayrımı)
+*(Katman A varsayım/mantığı hazırlanmıştır; `PYTHON_SQL_VERIFIED` hesaplama motoru çalıştırılamadığı için sayısal `Bear / Base / Bull` hedefleri zorunlu olarak **`null` / `NOT_AVAILABLE`** bırakılmıştır.)*
+
+| Sembol | Mevcut Fiyat (`asof_date` & Kaynak) | Senaryo Mantığı Statüsü | Sayısal Hedef Motor Statüsü | `3M` Yön | `Bear` Hedef | `Base` Hedef | `Bull` Hedef | Açık Varsayımlar (Büyüme / Marj / Değerleme / Makro) | `3M` Geçersizlik Koşulları |
+|---|---|---|---|---|---|---|---|---|---|
+| `GOOGL` | `$268.85` (`2026-12-11`, İkincil) / `$270.22` (`2026-12-14`, Kullanıcı) | `PREPARED_ASSUMPTIONS_ONLY` | `NOT_AVAILABLE` (`RUNTIME_UNVERIFIED`) | `NEUTRAL` | `null` | `null` | `null` | Cloud %25+ ivme ve arama reklam dayanıklılığı vs yüksek AI CapEx marj baskısı; `US10Y %4.86` altında değerleme çarpan sıkışması | Q4 2026 Cloud büyüme yavaşlaması, antitröst/regülasyon şoku veya `C < SMA200` altında kalıcılık |
+| `DDOG` | `$165.35` (`2026-12-11`, İkincil) / `$166.05` (`2026-12-14`, Kullanıcı) | `PREPARED_ASSUMPTIONS_ONLY` | `NOT_AVAILABLE` (`RUNTIME_UNVERIFIED`) | `NEUTRAL` | `null` | `null` | `null` | Q3 %35 YoY gelir büyümesi ve AI gözlemlenebilirlik talebi vs yüksek EV/Sales çoklu duyarlılığı (`VIX 24.61`, `S&P < 50-SMA`) | NRR düşüşü, kurumsal bulut optimizasyon yavaşlaması veya `HY OAS > 500 bps` |
+| `META` | `$687.34` (`2026-12-11`, İkincil) / `$689.63` (`2026-12-14`, Kullanıcı) | `PREPARED_ASSUMPTIONS_ONLY` | `NOT_AVAILABLE` (`RUNTIME_UNVERIFIED`) | `BULLISH` | `null` | `null` | `null` | Q3 %26 YoY gelir büyümesi ve `C > SMA50 > SMA200` teknik gücü vs 2027 CapEx rehberliği ve hukuki gider riskleri | Q4 2026 CapEx/OpEx rehberliğinde marj bozulması veya `SMA50` (`~$651`) kırılımı |
+| `SKHY` | `$128.85` (`2026-12-11`, İkincil) / `$129.40` (`2026-12-14`, Kullanıcı) | `PREPARED_ASSUMPTIONS_ONLY` | `NOT_AVAILABLE` (`RUNTIME_UNVERIFIED`) | `NEUTRAL` | `null` | `null` | `null` | HBM/AI bellek döngüsü ve Q3 rekor gelir (`KRW 104.6T`) vs DRAM/NAND döngüsel tepe riski, `USD/KRW` ve düşük tarihçe (`<252g` ADR) | HBM fiyatlama zayıflaması, büyük müşteri CapEx kesintisi veya `KRW` şoku |
+| `CRM`, `COF`, `ETR`, `AEE`, `INTC`, `LNT`, `XEL`, `MCHP`, `CRWV`, `CG`, `TPG`, `TTMI`, `BGC`, `GLXY`, `CENX`, `SONO`, `RUN`, `VRNS`, `SYNA`, `PAYO`, `ABCL`, `MU` | `10.12.2026` Kullanıcı Tablosu (`STALE`) | `PREPARED_ASSUMPTIONS_ONLY` | `NOT_AVAILABLE` (`RUNTIME_UNVERIFIED`) | `NOT_AVAILABLE` *(canlı PIT/XBRL eksik)* | `null` | `null` | `null` | Makro soğuma (`PAYEMS -6K`), yüksek kısa/uzun faiz (`%4.74–%4.86`) ve `S&P < 50-SMA` altında altyapı (`ETR/AEE/LNT/XEL`), yarı iletken (`MU` `17.12` bilanço; `MCHP/INTC`) ve döngüsel farkları | `A0`/`A1` PIT verisi ve `OOS >= 200` kalibre motor olmadan yeni giriş varsayımı kurulamaz |
+
+## 15. Karar Gerekçeleri ve Katalizör / Tetikleyici Haritası (`Bölüm 87.3` `reasons_top3`)
+1. `BLOCKED_PENDING_A0_REWORK` & `MISSING_GOOGLE_FILE` (`14122026_GOOGLE_AI_3.md` Aşama-6 onayı ve `14122026_GOOGLE.md` mevcut değil).
+2. `BLOCKED_BY_RECONCILIATION` (`₺107.844,26` toplam bakiye vs `$1.840,46` USD toplamı arasında `₺13.557,06` fark; `PositionState` 11/13 alan `NOT_PROVIDED`).
+3. `COLD_START_LOCK` (`MANUAL_PORTFOLIO`) + `RUNTIME_UNVERIFIED` (`0 .py`, `252G` OHLCV/`VaR`/`S_news`/`1D-20D` motorları çalıştırılmadı; izleme fiyatları `STALE`; `MU` `17.12` bilançosu `EARNINGS_BLACKOUT_DAYS=5`).
+
+## 16. Karşı Tez (`bear_case`) ve Çelişen Faktörlerin Çözümü (`conflicting_factors`)
+- **Portföy Karşı Tezi:** USD portföyü (`$1,840.46`) bazında 4 açık pozisyonun tamamı `%10` Core sınırını (`%11.25–%14.82`) ve `Communication Services` `%25` sınırını (`%26.48`) aşmakta; `GOOGL` (`-$24.29`) ve `DDOG` (`-$19.15`) `50/200-SMA` altında, `VIX = 24.61` ve `S&P 500 < 50-SMA` iken `VaR`/`60G` korelasyon henüz ölçülmemiştir.
+- **İzleme Listesi Karşı Tezi:** `18` hisse zaten evren/likidite dışı iken `MU` bilanço karartmasında, kalan `21` adayda ise `10.12.2026` bayat fiyatları ve kalibrasyonsuz giriş yüksek maliyet/kayıp riski taşır.
+
+## 17. Geçersizleşme Şartları (`invalidation_conditions`), `next_evaluation_trigger` ve `user_override`
+- **`invalidation_conditions`:** `14122026_GOOGLE_AI_3.md` (`A0` Aşama-6 `READY_FOR_A5_SYNTHESIS`) ve `14122026_GOOGLE.md` (`A1`) üretilmesi, `₺13.557,06` mutabakat farkının kapatılması, `<24h` PIT OHLCV/`L1 NBBO`/XBRL sağlanması ve çalışan Python motorunun (`OOS >= 200` veya `PAPER` onayı) devreye alınması.
+- **`next_evaluation_trigger`:** `A0` mutabakat paketi tamamlandığında veya `17.12.2026` sonrası (`MU` blackout bitimi + `30 dk` cooldown sonrası) güncel veriyle yeniden çalışma.
+- **`user_override`:** `null`
+
+## 18. Risk Uyarıları, Güvenlik Kontrolleri ve Veri Kalitesi Özeti (`76.9`, `76.12` & `80A.4`)
+- `DATA_SANITY_GUARD_ACTIVATED` + `SAT_DATA_WARNING` aktif (bayat `10.12.2026` fiyatlar, eksik OHLCV/`available_at`/`field_quality`).
+- `Bölüm 76.12` güvenliği `CLEAN` (`SECURITY_PROMPT_INJECTION_ATTEMPT` yok).
+
+## 19. Epistemolojik ve Altyapı Dürüstlük Beyanı
+- Sistem durumu: `0 .py`, `RUNTIME_UNVERIFIED`, `NONE_STATELESS`, `LOCAL_WORKSPACE_ONLY` / `GITHUB_READ_ONLY`. **`Bölüm 74 İlke 4`** gereği elle sayısal skor, VaR, korelasyon veya hedef fiyat hesaplanmamış; hesaplanmayan her metrik **`null` + `NOT_COMPUTED` / `NOT_AVAILABLE`** bırakılmıştır (sahte `0`/`false` kullanılmamıştır). Bu çıktı `AK-10` operasyonel prompt senkronizasyonuna uygundur.
+
+## 20. `OWNER_DECISION_REQUIRED` / `AK-01..AK-10` Açık Konu Etkisi
+- `ODR-01..ODR-12` ve `AK-01..AK-10` (ertelenmiş `AK-08`, `AK-09`, `AK-10` dahil) sahip onayı olmadan pasiftir ve karar gevşetmede kullanılmamıştır.
+
+## 21. Kapanış Özeti, Tamamlanamayan / Bloklu Kalemler (`A0 [GOOGLE AI_3]` Aşama-8 Devri)
+- Açık blokajlar: `MISSING_GOOGLE_AI_3_FILE`, `MISSING_GOOGLE_FILE`, `BLOCKED_PENDING_A0_REWORK`, `BLOCKED_BY_RECONCILIATION` (Bkz. Bölüm 8, 9, 12), `COLD_START_LOCK` (Bkz. Bölüm 4, 10), `DATA_SANITY_GUARD_ACTIVATED` (Bkz. Bölüm 11, 18), `RUNTIME_UNVERIFIED` (Bkz. Bölüm 6, 7, 13, 14, 19). `A0 (Google AI_3)` Aşama-8 son denetimine devredilir *(Aşama-8 denetimi kararı değiştirmez)*.
+
+## 22. Makine-Okur İzlenebilir Kanıt JSON Zarfı
+```json
+{
+  "analysis_id": "NOT_PROVIDED",
+  "session_id": "NOT_PROVIDED",
+  "agent_id": "A5_GEMINI_OR_SINGLE",
+  "workflow_mode": "OPERATIONAL_MULTI_AGENT",
+  "workflow_sequence": [
+    "A0_GOOGLE_AI_3",
+    "A1_GOOGLE",
+    "A2_GOOGLE_AI_2",
+    "A3_GOOGLE_AI_4",
+    "A4_GOOGLE_AI_5",
+    "A0_GOOGLE_AI_3_STAGE6_CROSS_AUDIT",
+    "A5_GEMINI_STAGE7_SYNTHESIS",
+    "A0_GOOGLE_AI_3_STAGE8_FINAL_AUDIT"
+  ],
+  "binding_spec": {
+    "verified_file": "ARFEZ_AI_v7.0.md",
+    "canonical_url": "https://github.com/ArfezAI/ARFEZ_AI_v6.2.1_FINAL/blob/main/ARFEZ_AI_v7.0.md",
+    "internal_revision_ref": "DOCUMENT_VERSION=7.0 / 2026-12-11 (ARFEZ_AI_v7.0_11122026.md)"
+  },
+  "target_file": "14122026_GEMINI.md",
+  "decision_time_utc": "2026-12-14T21:00:00Z",
+  "asof_date": "2026-12-14",
+  "data_timestamp": "2026-12-14T21:00:00Z",
+  "a0_stage6_status": "MISSING_GOOGLE_AI_3_FILE",
+  "agent_files_audit": {
+    "A0_GOOGLE_AI_3": "MISSING_GOOGLE_AI_3_FILE",
+    "A1_GOOGLE": "MISSING_GOOGLE_FILE",
+    "A2_GOOGLE_AI_2": "14122026_GOOGLE_2.md",
+    "A3_GOOGLE_AI_4": "14122026_GOOGLE_AI_4.md",
+    "A4_GOOGLE_AI_5": "14122026_GOOGLE_AI_5.md",
+    "naming_status": "STANDARD_OK"
+  },
+  "a4_risk_audit": {
+    "a4_agent_id": "A4_GOOGLE_AI_5",
+    "a4_source_file": "14122026_GOOGLE_AI_5.md",
+    "audit_mode": "POST_HOC_COMPARISON_ONLY",
+    "independent_verification_status": "NOT_INDEPENDENTLY_VERIFIED",
+    "provider_family_review_mode": "SPEC_COMPLIANCE_REVIEW",
+    "a4_veto_active": true,
+    "reconciliation_status": "BLOCKED_BY_RECONCILIATION"
+  },
+  "runtime_status": "RUNTIME_UNVERIFIED",
+  "write_capability": "LOCAL_WORKSPACE_ONLY",
+  "market_regime": "HIGH_VOLATILITY",
+  "macro_quality_status": "DELAYED",
+  "macro_context_status": "WARNING",
+  "macro_context_warning": [
+    "CPI_NOV2026_3.7PCT_YOY",
+    "PAYEMS_NOV2026_-6K_COOLING",
+    "INDPRO_MIXED_PRE_DEC_G17"
+  ],
+  "phase_1_locks": {
+    "LIVE_EXECUTION_ALLOWED": false,
+    "AUTO_EXECUTE_DEFAULT": false,
+    "PHASE_1_CORE_ONLY": true,
+    "ENABLE_PYRAMIDING": false,
+    "ENABLE_ASYMMETRIC_TPSL": false,
+    "ENABLE_CAPITAL_ROTATION": false,
+    "ENABLE_S_VOLUME_INST": false,
+    "ENABLE_S_VALUATION": false
+  },
+  "system_parameters": {
+    "CALIBRATION_MODE": "COLD_START",
+    "calibration_evidence_status": "UNVERIFIED_DEFAULT_COLD_START",
+    "L2_L3_DATA_AVAILABLE": false,
+    "KELLY_ENABLED": false,
+    "CASH_DEFAULT": "T-BILL_4W"
+  },
+  "macro_cross_sector_scores": {
+    "calculation_method": "NOT_EXECUTED",
+    "calculation_status": "NOT_COMPUTED",
+    "S_macro_regime_78_6": null,
+    "S_cross_asset_78_6": null,
+    "S_sector_78_7_by_symbol": {},
+    "S_Regime_78A_6": null,
+    "S_Regime_coverage": "BLOCKED"
+  },
+  "horizons_summary": {
+    "canonical_78_5": ["1D", "5D", "20D"],
+    "canonical_forecast_status": "NOT_AVAILABLE",
+    "operational_non_canonical": ["3M"]
+  },
+  "three_month_scenarios": [
+    {
+      "symbol": "GOOGL",
+      "is_canonical_78_5": false,
+      "scenario_only": true,
+      "scenario_logic_status": "PREPARED_ASSUMPTIONS_ONLY",
+      "calculation_method": "NOT_EXECUTED",
+      "calculation_status": "NOT_AVAILABLE",
+      "independent_verification_status": "NOT_INDEPENDENTLY_VERIFIED",
+      "current_price": 268.85,
+      "source_url": "https://www.investing.com",
+      "source_type": "TERTIARY_FALLBACK",
+      "published_at": "2026-12-11T21:00:00Z",
+      "available_at": "2026-12-11T21:00:00Z",
+      "asof_date": "2026-12-11",
+      "retrieved_at": "2026-12-14T23:08:00Z",
+      "revision_no": 1,
+      "quality_status": "DELAYED",
+      "direction": "NEUTRAL",
+      "bear_target_price": null,
+      "base_target_price": null,
+      "bull_target_price": null,
+      "assumptions": {
+        "growth": "Q3 2026 %25 YoY gelir ve Google Cloud ivmesinin sürmesi",
+        "margin": "Yüksek AI CapEx amortisman baskısına karşı çekirdek arama marjı koruması",
+        "valuation": "US10Y %4.86 ortamında çoklu sıkışma duyarlılığı",
+        "macro": "VIX 24.61 ve S&P 500 < 50-SMA altında seçici teknoloji fiyatlaması"
+      },
+      "invalidation_conditions": "Q4 2026 Cloud büyüme yavaşlaması veya antitröst/regülasyon şoku"
+    },
+    {
+      "symbol": "META",
+      "is_canonical_78_5": false,
+      "scenario_only": true,
+      "scenario_logic_status": "PREPARED_ASSUMPTIONS_ONLY",
+      "calculation_method": "NOT_EXECUTED",
+      "calculation_status": "NOT_AVAILABLE",
+      "independent_verification_status": "NOT_INDEPENDENTLY_VERIFIED",
+      "current_price": 687.34,
+      "source_url": "https://investor.atmeta.com",
+      "source_type": "INSTITUTIONAL",
+      "published_at": "2026-12-11T21:00:00Z",
+      "available_at": "2026-12-11T21:00:00Z",
+      "asof_date": "2026-12-11",
+      "retrieved_at": "2026-12-14T23:08:00Z",
+      "revision_no": 1,
+      "quality_status": "DELAYED",
+      "direction": "BULLISH",
+      "bear_target_price": null,
+      "base_target_price": null,
+      "bull_target_price": null,
+      "assumptions": {
+        "growth": "Q3 2026 %26 YoY reklam geliri ivmesi",
+        "margin": "AI verimliliği vs 2027 CapEx rehberliği",
+        "valuation": "C > SMA50 > SMA200 teknik trend desteği",
+        "macro": "Kredi spreadlerinin 500 bps altında kalması"
+      },
+      "invalidation_conditions": "Q4 2026 CapEx/OpEx rehberliğinde marj bozulması veya SMA50 (~$651) kırılımı"
+    }
+  ],
+  "decisions": [
+    {
+      "symbol": "GOOGL",
+      "scope": "POSITION_SAT",
+      "action": "HOLD",
+      "operational_label": "TUT",
+      "decision_basis": "DATA_SANITY_GUARD_80A4_AND_RECONCILIATION_BLOCK",
+      "reason_codes": ["DATA_SANITY_GUARD_ACTIVATED", "SAT_DATA_WARNING", "PYRAMIDING_DISABLED_PHASE_1", "BLOCKED_BY_RECONCILIATION"],
+      "arfez_score": null,
+      "exit_risk_score": null,
+      "q_final": null,
+      "q_final_status": "NOT_COMPUTED",
+      "calculation_method": "NOT_EXECUTED",
+      "calculation_status": "NOT_COMPUTED",
+      "independent_verification_status": "NOT_INDEPENDENTLY_VERIFIED",
+      "reasons_top3": ["A0 11 alan PositionState eksik", "₺107,844.26 vs $1,840.46 mutabakat farkı", "80A.4 zorla satış yasağı"],
+      "bear_case": "Fiyat 50/200-SMA altında (-%8.18) ve USD portföy ağırlığı %14.82 ile %10 Core sınırını aşıyor.",
+      "conflicting_factors": ["C < SMA50 gözlemi vs eksik Vol/A2 temel teyidi"],
+      "user_override": null,
+      "invalidation_conditions": "A0 mutabakatı ve tam SAT/OHLCV verisi sağlandığında yeniden değerlendirme",
+      "next_evaluation_trigger": "A0_RECONCILIATION_COMPLETED"
+    },
+    {
+      "symbol": "DDOG",
+      "scope": "POSITION_SAT",
+      "action": "HOLD",
+      "operational_label": "TUT",
+      "decision_basis": "DATA_SANITY_GUARD_80A4_AND_RECONCILIATION_BLOCK",
+      "reason_codes": ["DATA_SANITY_GUARD_ACTIVATED", "SAT_DATA_WARNING", "PYRAMIDING_DISABLED_PHASE_1", "BLOCKED_BY_RECONCILIATION"],
+      "arfez_score": null,
+      "exit_risk_score": null,
+      "q_final": null,
+      "q_final_status": "NOT_COMPUTED",
+      "calculation_method": "NOT_EXECUTED",
+      "calculation_status": "NOT_COMPUTED",
+      "independent_verification_status": "NOT_INDEPENDENTLY_VERIFIED",
+      "reasons_top3": ["A0 PositionState eksik", "Mutabakat blokajı", "80A.4 zorla satış yasağı"],
+      "bear_case": "Fiyat 50/200-SMA altında (-%7.66) ve USD portföy ağırlığı %12.54 ile %10 Core sınırını aşıyor.",
+      "conflicting_factors": ["Q3 %35 YoY gelir büyümesi vs teknik zayıflık ve eksik runtime"],
+      "user_override": null,
+      "invalidation_conditions": "A0 mutabakatı ve tam SAT/OHLCV verisi sağlandığında yeniden değerlendirme",
+      "next_evaluation_trigger": "A0_RECONCILIATION_COMPLETED"
+    },
+    {
+      "symbol": "META",
+      "scope": "POSITION_SAT",
+      "action": "HOLD",
+      "operational_label": "TUT",
+      "decision_basis": "DATA_SANITY_GUARD_80A4_AND_PYRAMIDING_LOCK",
+      "reason_codes": ["DATA_SANITY_GUARD_ACTIVATED", "SAT_DATA_WARNING", "PYRAMIDING_DISABLED_PHASE_1", "BLOCKED_BY_RECONCILIATION"],
+      "arfez_score": null,
+      "exit_risk_score": null,
+      "q_final": null,
+      "q_final_status": "NOT_COMPUTED",
+      "calculation_method": "NOT_EXECUTED",
+      "calculation_status": "NOT_COMPUTED",
+      "independent_verification_status": "NOT_INDEPENDENTLY_VERIFIED",
+      "reasons_top3": ["C > SMA50 > SMA200 pozitif trend (+%8.38)", "ENABLE_PYRAMIDING=false", "Mutabakat blokajı"],
+      "bear_case": "Communication Services %26.48 (>%25) ve tekil %11.66 (>%10 Core) yoğunlaşma riski.",
+      "conflicting_factors": ["Güçlü teknik trend vs sektör/pozisyon ağırlık aşımı"],
+      "user_override": null,
+      "invalidation_conditions": "A0 mutabakatı ve tam SAT/OHLCV verisi sağlandığında yeniden değerlendirme",
+      "next_evaluation_trigger": "A0_RECONCILIATION_COMPLETED"
+    },
+    {
+      "symbol": "SKHY",
+      "scope": "POSITION_SAT",
+      "action": "HOLD",
+      "operational_label": "TUT",
+      "decision_basis": "DATA_SANITY_GUARD_80A4_AND_ADR_VALIDATION",
+      "reason_codes": ["DATA_SANITY_GUARD_ACTIVATED", "SAT_DATA_WARNING", "PYRAMIDING_DISABLED_PHASE_1", "BLOCKED_BY_RECONCILIATION"],
+      "arfez_score": null,
+      "exit_risk_score": null,
+      "q_final": null,
+      "q_final_status": "NOT_COMPUTED",
+      "calculation_method": "NOT_EXECUTED",
+      "calculation_status": "NOT_COMPUTED",
+      "independent_verification_status": "NOT_INDEPENDENTLY_VERIFIED",
+      "reasons_top3": ["A0 PositionState eksik", "10:1 ADR <252g tarihçe doğrulama ihtiyacı", "Mutabakat blokajı"],
+      "bear_case": "USD ağırlığı %11.25 (>%10) ve KRW/HBM döngüsellik + kısa kotasyon tarihçesi riski.",
+      "conflicting_factors": ["Q3 rekor K-IFRS sonucu (+%4.61) vs <252g ADR tarihçesi"],
+      "user_override": null,
+      "invalidation_conditions": "A0 mutabakatı ve 252G KRX/ADR eşdeğer seri doğrulaması",
+      "next_evaluation_trigger": "A0_RECONCILIATION_COMPLETED"
+    },
+    {
+      "symbol": "MU",
+      "scope": "CANDIDATE_AL",
+      "action": "WAIT",
+      "operational_label": "BEKLE",
+      "decision_basis": "TEMPORARY_GATE_OR_DATA_LOCK",
+      "reason_codes": ["EVENT_OR_REGIME_LOCK", "COLD_START_LOCK", "BLOCKED_PENDING_A0_REWORK", "BLOCKED_BY_RECONCILIATION", "DATA_QUALITY"],
+      "arfez_score": null,
+      "exit_risk_score": null,
+      "q_final": null,
+      "q_final_status": "NOT_COMPUTED",
+      "calculation_method": "NOT_EXECUTED",
+      "calculation_status": "NOT_COMPUTED",
+      "independent_verification_status": "NOT_INDEPENDENTLY_VERIFIED",
+      "reasons_top3": ["17.12.2026 bilançosu EARNINGS_BLACKOUT_DAYS=5 engeli", "COLD_START_LOCK & A0/A4 blokajı", "STALE fiyat (10.12.2026)"],
+      "bear_case": "Bilanço öncesi belirsizlik, SMA50/SMA200 altı seyir ve $765.01 fiyatın portföy %7 limitini (%128.83) aşması.",
+      "conflicting_factors": ["AI bellek talebi vs analist düşüşleri ve bilanço karartması"],
+      "user_override": null,
+      "invalidation_conditions": "17.12.2026 bilanço + 30 dk cooldown sonrası, A0/A4 blokajı kalktığında",
+      "next_evaluation_trigger": "POST_2026_12_17_EARNINGS_AND_A0_READY"
+    },
+    {
+      "symbol": "CRM_COF_ETR_AEE_INTC_LNT_XEL_MCHP_CRWV_CG_TPG_TTMI_BGC_GLXY_CENX_SONO_RUN_VRNS_SYNA_PAYO_ABCL",
+      "scope": "CANDIDATE_AL",
+      "action": "WAIT",
+      "operational_label": "BEKLE",
+      "decision_basis": "TEMPORARY_GATE_OR_DATA_LOCK",
+      "reason_codes": ["COLD_START_LOCK", "BLOCKED_PENDING_A0_REWORK", "BLOCKED_BY_RECONCILIATION", "DATA_QUALITY"],
+      "arfez_score": null,
+      "exit_risk_score": null,
+      "q_final": null,
+      "q_final_status": "NOT_COMPUTED",
+      "calculation_method": "NOT_EXECUTED",
+      "calculation_status": "NOT_COMPUTED",
+      "independent_verification_status": "NOT_INDEPENDENTLY_VERIFIED",
+      "reasons_top3": ["A0 Aşama-6 onayı ve A1 eksik", "A4 RECONCILIATION_REQUIRED & COLD_START_LOCK", "10.12.2026 STALE fiyat ve 0 .py RUNTIME_UNVERIFIED"],
+      "bear_case": "Canlı PIT OHLCV, XBRL, S_news motoru, L1 NBBO ve 252G VaR olmadan giriş kör risk taşır.",
+      "conflicting_factors": ["Evren uygunluğu vs runtime/kalibrasyon/mutabakat eksikliği"],
+      "user_override": null,
+      "invalidation_conditions": "A0/A1 teslimi, mutabakat, canlı PIT veri ve kalibrasyon kapısı geçildiğinde",
+      "next_evaluation_trigger": "A0_READY_FOR_A5_SYNTHESIS"
+    },
+    {
+      "symbol": "EMXC_ACHR_TE_SUNB_CCJ_ITT_BWA_ALH_NATL_CRBG_OGE_AA_CLS_DPC_BXMT_ACCV_YARW_BCBP",
+      "scope": "CANDIDATE_AL",
+      "action": "REJECT",
+      "operational_label": "RED",
+      "decision_basis": "STRUCTURAL_UNIVERSE_EXCLUSION_76_7",
+      "reason_codes": ["UNIVERSE_OUT_OF_SCOPE"],
+      "arfez_score": null,
+      "exit_risk_score": null,
+      "q_final": null,
+      "q_final_status": "NOT_COMPUTED",
+      "calculation_method": "NOT_EXECUTED",
+      "calculation_status": "NOT_COMPUTED",
+      "independent_verification_status": "SOURCE_CONSISTENCY_REVIEW",
+      "reasons_top3": ["EMXC ETF kapsam dışı", "ACHR/TE < $5.0 & NYSE", "12 NYSE S&P 500 dışı + 3 NASDAQ <252g/<$20M ADV"],
+      "bear_case": "Faz-1 çekirdek evren filtrelerini (NASDAQ/S&P 500, >=$5, >=$20M ADV, >=252g) sağlamaz.",
+      "conflicting_factors": [],
+      "user_override": null,
+      "invalidation_conditions": "S&P 500 endeksine alınma veya >=$5 / >=$20M ADV / >=252g şartlarının sağlanması",
+      "next_evaluation_trigger": "NEXT_SP500_REBALANCE_OR_252D_MILESTONE"
+    }
+  ],
+  "evidence_records": [
+    {
+      "metric_or_claim_id": "VIX_CLOSE_2026_12_14",
+      "symbol_or_scope": "MACRO",
+      "value": 24.61,
+      "source_url": "https://www.cboe.com",
+      "source_type": "OFFICIAL_MACRO_FRED_BLS_CBOE",
+      "published_at": "2026-12-14T21:15:00Z",
+      "available_at": "2026-12-14T21:15:00Z",
+      "asof_date": "2026-12-14",
+      "retrieved_at": "2026-12-14T23:08:00Z",
+      "revision_no": 1,
+      "quality_status": "DELAYED",
+      "calculation_method": "NOT_EXECUTED",
+      "calculation_status": "COMPUTED",
+      "independent_verification_status": "SOURCE_CONSISTENCY_REVIEW"
+    },
+    {
+      "metric_or_claim_id": "SP500_VS_SMA50_2026_12_14",
+      "symbol_or_scope": "MACRO",
+      "value": 6984.58,
+      "source_url": "https://www.investing.com",
+      "source_type": "TERTIARY_FALLBACK",
+      "published_at": "2026-12-14T21:00:00Z",
+      "available_at": "2026-12-14T21:00:00Z",
+      "asof_date": "2026-12-14",
+      "retrieved_at": "2026-12-14T23:08:00Z",
+      "revision_no": 1,
+      "quality_status": "DELAYED",
+      "calculation_method": "NOT_EXECUTED",
+      "calculation_status": "COMPUTED",
+      "independent_verification_status": "SOURCE_CONSISTENCY_REVIEW"
+    },
+    {
+      "metric_or_claim_id": "CPI_YOY_NOV_2026",
+      "symbol_or_scope": "MACRO_CONTEXT",
+      "value": 3.7,
+      "source_url": "https://www.bls.gov",
+      "source_type": "OFFICIAL_MACRO_FRED_BLS_CBOE",
+      "published_at": "2026-12-10T13:30:00Z",
+      "available_at": "2026-12-10T13:30:00Z",
+      "asof_date": "2026-11-30",
+      "retrieved_at": "2026-12-14T23:22:00Z",
+      "revision_no": 1,
+      "quality_status": "DELAYED",
+      "calculation_method": "NOT_EXECUTED",
+      "calculation_status": "COMPUTED",
+      "independent_verification_status": "SOURCE_CONSISTENCY_REVIEW"
+    },
+    {
+      "metric_or_claim_id": "PAYEMS_MOM_NOV_2026",
+      "symbol_or_scope": "MACRO_CONTEXT",
+      "value": -6000,
+      "source_url": "https://www.bls.gov",
+      "source_type": "OFFICIAL_MACRO_FRED_BLS_CBOE",
+      "published_at": "2026-12-04T13:30:00Z",
+      "available_at": "2026-12-04T13:30:00Z",
+      "asof_date": "2026-11-30",
+      "retrieved_at": "2026-12-14T23:22:00Z",
+      "revision_no": 1,
+      "quality_status": "DELAYED",
+      "calculation_method": "NOT_EXECUTED",
+      "calculation_status": "COMPUTED",
+      "independent_verification_status": "SOURCE_CONSISTENCY_REVIEW"
+    },
+    {
+      "metric_or_claim_id": "DTB4WK_RATE_2026_12_10",
+      "symbol_or_scope": "CASH_DEFAULT_T_BILL_4W",
+      "value": 4.11,
+      "source_url": "https://fred.stlouisfed.org/series/DTB4WK",
+      "source_type": "OFFICIAL_MACRO_FRED_BLS_CBOE",
+      "published_at": "2026-12-10T21:00:00Z",
+      "available_at": "2026-12-10T21:00:00Z",
+      "asof_date": "2026-12-10",
+      "retrieved_at": "2026-12-14T23:11:00Z",
+      "revision_no": 1,
+      "quality_status": "DELAYED",
+      "calculation_method": "NOT_EXECUTED",
+      "calculation_status": "COMPUTED",
+      "independent_verification_status": "SOURCE_CONSISTENCY_REVIEW"
+    }
+  ],
+  "spec_conflicts": [
+    "WEEKLY_LOSS_STRUCTURAL_-0.10_VS_B80_TABLE",
+    "SPREAD_AVG_OHLCV_PROXY_0.10_VS_1.0",
+    "EDGE_0.002_B77_ADIM10_VS_B79B2",
+    "QUALITY_7_VS_6_ENUM_76_9_VS_EK_O_1_4",
+    "STOP_MULTIPLIER_REGIME_UNDEFINED_79_1"
+  ],
+  "unverified_or_incomplete": [
+    "MISSING_GOOGLE_AI_3_FILE",
+    "MISSING_GOOGLE_FILE",
+    "BLOCKED_BY_RECONCILIATION_107844TRY_VS_1840USD",
+    "RUNTIME_UNVERIFIED_0_PY_FILES",
+    "STALE_WATCHLIST_PRICES_2026_12_10",
+    "MISSING_252D_OHLCV_AND_L1_NBBO",
+    "PIT_MEMBERSHIP_UNVERIFIED"
+  ]
+}
