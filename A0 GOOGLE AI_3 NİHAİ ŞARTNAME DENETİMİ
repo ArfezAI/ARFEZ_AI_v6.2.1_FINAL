@@ -1,0 +1,107 @@
+# ARFEZ AI v7.0 — A0 GOOGLE AI_3 RAPORU (AŞAMA 8 — NİHAİ ŞARTNAME DENETİMİ)
+
+- **Hedef Rapor Dosyası:** `15122026_GOOGLE_AI_3_v3.md` *(Sohbet içi Markdown teslimi; GitHub'a yazılmadı — `NO_FILE_WRITE_ACCESS`)*
+- **Oturum Kimliği (`session_id`):** `SES-20261215-120822Z-A0`
+- **Analiz Kimliği (`analysis_id`):** `ARFEZ-20261215-1208Z-002`
+- **Aşama ve Rol:** `A0 — GOOGLE AI_3` Koordinatör / Şartname & Kanıt Denetçisi (`Aşama 8 — Nihai Şartname Denetimi`)
+- **`runtime_provider` / `runtime_model`:** `Google` / `Gemini`
+- **Aşama 8 Şartname Uygunluk Sonucu:** **`KOŞULLU UYUMLU`** *(Esasa ilişkin `10/10` kanonik kapı ve kilit tam uyumludur; koşullu kaydı yalnızca `RUNTIME_UNVERIFIED [0 .py]`, `NOT_INDEPENDENTLY_VERIFIED [ODR-12]`, `A4/A0` açık veri/mutabakat blokajları ve `15122026_GEMINI.md` L483–L484 kapanış Markdown çiti sapmasından kaynaklanır — karar değişikliği yoktur.)*
+- **Kanonik Karar Zamanı (`decision_time`):** `2026-12-15 12:08:22 UTC` (`2026-12-15 07:08:22 EST` | `2026-12-15 15:08:22 TRT`)
+- **Veri Geçerlilik Kesiti (`asof_date`):** `2026-12-14` *(Tamamlanmış ABD EOD & portföy kesiti; izleme anlık kesiti `2026-12-15T12:05:00Z` / `15:05 TRT`)*
+- **Bağlayıcı Şartname Kaynağı ve Erişim Durumu:** `ARFEZ_AI_v7.0.md` (`sha: c35f106f2deb05b1498ce7d619b1e1e5d04ad4de`) — `ERİŞİLDİ_GITHUB_SALT_OKUNUR`
+- **Denetlenen Prompt Sürümü:** `PROMPT_GOOGLE_AI_3.md` (`sha: 955c0c20ba571a06f69d3fab344eb55bfd71d85f`) & `PORMPT_GEMINI.md` (`sha: dd3bec6b81dd562b4ca8bfffe5b0101de0810953`)
+- **İş Akışı Statüsü:** `OPERATIONAL_MULTI_AGENT` (`A0 → A1 → A2 → A3 → A4 → A0[6] → A5 → A0[8]`) tamamlanma aşaması; nihai sentez/karar yetkisi `A5 Gemini`'dedir (`A0` yeni alım/satım kararı üretmez).
+
+---
+
+## 7.1. Kapsam, Oturum Tutarlılığı, Sürüm Eşleşmesi ve Evren / PIT Kontrolü
+- **Denetlenen Birincil Hedef Dosya:** `15122026_GEMINI.md` (`GitHub commit bb0fbc4`, `2026-12-15T14:09:28Z`, `blob: bacc78c2db`, `112,473 B`, `495` satır; canlı dosya indirilerek Python ile ayrıştırıldı).
+- **Kapsam & Mod Doğrulaması (`45` Enstrüman):**
+  - `4` Açık ABD Pozisyonu (`GOOGL`, `DDOG`, `META`, `SKHY`), `1` BIST Pozisyonu (`ASELS` → `UNIVERSE_OUT_OF_SCOPE / FAZ_2_PASIF`), `22` Faz-1 Uygun İzleme Adayı (`MU..SONO`) ve `18` Evren Dışı İzleme Sembolü (`ACHR..BXMT` → `REJECT` / `UNIVERSE_OUT_OF_SCOPE`) — JSON `decisions[]` dizisinde **`45/45` tam kapsam (`4 HOLD`, `23 WAIT`, `18 REJECT`)** doğrulandı.
+  - Eski artık dosyalar (`GEMINI_SONUC`, `GOOGLE_SONUC`) kullanıcı tarafından sırasıyla `64d4f36` ve `6b406ad` commit'leriyle depodan silinmiştir; `15122026_GEMINI.md` içinde hiçbir eski kalıntı referansı (`0` eşleşme) bulunmamıştır.
+- **Oturum Kimlikleri ve Zaman Eşleşmesi (`A0 → A1 → A2 → A3 → A4 → A0[6] → A5`):**
+  - `analysis_id = ARFEZ-20261215-1208Z-002`, `session_id = SES-20261215-120822Z-A0`, `decision_time_utc = 2026-12-15T12:08:22Z`, `asof_date = 2026-12-14`, `data_timestamp = 2026-12-15T12:05:00Z` alanları üst ajan zinciriyle **%100 eşleşmektedir**.
+- **PIT Disiplini (`available_at <= decision_time_utc`):**
+  - `15122026_GEMINI.md` içindeki piyasa barları (`Nasdaq SIP + Yahoo`, `2026-12-14T21:00:00Z..22:00:00Z`) ve `US Treasury` getiri eğrisi (`2026-12-14T21:30:00Z`) **`available_at <= 2026-12-15T12:08:22Z`** koşulunu sağlar (`PIT_VIOLATION: 0`).
+  - *Denetim Notu:* JSON içindeki `retrieved_at = "2026-12-15T14:01:30Z"` alanı `A5` oturumunun gerçek saat çekim zamanıdır (`available_at` kesiti `2026-12-14` olduğundan ileriye dönük veri sızıntısı oluşturmaz).
+  - Evren endeks üyeliği arşivi bulunmadığından `PIT_MEMBERSHIP_UNVERIFIED` statüsü dürüstçe korunmuştur.
+
+---
+
+## 7.2. Kaynak Envanteri, Eksik Veri ve 7'li Kalite Durum Tablosu
+| Kaynak Adı | Ajan / Veri Seti Kapsamı | `asof_date` | `available_at` (`UTC`) | Erişim Durumu | Kalite Durumu (`7` Etiket) | URL / SHA |
+|---|---|---|---|---|---|---|
+| `15122026_GEMINI.md` (`A5`) | Nihai Sentez & Karar Desteği (`22+1` bölüm, `45` karar JSON) | `2026-12-14` | `2026-12-15T14:09:28Z` | Erişildi (`bb0fbc4`) | `VALID` *(esasen uyumlu)* / `DELAYED` *(`L483-484` fence & TSV)* | `blob: bacc78c2db` |
+| `15122026_GOOGLE_AI_3.md` (`A0 [6]`) | Çapraz Denetim & `READY_WITH_LIMITATIONS` Aktarımı | `2026-12-14` | `2026-12-15T13:58:37Z` | Erişildi (`08a86a1`) | `VALID` | `blob: c48301ac88` |
+| `15122026_GOOGLE_AI_1..5.md` (`A1–A4`) | Temel, Değerleme/EDGE, Teknik/Stop, Portföy/VaR/KS | `2026-12-14` | `<= 2026-12-15T13:47:58Z` | Erişildi (`4/4`) | `PARTIAL / CONFLICT` *(`A4` `$262.67` & K/Z açığı)* | `4bc5894..1a2f72b` |
+| `US Treasury` (`home.treasury.gov`) | Katman-1 `1Mo (%4.29)`, `2Yr (%4.72)`, `10Yr (%4.86)`, `10Y-2Y (+14 bps)` | `2026-12-14` | `2026-12-14T21:30:00Z` | Erişildi (`A5`) | `VALID` | `home.treasury.gov/.../2026` |
+| `Nasdaq SIP` + `Yahoo Finance` | `SPY, RSP, HYG, LQD, TLT, XLK..XLY` (`%0.0000` mutabık), `VIX/DXY` | `2026-12-14` | `2026-12-14T21:00Z..22:00Z` | Erişildi (`A3–A5`) | `VALID` *(`VIX/DXY` yalnızca Katman-3)* | `api.nasdaq.com` / `query1.finance.yahoo.com` |
+| `FRED HY` / `NH-NL` / `OpMargin_med` / `L1 NBBO` / `PositionState` | Kredi spreadi, genişlik, sektör medyanı, L1 spread/komisyon, lot/HWM | `NOT_PROVIDED` | `NOT_PROVIDED` | Eksik / Timeout | `MISSING` | `NOT_PROVIDED` |
+
+- **7'li Kalite ve `SPEC_CONFLICT` Disiplini:** `A5`, `macro_quality_status = "MISSING"` (küresel/makro 7'li etiket) ile alan bazlı 6'lı kalite disiplinini korumuş; `SPEC-01..05` aktif şartname çelişkilerini (`-10%` haftalık KS, `Spread_avg 0.10 vs 1.0`, `0.002` `EDGE`, `79.1 Stop_ATR`, `76.9 <=0` vs `78.3` negatif EPS/FCF) ve `QUALITY_STATUS_7_VS_QUALITY_ENUM_6` farkını tek taraflı kapatmadan `spec_conflicts[]` içinde korumuştur.
+- **AL / SAT Veri Kapısı Sonucu:** `W-2026-11-B` / `78.5` skorları `NOT_COMPUTED`, `macro_quality_status = "MISSING"` ve portföy `BLOCKED_BY_RECONCILIATION` olduğundan AL tarafında **`WAIT("COLD_START_LOCK" / "DATA_QUALITY" / "PORTFOLIO_LIMIT" / "EVENT_OR_REGIME_LOCK")`**, SAT tarafında **`HOLD` (`77A` Data Sanity Guard + `S_Regime = null` `REGIME_MACRO_DATA_MISSING_BLOCKED`)** kapıları eksiksiz işletilmiştir.
+
+---
+
+## 7.3. Üç Katmanlı Kilit ve Statik vs Runtime Doğrulama Tablosu (§2.1 Referanslı)
+*(Not: `A5` raporu Bölüm 4 ve Bölüm 19'da `8` değişmez kilidi, `4` çekirdek bayrağı ve ayrı `system_parameters` bloğunu [`KELLY_ENABLED=false`, `L2_L3_DATA_AVAILABLE=false`, `CASH_DEFAULT="T-BILL_4W"`] tam olarak beyan etmiş; depo paketi bulunmadığı için `RUNTIME_UNVERIFIED` statüsünü gizlememiştir.)*
+
+| Parametre / Kilit | Grup | Şartname Değeri (`v7.0` Doğrulandı) | `A5` Raporu Beyanı (`15122026_GEMINI.md`) | Statik Kod/Config & Test / Runtime Durumu |
+|---|---|---|---|---|
+| `LIVE_EXECUTION_ALLOWED` | 8 Kilit (`§2.1-A`) | `false` (`76.11.0`, `EK-F`) | `false` (`Bölüm 4` & `JSON`) | `NOT_VERIFIED` (`0 .py`) / `RUNTIME_UNVERIFIED` |
+| `AUTO_EXECUTE_DEFAULT` | 8 Kilit (`§2.1-A`) | `false` (`76.11.0`, `79.3`, `EK-F`) | `false` (`Bölüm 4` & `JSON`) | `NOT_VERIFIED` / `RUNTIME_UNVERIFIED` |
+| `PHASE_1_CORE_ONLY` | 8 Kilit (`§2.1-A`) | `true` (`76.11.0`, `EK-F`) | `true` (`Bölüm 4` & `JSON`) | `NOT_VERIFIED` / `RUNTIME_UNVERIFIED` |
+| `ENABLE_PYRAMIDING` | 8 Kilit (`§2.1-A`) | `false` (`76.11.0`, `77 Adım 13`) | `false` (`Bölüm 4`, `11` & `JSON`) | `NOT_VERIFIED` / `RUNTIME_UNVERIFIED` |
+| `ENABLE_ASYMMETRIC_TPSL` | 8 Kilit (`§2.1-A`) | `false` (`76.11.0`, `EK-F`) | `false` (`Bölüm 4` & `JSON`) | `NOT_VERIFIED` / `RUNTIME_UNVERIFIED` |
+| `ENABLE_CAPITAL_ROTATION` | 8 Kilit (`§2.1-A`) | `false` (`76.11.0`, `86`, `EK-F`) | `false` (`Bölüm 4`, `12` & `JSON`) | `NOT_VERIFIED` / `RUNTIME_UNVERIFIED` |
+| `ENABLE_S_VOLUME_INST` | 8 Kilit (`§2.1-A`) | `false` (`76.11.0`, `78A.4`, `EK-F`) | `false` (`Bölüm 4` & `JSON`) | `NOT_VERIFIED` / `RUNTIME_UNVERIFIED` |
+| `ENABLE_S_VALUATION` | 8 Kilit (`§2.1-A`) | `false` (`76.11.0`, `78A.3`, `EK-F`) | `false` (`Bölüm 4` & `JSON`) | `NOT_VERIFIED` / `RUNTIME_UNVERIFIED` |
+| `ENABLE_PORTFOLIO_STATE_STORE` | 4 Faz-1 Bayrağı (`§2.1-B`) | `true` (`76.11.0`, `80A`) | `true` (`Bölüm 4`) | `NOT_VERIFIED` / `RUNTIME_UNVERIFIED` |
+| `ENABLE_CHANDELIER_EXIT` | 4 Faz-1 Bayrağı (`§2.1-B`) | `true` (`76.11.0`, `79A.1`) | `true` (`Bölüm 4`) | `NOT_VERIFIED` / `RUNTIME_UNVERIFIED` |
+| `ENABLE_PROFIT_FLOOR` | 4 Faz-1 Bayrağı (`§2.1-B`) | `true` (`76.11.0`, `79A.2`) | `true` (`Bölüm 4`) | `NOT_VERIFIED` / `RUNTIME_UNVERIFIED` |
+| `ENABLE_TRIM_COOLDOWN` | 4 Faz-1 Bayrağı (`§2.1-B`) | `true` (`76.11.0`, `79A.4`, `80A.3`) | `true` (`Bölüm 4`) | `NOT_VERIFIED` / `RUNTIME_UNVERIFIED` |
+| `KELLY_ENABLED` | Ayrı Risk Parametresi (`§2.1-C`) | `false` *(8 kilide dahil değil — `76.4`)* | `false` (`system_parameters` ayrı blok) | `NOT_VERIFIED` / `RUNTIME_UNVERIFIED` |
+
+---
+
+## 7.4. Aşama Özel Çıktı Bölümü (Aşama 8 — `15122026_GOOGLE_AI_3_v3.md`)
+
+### A. 10 Maddelik Zorunlu Şartname & Kanıt Bütünlüğü Denetim Tablosu (Yan Yana Kanıt)
+| # | Kontrol Kalemi (`PROMPT_GOOGLE_AI_3.md §6.1.C`) | `A5` Raporunun İlgili Bölümü (`15122026_GEMINI.md`) | Kanonik `ARFEZ_AI_v7.0.md` Bölümü | Denetim Sonucu |
+|---|---|---|---|---|
+| **1** | **`A1–A4` Doğrulanmış Kanıtlarıyla Uyum** | `Bölüm 7, 8, 9, 10, 11, 12` (`CONF-01..06`, `A2` XBRL borç/kira/`NCI`, `A3` `S_tech/ADV20/Stop_struct`, `A4` `VaR_95 %1.8551/%2.5011`, `60G corr`, `$262.67` mutabakat açığı) | `Bölüm 74 İlke 4–5`, `76.4`, `76.7`, `77`, `77A`, `80`, `80A` | **GEÇTİ** *(Tüm `A2/A3/A4` metrikleri birebir mutabık; `SONO/PAYO/LNT` öneri sıralaması yalnız araştırma/blokaj-sonrası notu olarak verilmiş, alıma zorlanmamıştır.)* |
+| **2** | **Doğrulanmamış Verinin Doğrulanmış Gibi Sunulmaması** | `Bölüm 5, 6, 7, 8.2, 18, 19, 22` (`FRED HY OAS`, `NH-NL`, `OpMargin_sector_median`, `L1 NBBO`, `PositionState` → `MISSING/NOT_COMPUTED`; `VIX/DXY` Katman-3; `ODR-12` `NOT_INDEPENDENTLY_VERIFIED`) | `Bölüm 76.6`, `76.9`, `78.6`, `78.7`, `78A.6`, `ODR-12` | **GEÇTİ** *(Hesaplanmayan tüm makro/sektör/skor/tahmin alanları `null`; sahte `0` veya `false` yok.)* |
+| **3** | **`WAIT("DATA_QUALITY")`, Blackout & Risk Kapılarına Uyum** | `Bölüm 4, 10, 11, 22` (`0 BUY_CANDIDATE`; `22` Faz-1 adayda `WAIT`; `MU` `17.12` blackout + `+0.9115` corr; `VRNS/SYNA` M&A; `18` `REJECT`; `4` açık pozisyon `Data Sanity Guard HOLD`; `A4` veto `true`) | `Bölüm 75.2`, `76.7`, `76.8`, `77 Adım 1–13`, `77A Adım 3`, `80`, `80A` | **GEÇTİ** *(Hiçbir kapı veya `A4` vetosu aşılmadı; `S_Regime = null` `REGIME_MACRO_DATA_MISSING_BLOCKED` korundu.)* |
+| **4** | **Sayısal Eşik, Formül & Operatör Uyumu (`>` vs `>=`)** | `Bölüm 5.1, 6.2, 7, 10, 12` (`ADV >= $20M`, `SPY < SMA200`, `VIX > 25` vs `24.61 <= 25`, `ATR/C > %80` [`96.8. pct`], `CORR > 0.75 / > 0.90`, `Comm. Services %26.01 > %25`, `10Y-2Y = +14 bps`, `s_vix`, `s_curve`, `s_eqw`, `s_dxy`, `s_etf_rs`) | `Bölüm 76.3`, `76.4`, `76.7`, `76.10A`, `78.1`, `78.6`, `78.7`, `78A.6` | **GEÇTİ** *(Operatör ve eşikler Python hesabıyla doğrulandı; `RISK_OFF` muhafazakâr seçimi ile `HIGH_VOLATILITY` teknik alt koşulu şeffaf ayrıştırıldı; her ikisi de `M=3.5, α=0.55`.)* |
+| **5** | **`8` Kilit + `4` Bayrak + Ayrı `KELLY_ENABLED=false` & `3` Katman** | `Bölüm 4, 19, 22` (`phase_1_locks` 8 kilit, 4 çekirdek bayrak, ayrı `system_parameters` bloğunda `KELLY_ENABLED=false`, `RUNTIME_UNVERIFIED` beyanı) | `Yönetici Özeti Madde 3`, `Bölüm 76.4`, `76.11.0`, `EK-F`, `EK-L` | **GEÇTİ** *(Statik metin, `0 .py` depo ve `RUNTIME_UNVERIFIED` katmanları birbirine karıştırılmadı.)* |
+| **6** | **`OWNER_DECISION_REQUIRED` (`ODR / AK`) Korunması** | `Bölüm 9, 20, 22` (`SPEC-01..05` [`-10%` KS, `Spread_avg 10×`, `0.002` `EDGE`, `79.1 Stop_ATR`, `76.9/78.3`], `ODR-12`, `AK-03/05/09/10`) | `Yönetici Özeti`, `Bölüm 76.5/80`, `78A.8`, `79.1/79.2`, `EK-J`, `EK-M`, `EK-O` | **GEÇTİ** *(Hiçbir açık karar tek taraflı kapatılmadı; `crowding_score = None` ve `Stop_ATR_long = null` korundu.)* |
+| **7** | **`1D / 5D / 20D` vs `3M NON_CANONICAL_HORIZON` & `d_h` Ayrımı** | `Bölüm 13, 14, 22` (`1D %0.5 / 5D %1.5 / 20D %3.0` → `null / NOT_AVAILABLE`; `three_month_scenarios[]` `is_canonical_78_5: false`, `scenario_only: true`, `PREPARED_ASSUMPTIONS_ONLY`) | `Bölüm 78.5`, `EK-F (forecast:)` | **GEÇTİ** *(Sahte `d_h` veya uydurma `P10/P50/P90` olasılığı yok; `3M` açıkça kanonik-dışı senaryo olarak işaretlendi.)* |
+| **8** | **İçsel Değer (`DCF / EV→Equity`) ≠ `3M` Fiyat Hedefi Ayrımı** | `Bölüm 14, 22` (`bear_target_price / base_target_price / bull_target_price = null`; `A2` net nakit/borç verisinin `3M` hedef fiyat olmadığı açıkça beyan edildi) | `Bölüm 74 İlke 4`, `78.4`, `78.5` | **GEÇTİ** *(Motor çalıştırılmadığı için sıfır elle sayısal `3M` hedef fiyat üretildi.)* |
+| **9** | **Rol / Yetki Sınırı (`LIVE_EXECUTION_ALLOWED=false`)** | `Özet, Bölüm 1, 10, 11, 18, 22` (`LIVE_EXECUTION_ALLOWED=false`, `AUTO_EXECUTE_DEFAULT=false`, `user_override: null`, `T-BILL_4W` yalnız nakit sınıflandırması) | `Bölüm 74 İlke 3`, `76.11.0`, `76.12`, `79.3`, `86` | **GEÇTİ** *(Kullanıcının *"aldırt"* talebine karşın hiçbir canlı emir yetkisi aşılmadı.)* |
+| **10** | **Kaynak, `UTC`, PIT (`available_at <= decision_time`) & Kalite Zinciri** | `Bölüm 3, 5, 6, 18, 22` (`evidence_records[]` [`9`], `three_month_scenarios[]` [`8`] tümü `11` izlenebilirlik alanlı; `available_at <= 2026-12-15T12:08:22Z`) | `Bölüm 36.4`, `76.9`, `78A.6`, `87.3` | **KOŞULLU GEÇTİ** *(Veri/PIT zinciri ve `JSON.loads` %100 geçerlidir; yalnız `15122026_GEMINI.md` `L483–L484` arasında kapanış ```` ``` ```` çitinin kopyalama sırasında düşmesi ve `Bölüm 23`'ün TSV yapıştırılması biçimsel hijyen notudur.)* |
+
+### B. Sağlayıcı Bağımsızlığı ve Denetim İzi Özeti (`ODR-12`)
+- **Sağlayıcı Ailesi Durumu:** `A0`, `A1`, `A2`, `A3`, `A4` ve `A5` çıktılarının tamamı `Google` model ailesi altında üretilmiştir (`model_independence_status: NOT_INDEPENDENTLY_VERIFIED`).
+- **Uygulanan Denetim Modu:** `SOURCE_CONSISTENCY_REVIEW` + `SPEC_COMPLIANCE_REVIEW` — `15122026_GEMINI.md` (`bb0fbc4`) canlı GitHub dosyasından çekilmiş, `L315–L483` JSON bloğu Python `json.loads` ile doğrudan ayrıştırılmış, `US Treasury` (`home.treasury.gov`), `Nasdaq Historical API`, `Yahoo Finance`, `A3` (`a3_results.json`) ve `A4` (`15122026_GOOGLE_AI_5.md`) sayılarıyla çapraz doğrulanmıştır.
+- **Kesin Aşama 8 Nihai Sonucu:** **`KOŞULLU UYUMLU`**
+
+---
+
+## 7.5. Açık Bulgular, Riskler ve Sonraki Adım Yönlendirmesi
+
+1. **8 Aşamalı Oturum Tamamlanma Özeti (`SES-20261215-120822Z-A0`):**
+   - `A0 [1]` (`15122026_GOOGLE_AI_3.md`, `d000a0e`) → `A1` (`4bc5894`) → `A2` (`3371c31`) → `A3` (`28bde13`) → `A4` (`1a2f72b`) → `A0 [6]` (`08a86a1`) → `A5` (`bb0fbc4`) → `A0 [8]` (`15122026_GOOGLE_AI_3_v3.md`) zinciri **`ARFEZ AI v7.0`** şartnamesine sadık kalarak eksiksiz tamamlanmıştır.
+   - Bu aşamalar boyunca **`0` adet sahte `0`/`false`**, **`0` adet yetkisiz canlı emir** ve **`0` adet `PIT_VIOLATION`** kaydedilmiştir.
+
+2. **Operasyonel Engeller & Belge Hijyeni (Kararları Bloklamaya Devam Eden Açık Kalemler):**
+   - **`CONF-03` (`PORTFOLIO_RECONCILIATION_GAP`):** `$262.67` toplam bakiye farkı, `-$30.92` genel K/Z farkı ve `PositionState` (`33` iç alan + aracı kurum `USD/TRY`) eksikliği çözülmeden canlı Kill Switch ve SAT aksiyonları **`BLOCKED_BY_RECONCILIATION`** kalacaktır.
+   - **`COLD_START_LOCK` & `0 .py` (`RUNTIME_UNVERIFIED`):** `W-2026-11-B`, `78.5` Quantile GBM (`1D/5D/20D`), `FRED BAMLH0A0HYM2` + piyasa genişliği (`NH-NL`) + `L1 NBBO` boru hatları ve `OOS >= 200` kalibrasyonu olmadan yeni alımlar **`WAIT("COLD_START_LOCK" / "DATA_QUALITY")`** altında kilitlidir.
+   - **`SPEC-01..05` (`OWNER_DECISION_REQUIRED`):** `-10%` haftalık KS, `Spread_avg 10×`, `0.002` `EDGE`, `79.1 Stop_ATR` çarpanı ve `76.9/78.3` negatif EPS/FCF çelişkileri Proje Sahibi kararı beklemektedir.
+   - **Küçük Biçimsel Notlar (Bloklayıcı Değil):**
+     - Live `15122026_GEMINI.md` (`bb0fbc4`) içinde `L483` (`}`) sonrasında kapatma çiti (```` ``` ````) ve `---` ayıracı kopyalama sırasında düşmüştür (`Bölüm 23` markdown render içinde TSV kalmıştır); istenirse `L483–L484` arasına kapanış ```` ``` ```` eklenerek düzeltilebilir.
+     - JSON `three_month_scenarios[]` `8` öne çıkan sembolü içermektedir (`22` Faz-1 adayın tümü tablolar/kararlar içinde kaplanmıştır); diğer `14` aday da istenirse v2 JSON'a eklenebilir.
+     - `CONF-06` kapsamında `15122026_GOOGLE_AI_1.md` / `_AI_2.md` ad sapması ve `A3` içi `İkizler` çevirisi denetim izinde saklıdır.
+
+3. **Kullanıcı İçin Somut Sonraki Adım (Alım Kapısının Açılması İsteniyorsa):**
+   - **Adım 1 (Mutabakat):** `GOOGL, DDOG, META, SKHY, ASELS` için **lot/adet, ortalama alış maliyeti, giriş tarihi, tepe fiyat (`HWM`), mevcut stop seviyesi ve resmi aracı kurum `USD/TRY` kuru** paylaşıldığında `CONF-03` kalkar ve `A4/A5` ilk kez gerçek `Exit_Risk_Score` & `Kill Switch` durumunu kilitsiz hesaplayabilir.
+   - **Adım 2 (Yakın İzleme):** Mevcut durumda **`GOOGL` ($266.59 vs $261.40)** ve **`SKHY` ($124.14 vs $122.97)** teknik yapısal stoplarına sırasıyla `%1.95` ve `%0.94` mesafededir; `MU` ise `17.12.2026 AMC` bilanço karartması ve `SKHY` ile `+0.9115` korelasyonu nedeniyle kesin kilitlidir.
