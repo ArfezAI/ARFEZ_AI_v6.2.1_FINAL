@@ -1,0 +1,217 @@
+ARFEZ AI v7.0 — GitHub Açık Kaynak Araştırma, Doğrulama ve Sentez Raporu
+Bağlayıcı Referans: arfezai2/ARFEZ_AI_v6.2.1_FINAL deposundaki ARFEZ_AI_v7.0 şartnamesi
+Kapsam Sınırı: Bu çalışma salt araştırma ve doğrulama aşamasıdır. Mevcut uygulama/Python motoru dosyalarına dokunulmamış, veritabanı/sunucu kurulmamış, ARFEZ'in kanonik AL/SAT/WAIT kuralları, formülleri, eşikleri ve 8/8 güvenlik kilidi (LIVE_EXECUTION_ALLOWED: false, AUTO_EXECUTE_DEFAULT: false, PHASE_1_CORE_ONLY: true, ENABLE_PYRAMIDING: false, ENABLE_ASYMMETRIC_TPSL: false, ENABLE_CAPITAL_ROTATION: false, ENABLE_S_VOLUME_INST: false, ENABLE_S_VALUATION: false) değiştirilmemiştir.
+Aşama 1 — ARFEZ_AI_v7.0 İçinden Çıkarılan Eksik Kapasite Listesi (RUNTIME_UNVERIFIED / EXTERNAL_DATA_REQUIRED)
+ARFEZ_AI_v7.0 (EK-L.2, EK-M, Bölüm 76.7.1, 78.2, 78.4, 78.5, 78.6–78.8, 79A.1, 81–81A) incelendiğinde sistemin kuralları matematiksel olarak tanımlı olmakla birlikte şu alanlarda çalışma-zamanı doğrulaması ve canlı veri eksikliği bulunmaktadır:
+Tarihsel Piyasa Verisi ve Backtest (Bölüm 81 & 81A): PIT (available_at <= decision_time) uyumlu tarihsel fiyat akışı, kısmi gerçekleşme, slippage (SLIPPAGE_BP=0.0005), gap-through stop ve 81A 4'lü Walk-Forward Ablation (A→B→C→D) çalıştırılamamıştır (RUNTIME_UNVERIFIED).
+Teknik İndikatör ve Chandelier Exit Doğrulaması (Bölüm 78.2, 78A.2–78A.3, 79A.1): RSI(14), MACD, ADX(14)/±DI, ATR(14), EMA(20)/SMA(50/200), Chandelier Exit (k=22, M=3.0) ve parabolik uzama (Z_price, D_ATR) hesaplarının gerçek OHLCV serileriyle çapraz doğrulaması eksiktir.
+Temel Analiz, DCF, WACC ve SEC EDGAR XBRL (Bölüm 76.7.1, 78.4, AK-06): GOOGL (CIK 0001652044), DDOG (CIK 0001561550), META (CIK 0001326801), SKHY (CIK 0002120882 / 1:10 ADS) için canlı SEC XBRL çekimi, tam EV → Equity köprüsü ve sektör adaptörleri (Banka P/TBV, Sigorta P/BV, GYO P/AFFO+NAV) EXTERNAL_DATA_REQUIRED durumundadır.
+Portföy Risk Yönetimi (Bölüm 79, EK-F): Tek işlem risk bütçesi (%1.0), Historical VaR 95/99 (%2.5 / %4.0), korelasyon sınırları (0.75 / 0.90), drawdown kademeleri (-8%/-12%/-15%) ve ön-işlem doğrulama zincirinin gerçek portföy ekstresi/60G korelasyon mutabakatı eksiktir.
+İstatistiksel Doğrulama ve Kalibrasyon (Bölüm 78.5, 81.5, 81A): Isotonic Regression kalibrasyonu, OOS_FORECAST vs OOS_TRADE ayrımı, Newey-West HAC / Lo SE, Deflated Sharpe Ratio (DSR), PBO < 0.50, blok-bootstrap (B=10,000, L=20) ve Brier Score çalıştırılmamıştır.
+Haber, Makroekonomi ve NEW WORLD RADAR (Bölüm 76.7.1, 78.6–78.8): VIX, DGS10-DGS2, BAMLH0A0HYM2, INDPRO/PAYEMS/CPI PIT akışı ve Neden → Ekonomik Etki → Sektör → Şirket → Kâr → Nakit Akışı → Beklenti → Sermaye Akışı → Fiyat 9 halkalı nedensel zinciri otomatik işleyen araç eksiktir.
+Aşama 2–4 — Bağımsız Ajan Araştırma Raporları (12 Maddelik Standart Format)
+Ajan 1 — Tarihsel Veri ve Backtest
+Durum:
+ml4t/backtest: B — Hazır araç var, veri eksik
+QuantConnect/Lean: B — Hazır araç var, veri eksik (kısmi tarihsel veri mevcut, güncel veri eksik)
+Araştırılan ARFEZ ihtiyacı: Bölüm 81/81A walk-forward backtest, emir gerçekleşme simülasyonu (NEXT_BAR, kısmi dolum, komisyon, slippage, market impact), stop-loss/trailing stop ve look-ahead bias (available_at <= decision_time) kontrolü.
+Bulunan GitHub projeleri ve doğrudan bağlantıları:
+ml4t/backtest: https://github.com/ml4t/backtest
+QuantConnect/Lean: https://github.com/QuantConnect/Lean
+stefan-jansen/machine-learning-for-trading: https://github.com/stefan-jansen/machine-learning-for-trading
+ranaroussi/yfinance: https://github.com/ranaroussi/yfinance
+Lisans ve bakım durumu:
+ml4t/backtest: MIT Lisansı, son güncelleme 2026-12-10, aktif bakım.
+QuantConnect/Lean: Apache-2.0 Lisansı, 23.041 yıldız, son güncelleme 2026-12-15, kurumsal aktif bakım.
+ranaroussi/yfinance: Apache-2.0 Lisansı, 26.170 yıldız, son güncelleme 2026-12-14, aktif bakım.
+Projenin gerçekten sunduğu hazır özellikler:
+ml4t/backtest kaynak kodunda (src/ml4t/backtest/execution/, risk/position/, core/): NEXT_BAR / SAME_BAR ayrımı, StopLoss / TrailingStop, ExecutionLimits ile kısmi dolum (partial fills), komisyon/slippage/market impact modelleri ve LIMITATIONS.md içinde açık look-ahead bias uyarıları doğrulanmıştır.
+QuantConnect/Lean: SecurityPortfolioManager.cs ile çoklu varlık muhasebesi, split/temettü (corporate actions) düzeltmesi, New → Submitted → Filled → Canceled emir yaşam döngüsü ve C#/Python algoritmik yürütme motoru sunar.
+Hazır veri veya örneklerin durumu:
+ml4t/backtest içindeki src/ml4t/backtest/example_data/ (equity.csv, etf.csv, future.csv, fx.csv, crypto_perp.csv) incelendi: her dosya yalnızca 19 satır (başlık + 2 varlık × 9 gün, 2024-01-02..2024-01-12, yapay tam sayı kapanışlar: AAPL=188, 190). Gerçek tarihsel piyasa verisi değildir.
+QuantConnect/Lean içindeki Data/equity/usa/daily/ incelendi: 21 gerçek ABD günlük hisse/ETF ZIP dosyası mevcuttur (spy.zip ve aapl.zip: 1998-01-02–2021-03-31, 5.849 işlem günü; googl.zip: 2014-04-03–2021-03-31, 1.761 işlem günü). Ancak veri 2021-03-31 tarihinde sonlanmaktadır ve survivorship-free tam 40–60 hisseli ARFEZ evrenini kapsamaz.
+Çalıştırılabilen hesaplamalar: ml4t/backtest için Python >=3.12 ve polars/numpy/pandas/ml4t-specs/pandas-market-calendars gerekir (mevcut Python 3.11.2 ortamında çalıştırılamadı). QuantConnect/Lean C#/.NET Core veya Docker altyapısı gerektirir; ancak içindeki Data/equity/usa/daily/*.zip dosyaları standart Python zipfile ile doğrudan okunabilmektedir.
+Üretilen gerçek sonuçlar: QuantConnect/Lean deposundan spy.zip (19980102–20210331, 5.849 bar, $97.36 → $396.33), aapl.zip (5.849 bar) ve googl.zip (20140403–20210331, 1.761 bar) gerçek tarih/fiyat aralıkları doğrudan doğrulandı. Tam portföy backtesti ve 81A ablation çalıştırılamadı.
+Sonuç üretilemeyen konular ve veri eksiklikleri: 2021-04-01 sonrası güncel günlük/intraday OHLCV verisi, delisted (survivorship-free) hisseler, geçmiş bid/ask spread ve asof_date / available_at PIT zaman damgalı kurumsal aksiyon akışı eksiktir.
+ARFEZ v7.0 ile uyumluluk: ml4t/backtest, NEXT_BAR zorlaması ve look-ahead engelleyici yaşam döngüsü (on_prepare gelecek erişim reddi) ile Bölüm 76.9 & 81.3'e yapısal olarak uyumludur; ancak LIMITATIONS.md uyarınca split/temettü düzeltmesini kendi yapmaz, ARFEZ'in Data Sanity Guard katmanına muhtaçtır.
+Sınırlamalar ve riskler: ml4t/backtest'te tek para birimi varsayımı ve bar-içi High/Low sıralama belirsizliği (EOD gap-through senaryosu için bar-path politikası gerektirir). Lean verisi 2021'de biter ve yalnızca 21 sembol içerir.
+ARFEZ açısından kullanım önerisi: ml4t/backtest (MIT), Bölüm 81/81A simülasyonları için birincil referans motor adayıdır; QuantConnect/Lean mimari ve 1998–2021 ABD test arşivi referansı olarak tutulmalıdır.
+Kaynak kodu ve dokümantasyon referansları: ml4t/backtest/LIMITATIONS.md, ml4t/backtest/src/ml4t/backtest/example_data/, QuantConnect/Lean/Data/equity/usa/daily/, QuantConnect/Lean/Common/Securities/SecurityPortfolioManager.cs.
+Ajan 2 — Teknik Analiz
+Durum: B — Hazır araç var, veri eksik
+Araştırılan ARFEZ ihtiyacı: Bölüm 78.2 (S_tech), 78A.2 (S_Trend), 78A.3 (S_Momentum) ve 79A.1 (Chandelier Exit k=22, M=3.0) kapsamındaki RSI, MACD, Bollinger Bands, ADX, ATR, Stochastic, Momentum, trend/volatilite, destek/direnç ve Chandelier Exit hesapları.
+Bulunan GitHub projeleri ve doğrudan bağlantıları:
+xgboosted/pandas-ta-classic: https://github.com/xgboosted/pandas-ta-classic (eski twopirllc/pandas-ta GitHub'da 404 Not Found dönmektedir)
+TA-Lib/ta-lib-python: https://github.com/TA-Lib/ta-lib-python
+bukosabino/ta: https://github.com/bukosabino/ta
+QuantConnect/Lean (Indicators/): https://github.com/QuantConnect/Lean/tree/master/Indicators
+Lisans ve bakım durumu:
+pandas-ta-classic: MIT, 501 yıldız, son güncelleme 2026-12-15.
+ta-lib-python: BSD-2-Clause, 12.529 yıldız, son güncelleme 2026-12-05.
+bukosabino/ta: MIT, 5.285 yıldız, son güncelleme 2026-03-18.
+Projenin gerçekten sunduğu hazır özellikler:
+pandas-ta-classic kaynak ağacı (pandas_ta_classic/) doğrudan incelendi: rsi.py, macd.py, mom.py, stoch.py, adx.py, atr.py, bbands.py dosyaları mevcuttur. Kritik bulgu: Depo ağacında chandelier.py adlı ayrı bir dosya tespit edilmemiştir (cksp / ce sürüm ve dokümantasyon notlarında anılsa da dosya bazlı doğrulamada mevcut değildir); aynı şekilde QuantConnect/Lean/Indicators/ içinde de yerleşik ChandelierExit.cs yoktur (Maximum + AverageTrueRange ile oluşturulmaktadır).
+ta-lib-python ve bukosabino/ta: RSI, MACD, BBANDS, ADX, ATR, STOCH, MOM standarttır; ancak hiçbiri hazır Chandelier Exit veya otomatik destek/direnç kırılım seviyesi sunmaz.
+Hazır veri veya örneklerin durumu: Teknik kütüphaneler OHLCV verisi içermez; harici OHLCV DataFrame gerektirir.
+Çalıştırılabilen hesaplamalar: Mevcut ortamda numpy/pandas/ta-lib kurulu olmadığı için çalıştırılamamıştır.
+Üretilen gerçek sonuçlar: Çalıştırılmış teknik analiz portföy sonucu üretilememiştir (Durum B).
+Sonuç üretilemeyen konular ve veri eksiklikleri: Güncel 40–60 hisseli evrenin split/temettü uyumlu OHLCV serileri ve S_Trend içindeki adx14_prev, plus_di_prev alanlarının PIT quality_status == "VALID" verileri eksiktir.
+ARFEZ v7.0 ile uyumluluk (Formül Farklarının Açık Ayrımı):
+RSI/ADX/ATR (Wilder RMA vs EMA): bukosabino/ta ve bazı kütüphaneler varsayılan olarak farklı ilk değer (seeding) veya EMA kullanabilir; ARFEZ Bölüm 79A.1 kaynak olarak J. Welles Wilder (1978) yöntemini esas alır (TA-Lib Wilder RMA ile uyumlu).
+ARFEZ S_tech & S_Momentum Özel Formülleri: Standart kütüphanelerde clip((RSI(14)-50)/30, -1, +1) (ve güçlü trendde +0.7 tavanı), Z_price = (C_t - EMA(C,50)) / σ(C,50), D_ATR = (C_t - EMA(C,50)) / ATR(14) ve EMA(20) > SMA(50) > SMA(200) ayrık puanlaması hazır değildir.
+Chandelier Exit & Stop Ayrımı: ARFEZ'de Chandelier Exit = max(H_{t-22..t}) - M × ATR(14) (Bölüm 79A.1) SAT trailing stop katmanıdır; giriş Stop_struct ve Profit Floor ile max() üzerinden birleşir ve asla gevşetilmez. Harici kütüphanelerdeki cksp veya ters stop formülleri ARFEZ'in yerini alamaz.
+Eksik Önceki Dönem Yasağı (P0-05): ARFEZ'de adx14_prev eksikse mevcut adx14 ikame edilmez; kütüphanelerin fillna=True seçenekleri kesinlikle kapalı tutulmalıdır.
+Sınırlamalar ve riskler: fillna varsayılanları eksik veriyi sıfır/ortalamayla doldurma yasağını ihlal edebilir.
+ARFEZ açısından kullanım önerisi: Ham indikatör primitifleri (RSI, MACD, ADX, +DI/-DI, ATR, EMA, SMA) için TA-Lib (hız ve Wilder uyumu) veya pandas-ta-classic (saf Python/Pandas); ARFEZ skorları ve Chandelier Exit için ise şartnamedeki deterministik formüller doğrudan kullanılmalıdır.
+Kaynak kodu ve dokümantasyon referansları: xgboosted/pandas-ta-classic/pandas_ta_classic/{momentum,trend,volatility}/, bukosabino/ta/ta/, TA-Lib/ta-lib-python, QuantConnect/Lean/Indicators/.
+Ajan 3 — Temel Analiz ve Değerleme
+Durum:
+dgunning/edgartools + doğrudan SEC EDGAR XBRL API: A/B (SEC API canlı erişim doğrulandı; tam DCF değerleme için eksik piyasa/sektör medyan verileri nedeniyle B)
+JerBouma/FinanceToolkit: B — Hazır araç var, veri eksik (ücretsiz API kısıtlı)
+Araştırılan ARFEZ ihtiyacı: Bölüm 78.3 (S_fund), 78.4 (DCF, WACC, FCFF/FCFE, EV → Equity köprüsü, P/TBV, P/BV, P/AFFO), sektör karşılaştırmaları ve AK-06 SEC EDGAR XBRL doğrulaması.
+Bulunan GitHub projeleri ve doğrudan bağlantıları:
+dgunning/edgartools: https://github.com/dgunning/edgartools
+JerBouma/FinanceToolkit: https://github.com/JerBouma/FinanceToolkit
+DogInfantry/sellside-research-engine: https://github.com/DogInfantry/sellside-research-engine
+sec-edgar/sec-edgar: https://github.com/sec-edgar/sec-edgar
+Lisans ve bakım durumu:
+dgunning/edgartools: MIT, 2.971 yıldız, son güncelleme 2026-12-15, çok aktif.
+JerBouma/FinanceToolkit: MIT, 5.630 yıldız, son güncelleme 2026-12-14, çok aktif.
+DogInfantry/sellside-research-engine: README'de Apache-2.0 (GitHub API lisans alanı NOASSERTION — depo içi LICENSE dosyası doğrulama gerektirir), 9 yıldız, son güncelleme 2026-12-15.
+sec-edgar/sec-edgar: Apache-2.0, 1.429 yıldız, son güncelleme 2025-12-09.
+Projenin gerçekten sunduğu hazır özellikler:
+edgartools: 10-K, 10-Q, 8-K belgelerinden doğrudan XBRL bilanço, gelir tablosu ve nakit akışı tablolarını (company.get_financials()) ücretsiz ve API anahtarsız çeker.
+FinanceToolkit: toolkit.models altında hazır WACC (CAPM + ülke ERP), DCF, ters DCF ve EV/EBITDA, P/E, ROIC gibi 150+ oran hesaplar.
+sellside-research-engine: SEC EDGAR XBRL + Yahoo Finance + FRED/ECB verilerini birleştirerek Bear/Base/Bull DCF, ters DCF ve sektör taraması yapan uçtan uca bir araştırma boru hattıdır.
+Hazır veri veya örneklerin durumu: SEC EDGAR API (https://data.sec.gov/api/xbrl/companyfacts/) tamamen ücretsizdir (yalnızca HTTP User-Agent başlığı ister). FinanceToolkit ise tam kapsam için Financial Modeling Prep (FMP) API anahtarına dayanır (ücretsiz plan: günde 250 istek, son 5 yıl, yalnızca yıllık ve ABD borsaları).
+Çalıştırılabilen hesaplamalar: Doğrudan Python urllib ile canlı SEC EDGAR XBRL API sorgusu çalıştırılmıştır.
+Üretilen gerçek sonuçlar: https://data.sec.gov/api/xbrl/companyfacts/CIK0001652044.json uç noktasından Alphabet Inc. (GOOGL) için HTTP 200 yanıtı alındı; dei, us-gaap (550 XBRL etiketi), ecd, ffd taksonomilerinin canlı erişilebilir olduğu doğrulandı. (Eksik güncel hisse fiyatı, konsensüs büyüme ve sektör medyan/MAD serileri varsayımla tamamlanmayacağı için tam DCF adil değer hesabı yapılmadı.)
+Sonuç üretilemeyen konular ve veri eksiklikleri: ABD dışı/yabancı ihraççıların (SKHY 1:10 ADS / Kore 20-F veya yerel raporlama) tam XBRL karşılaştırılabilirliği, güncel GICS alt-sektör medyan/MAD değerleri (OpMargin_sector_median, growth_sector_median) ve Lease Liabilities, Unfunded Pension, Diluted Shares kalemlerinin PIT zaman damgalı eksiksiz mutabakatı veri eksikliği nedeniyle açık kalmaktadır.
+ARFEZ v7.0 ile uyumluluk:
+SBC ve Nakit Çift Sayımı: ARFEZ Bölüm 78.4 uyarınca FCFF hesabında Stock-Based Compensation (SBC) geri eklenmez; nakit yalnızca EV → Equity köprüsünde eklenir. Hazır DCF araçlarının (örn. FinanceToolkit, sellside-research-engine) varsayılan FCFF tanımlarında SBC'nin geri eklenip eklenmediği tek tek denetlenmeden ARFEZ'e alınamaz.
+Sektör Adaptörleri (P0-06): Banka (P/TBV, ROTCE/COE), Sigorta (P/BV, Combined Ratio) ve GYO/REIT (P/AFFO, NAV) için FCFF ve EV/EBITDA YASAKTIR (NOT_APPLICABLE_FOR_SECTOR). Genel amaçlı DCF araçları finans şirketlerine yanlışlıkla FCFF uygularsa ARFEZ kuralıyla çelişir.
+Terminal Büyüme Kilidi: g < WACC ve g <= 0.025 (DCF_TERMINAL_GROWTH_CAP) zorunludur.
+Sınırlamalar ve riskler: XBRL etiketleri şirketler arası isim farkı gösterir; edgartools ham çekim için çok güçlüdür ancak ARFEZ'in EV → Equity köprüsü (preferred, NCI, unfunded pension, lease ayrımı) ek haritalama gerektirir.
+ARFEZ açısından kullanım önerisi: Birincil SEC XBRL veri erişimi için dgunning/edgartools (MIT) kullanılmalı; oran ve değerleme formüllerinde ARFEZ Bölüm 78.3/78.4 sektör adaptörleri referans alınarak FinanceToolkit yalnızca ikincil kıyaslama aracı olarak değerlendirilmelidir.
+Kaynak kodu ve dokümantasyon referansları: dgunning/edgartools/edgar/, JerBouma/FinanceToolkit/financetoolkit/, https://data.sec.gov/api/xbrl/companyfacts/CIK0001652044.json.
+Ajan 4 — Portföy Riski
+Durum: HasibVortex369/riskkit — A — Gerçek sonuç üretildi (not: örnek portföy senaryoları üzerinden; gerçek broker ekstresi için B)
+Araştırılan ARFEZ ihtiyacı: Bölüm 79, 80, EK-F kapsamındaki pozisyon boyutlandırma, drawdown kademeleri, stop yönetimi, korelasyon kısıtları, ön-işlem doğrulama (PreTradeValidator) ve tarihsel VaR / CVaR (Expected Shortfall) hesapları.
+Bulunan GitHub projeleri ve doğrudan bağlantıları:
+HasibVortex369/riskkit: https://github.com/HasibVortex369/riskkit
+ml4t/backtest (src/ml4t/backtest/risk/): https://github.com/ml4t/backtest/tree/main/src/ml4t/backtest/risk
+QuantConnect/Lean (Portfolio/ & Risk/): https://github.com/QuantConnect/Lean
+Lisans ve bakım durumu:
+HasibVortex369/riskkit (riskkit-quant v0.4.2): MIT Lisansı, son güncelleme 2026-07-02, 5 yıldız (küçük/genç proje, tam tipli ve testli saf Python).
+Projenin gerçekten sunduğu hazır özellikler (kaynak kodu doğrulandı):
+PositionSizer (sizing.py): Volatilite ayarlı sabit kesirli boyutlandırma, isteğe bağlı Half-Kelly tavanı, max_notional_pct mutlak sınırı, kelly_fraction, volatility_target_size, inverse_vol_weights.
+DrawdownManager (drawdown.py): High-water-mark drawdown takibi, 4 kademeli boyut kısma + minimum skor yükseltme + recovery_ramp + 7 günlük yuvarlanan haftalık zarar duraklatması.
+StopEngine (stops.py): Yalnızca sıkılaşan (tighten-only) çoklu stop yığını: initial, breakeven, trailing_atr, trailing_ema, chandelier (girişten beri highest_since_entry ile), structure, psar, time_stop_bars, volatility.
+CorrelationGuard (correlation.py): Statik korelasyon grupları (bağımlılıksız) + yuvarlanan getiri korelasyonu ile dinamik gruplama (opsiyonel pandas).
+PreTradeValidator (validator.py): Spread, orderbook derinliği, ATR sıçraması, veri tazeliği (max_quote_age_sec), sektör/toplam maruziyet ve portföy ısısı (heat) kapıları.
+metrics.py: Saf standart kütüphane ile value_at_risk (Historical VaR) ve conditional_value_at_risk (Expected Shortfall).
+Hazır veri veya örneklerin durumu: riskkit/examples/ altında 7 çalıştırılabilir örnek script (pipeline.py, risk_manager.py, multi_asset_book.py vb.) bulunmaktadır; harici API gerektirmez (dependencies = []).
+Çalıştırılabilen hesaplamalar: Bu ortamda PYTHONPATH=/tmp/arfez_research/riskkit/src python3 ile pipeline.py, risk_manager.py ve multi_asset_book.py fiilen çalıştırılmıştır.
+Üretilen gerçek sonuçlar (örnek senaryo çıktıları — gerçek portföy sonucu değildir):
+pipeline.py: TRADE — 4.0000 units, risk 0.08%, tier 0 → düşük skorda NO TRADE — vetoed: score_ok → haftalık kayıp limitinde NO TRADE — drawdown halt: weekly loss limit — 24h pause.
+risk_manager.py: Temiz long 4.0000 units @ stop 98.0 (risk 0.08%); korelasyonlu varlıkta correlation_ok vetosu; zayıf sinyalde score=55 >= 70 vetosu; günlük %2.00 kayıpta daily_loss_ok ve drawdown halt vetosu.
+multi_asset_book.py: 5 varlıkta ters volatilite ağırlıkları (MSFT 30.0%, AAPL 26.6%, XOM 21.8%, BTC/USDT 12.0%, ETH/USDT 9.6%); portföy sepetinde AAPL ve XOM %10'ar pay alırken MSFT %15 sektör tavanı (projected 20.00% vs cap 15.0%) nedeniyle reddedildi (final exposure 20.0% | heat 0.40%).
+Sonuç üretilemeyen konular ve veri eksiklikleri: Kullanıcı portföyünün (GOOGL, DDOG, SKHY, META) gerçek broker ekstresi ve 60 günlük tarihsel getiri matrisi mevcut olmadığı için ARFEZ portföyü üzerinde canlı VaR/CVaR ve 60G korelasyon sonucu üretilememiştir.
+ARFEZ v7.0 ile uyumluluk ve farklar:
+Sürüş/Risk Bütçesi: riskkit, ardışık kayıp/drawdown kademelerinde PositionSizer içinde risk oranını dinamik küçültür ve isteğe bağlı Kelly kullanır. ARFEZ Bölüm 79.2'de ise SINGLE_TRADE_RISK_PCT = 0.01 sabittir (KELLY_ENABLED = false), stop tamponu lotu küçültür ama risk bütçesini kısarak çift cezalandırma yapmaz; Kill Switch (DAILY_LOSS -2%/-4%/-6%, MAX_DD -8%/-12%/-15%) bağımsız durum makinesidir (Bölüm 80).
+Chandelier Exit Farkı: riskkit StopEngine.chandelier yalnızca highest_since_entry kullanır; ARFEZ Bölüm 79A.1 ise sabit k = 22 işlem günü penceresi (max(H_{t-22..t})) kullanır ve Profit Floor ile max() olarak birleşir.
+VaR/CVaR Tanımı: riskkit/metrics.py tarihsel VaR ve CVaR hesabı (Historical Simulation), ARFEZ EK-F (VAR_95_DAILY_LIMIT: 0.025, VAR_99_DAILY_LIMIT: 0.040) ile kavramsal olarak doğrudan uyumludur.
+Sınırlamalar ve riskler: Yıldız sayısı düşük (5 yıldız) genç bir kütüphane olduğu için üretimde tek başına güvence değildir; ARFEZ'de kural otoritesi değil yalnızca hesaplama/yöntem referansı olarak kalmalıdır.
+ARFEZ açısından kullanım önerisi: riskkit (metrics.py Historical VaR/CVaR ve correlation.py / validator.py desenleri) dış bağımlılıksız hızlı prototip ve referans hesaplama aracı olarak doğrudan kullanılabilir; ancak tüm eşikler EK-F'den alınmalı ve ARFEZ'in çift-cezalandırma yasağı korunmalıdır.
+Kaynak kodu ve dokümantasyon referansları: HasibVortex369/riskkit/src/riskkit/{metrics,sizing,drawdown,stops,correlation,validator}.py ve examples/{pipeline,risk_manager,multi_asset_book}.py.
+Ajan 5 — İstatistiksel Doğrulama
+Durum: B — Hazır araç var, veri eksik
+Araştırılan ARFEZ ihtiyacı: Bölüm 78.5 (Isotonic Regression, P10–P90 kapsama, pinball loss, Brier/kalibrasyon) ve Bölüm 81/81A (Walk-Forward IS 9m / OOS 3m, OOS_FORECAST vs OOS_TRADE, Monte Carlo blok-bootstrap B=10,000 / L=20, Sharpe, Sortino, MaxDD, DSR, PBO < 0.50, N_eff, Newey-West HAC, Rejim tespiti, Survivorship/Look-ahead bias).
+Bulunan GitHub projeleri ve doğrudan bağlantıları:
+ranaroussi/quantstats: https://github.com/ranaroussi/quantstats
+stefan-jansen/pyfolio-reloaded: https://github.com/stefan-jansen/pyfolio-reloaded
+algomaschine/algomaschine-kit: https://github.com/algomaschine/algomaschine-kit
+yakub268/quant-backtest-framework: https://github.com/yakub268/quant-backtest-framework
+scikit-learn/scikit-learn (IsotonicRegression, brier_score_loss): https://github.com/scikit-learn/scikit-learn
+statsmodels/statsmodels (Newey-West HAC): https://github.com/statsmodels/statsmodels
+hmmlearn/hmmlearn (HMM Rejim Tespiti): https://github.com/hmmlearn/hmmlearn
+Lisans ve bakım durumu:
+quantstats: Apache-2.0, 8.027 yıldız, 2026-11-02.
+pyfolio-reloaded: Apache-2.0, 632 yıldız, 2026-12-13 (eski quantopian/pyfolio yerine aktif sürüm).
+algomaschine-kit: MIT, 9 yıldız, 2026-10-23.
+quant-backtest-framework: MIT, 7 yıldız, 2026-02-17.
+scikit-learn, statsmodels, hmmlearn: BSD-3-Clause, kurumsal/akademik standart kütüphaneler.
+Projenin gerçekten sunduğu hazır özellikler:
+quantstats (quantstats/stats.py, _montecarlo.py): sharpe, sortino, max_drawdown, autocorr_penalty, montecarlo bootstrap simülasyonu, probabilistic_sharpe_ratio.
+algomaschine-kit (amq/afml/, amq/engine/walkforward.py, amq/audit/forensics.py): Purged CV, CPCV, Deflated Sharpe Ratio (DSR), PBO ve look-ahead/selection bias adli denetim modülleri.
+quant-backtest-framework (backtest/walk_forward.py, monte_carlo.py, validation_framework.py, kalshi_backtester.py): Walk-forward, Monte Carlo trade-shuffle/bootstrap, DSR/CPCV ve ikili olasılıklar için Brier Score.
+scikit-learn & statsmodels: ARFEZ EK-F (CALIBRATION_METHOD: "Isotonic Regression") için doğrudan IsotonicRegression / CalibratedClassifierCV / brier_score_loss; Bölüm 81.5.1 için cov_type="HAC" (Newey-West) standart hatası.
+Hazır veri veya örneklerin durumu: Hazır strateji getiri serileri (OOS_TRADE) veya ARFEZ tahmin logları (OOS_FORECAST >= 200) bu projelerde bulunmaz; harici çalıştırılmış backtest/tahmin çıktısı gerektirir.
+Çalıştırılabilen hesaplamalar: numpy/scipy/pandas/statsmodels kurulu olmadığı için çalıştırılamamıştır.
+Üretilen gerçek sonuçlar: Gerçek ARFEZ OOS_TRADE veya OOS_FORECAST serisi bulunmadığından istatistiksel doğrulama sonucu üretilememiştir (Durum B).
+Sonuç üretilemeyen konular ve veri eksiklikleri: 81A 4'lü ablation'dan gelecek tarih-kümeli günlük net portföy getirileri, deneme sayısı 
+ (DSR/PBO için), OOS_FORECAST kayıtları (P10, P50, P90 ve olasılık etiketleri) eksiktir.
+ARFEZ v7.0 ile uyumluluk:
+quantstats i.i.d. varsayımıyla Sharpe hesaplayabilir; ancak ARFEZ Bölüm 81.5.1, T=1.0 yıl (12m OOS) verisinde Lo (2002) formülüyle t > 2.0 şartının matematiksel olarak imkânsız olduğunu (ODR-11) kanıtlamış ve tarih-kümeli net getiri + Newey-West HAC + N_eff zorunluluğu getirmiştir.
+quantstats.utils.download_returns canlı Yahoo verisi çekse de PIT / survivorship-free değildir; Bölüm 81.2'yi ihlal edeceğinden backtest evreni için doğrudan kullanılamaz.
+Sınırlamalar ve riskler: algomaschine-kit ve quant-backtest-framework çok küçük yıldızlı (7–9 yıldız) depolardır; DSR/PBO hesapları mutlaka bağımsız olarak (scipy/statsmodels ile) doğrulanmalıdır.
+ARFEZ açısından kullanım önerisi: Metrik raporlama için quantstats / pyfolio-reloaded (Apache-2.0), kalibrasyon/Brier için scikit-learn (IsotonicRegression), otokorelasyonlu t-stat (N_eff / HAC) için statsmodels, rejim tespiti için hmmlearn, DSR/PBO referansı için algomaschine-kit seçilmelidir.
+Kaynak kodu ve dokümantasyon referansları: ranaroussi/quantstats/quantstats/{stats,_montecarlo}.py, algomaschine/algomaschine-kit/amq/{afml,audit,engine}/, yakub268/quant-backtest-framework/backtest/.
+Ajan 6 — Haber, Makroekonomi ve WORLD RADAR
+Durum:
+Makro zaman serisi & temel haber sınıflandırma: B — Hazır araç var, veri/API anahtarı veya bağlantı eksik
+WORLD RADAR 9 halkalı tam nedensel zincir (Neden → Ekonomik Etki → Sektör → Şirket → Kâr → Nakit Akışı → Beklenti → Sermaye Akışı → Fiyat): C — Uygun hazır araç bulunamadı
+Araştırılan ARFEZ ihtiyacı: Bölüm 78.6 (VIX, DGS10-DGS2, BAMLH0A0HYM2, INDPRO/PAYEMS/CPI, SPY/RSP/DXY), 78.7 (S_sector), 78.8 (S_news kategorik rubrik + kanıt zinciri) ve Bölüm 76.7.1 New World Radar (NWR) nedensel aktarım zinciri.
+Bulunan GitHub projeleri ve doğrudan bağlantıları:
+OpenBB-finance/OpenBB: https://github.com/OpenBB-finance/OpenBB
+mortada/fredapi: https://github.com/mortada/fredapi
+ProsusAI/finBERT: https://github.com/ProsusAI/finBERT
+SanyaB1801/Sentiment-Analysis-of-Financial-News-using-FInBERT: https://github.com/SanyaB1801/Sentiment-Analysis-of-Financial-News-using-FInBERT
+tpetkovich/news_KG: https://github.com/tpetkovich/news_KG
+Lisans ve bakım durumu:
+OpenBB: Apache-2.0 (LICENSE dosyasından doğrulandı; GitHub API NOASSERTION dönüyor), 76.381 yıldız, 2026-11-29.
+fredapi: Apache-2.0, 1.687 yıldız, 2026-01-28.
+finBERT: Apache-2.0, 2.307 yıldız, 2026-10-12.
+tpetkovich/news_KG: MIT, 14 yıldız, 2024-08-01 (eski/prototip).
+Projenin gerçekten sunduğu hazır özellikler:
+OpenBB (openbb-fred, openbb-news) ve fredapi: FRED makro zaman serilerini (VIXCLS, DGS10, DGS2, BAMLH0A0HYM2) standart DataFrame olarak çeker.
+ProsusAI/finBERT: Finansal metinleri yalnızca 3 sınıfa (positive / neutral / negative) ayırır.
+tpetkovich/news_KG: Neo4j/Apache Jena Fuseki bilgi grafiği + LLM (Claude API) ile örnek (mock) finans haberlerini bağlamsallaştıran bir Jupyter prototipidir.
+Hazır veri veya örneklerin durumu: fredapi ve openbb-fred için ücretsiz FRED_API_KEY kaydı gerekir. Bu ortamda anahtarsız https://fred.stlouisfed.org/graph/fredgraph.csv uç noktası test edilmiş ancak zaman aşımına (timeout) uğramıştır. Haber akışları (Benzinga, NewsAPI, KAP vb.) çoğunlukla ücretli API veya düzensiz RSS gerektirir; 8-K/10-K olayları ise SEC EDGAR üzerinden ücretsizdir (edgartools).
+Çalıştırılabilen hesaplamalar: Doğrudan FRED CSV uç noktası sorgusu denendi (zaman aşımı nedeniyle veri çekilemedi); yerel GPU/PyTorch/transformers olmadığı için FinBERT çalıştırılmadı.
+Üretilen gerçek sonuçlar: Makro ve haber katmanında gerçek sonuç üretilememiştir (makro/sentiment için Durum B, WORLD RADAR 9 halkalı nedensel modelleme için Durum C).
+Sonuç üretilemeyen konular ve veri eksiklikleri:
+PIT damgalı (available_at) makro revizyon geçmişi (ALFRED vintage verisi gerekir — standart FRED revize edilmiş son değeri döndürerek look-ahead sızıntısına yol açabilir!).
+Emtia/enerji/faiz/döviz şokunu şirket bazında Kâr → Nakit Akışı → Beklenti → Sermaye Akışı → Fiyat zincirine deterministik bağlayan hazır bir açık kaynak motor yoktur.
+ARFEZ v7.0 ile uyumluluk:
+ARFEZ Bölüm 78.8, ajanların serbest sayısal sentiment puanı uydurmasını yasaklar; yalnızca STRONG_POSITIVE_CATALYST .. SEVERE_NEGATIVE_CATALYST ayrık rubriği ve evidence[] + PIT zaman damgası ister. FinBERT'in ham olasılığı tek başına S_news yerine geçemez.
+Bölüm 76.7.1 uyarınca NWR şirketleri yardımcı araştırma katmanıdır ve doğrudan BUY_CANDIDATE üretemez.
+Makro veride ALFRED (vintage) kullanılmazsa INDPRO/PAYEMS/CPI revizyonları Bölüm 76.9 PIT kuralını bozar.
+Sınırlamalar ve riskler: news_KG ücretli LLM + Neo4j gerektirir ve sahte haber örnekleriyle çalışır. Hazır sentiment araçları olumlu/olumsuz tonu ölçer ama şirket kârlılığına aktarım katsayısını hesaplamaz.
+ARFEZ açısından kullanım önerisi: Makro veri için OpenBB (openbb-fred) veya fredapi + mümkün olan serilerde ALFRED (vintage PIT) uç noktası; birincil kurumsal haber/8-K kanıtı için edgartools kullanılmalıdır. WORLD RADAR'ın 9 halkalı nedensel zinciri için hazır tek bir GitHub çözümü bulunmadığından hibrit yöntem (makro/sektör korelasyonu için statsmodels + sektör/emtia ETF çapraz regresyonu + kanıt zorunlu rubrik) önerilir.
+Kaynak kodu ve dokümantasyon referansları: OpenBB-finance/OpenBB, mortada/fredapi, ProsusAI/finBERT, tpetkovich/news_KG.
+Ajan 7 — Bağımsız Denetim ve Sentez
+Denetim Özeti: Diğer 6 ajanın bulduğu depolar lisans, son güncelleme tarihi, kaynak kod gerçekliği, veri erişimi ve ARFEZ v7.0 uyumu açısından denetlenmiş; aşağıdaki eleme ve doğrulamalar yapılmıştır:
+Araştırılan ARFEZ ihtiyacı: Tüm çalışma kapsamındaki açık kaynak projelerin üretim/araştırma uygunluğu, lisans temizliği, terk edilmiş/sahte/kısıtlı projelerin elenmesi ve ARFEZ v7.0 kilitleriyle çelişen varsayımların ayıklanması.
+Elenen veya Uyarı İşareti Alan Projeler (Doğrudan Kaynak Doğrulamasıyla):
+twopirllc/pandas-ta: ELENDİ — GitHub API üzerinden 404 Not Found döndü (yerine aktif xgboosted/pandas-ta-classic doğrulandı).
+polakowo/vectorbt: ELENDİ / KISITLI — LICENSE.md dosyası "Commons Clause v1.0" içeriyor (ticari kullanım/satış kısıtı; gerçek serbest açık kaynak değil).
+hudson-and-thames/mlfinlab: ELENDİ — 2023-10-02'den beri güncel değil ve NOASSERTION / ticari lisans kısıtlı.
+quantopian/pyfolio: ELENDİ — 2023-12-23'ten beri durmuş (yerine aktif stefan-jansen/pyfolio-reloaded Apache-2.0 doğrulandı).
+Krishhiv/HMM_TR_Alg (0 yıldız, lisans yok) & ItsSawhill/market-regime-detection (2 yıldız, lisans yok): ELENDİ — Açık kaynak lisansı yok (Lisans: None), yasal kullanım riski var.
+tpetkovich/news_KG: ELENDİ — Örnek (mock) haber + ücretli Anthropic API + Neo4j gereksinimi nedeniyle ücretsiz/deterministik kanıta uymuyor.
+pandas-ta-classic Chandelier Exit iddiası: DÜZELTİLDİ — Arama indekslerinde ce anılsa da depo dosya ağacında (pandas_ta_classic/) chandelier.py dosyası doğrulanamadı; ARFEZ'de Chandelier Exit (k=22) kendi formülüyle korunmalıdır.
+JerBouma/FinanceToolkit (MIT): KOŞULLU / TEORİK — Çeyreklik ve global veri için ücretli FMP API anahtarı gerekiyor; ücretsiz katman 250 istek/gün ile sınırlı.
+DogInfantry/sellside-research-engine: KOŞULLU — GitHub API lisans alanı NOASSERTION görünüyor; kod kullanılmadan önce depo içi lisans metni teyit edilmelidir.
+Doğrulanan ve Kullanılabilir Çekirdek Envanter:
+Çalıştırılıp gerçek sonuç alınan (A): HasibVortex369/riskkit (MIT, bağımlılıksız, örnekler çalıştırıldı), QuantConnect/Lean Data/equity/usa/daily/*.zip (Apache-2.0, 1998–2021 gerçek tarih/fiyat verisi okundu), SEC EDGAR XBRL canlı API (data.sec.gov, GOOGL doğrulandı).
+Hazır aracı doğrulanmış, veri/kurulum bekleyen (B): ml4t/backtest (MIT), QuantConnect/Lean motoru (Apache-2.0), TA-Lib/ta-lib-python (BSD-2-Clause), xgboosted/pandas-ta-classic (MIT), bukosabino/ta (MIT), dgunning/edgartools (MIT), ranaroussi/quantstats (Apache-2.0), stefan-jansen/pyfolio-reloaded (Apache-2.0), scikit-learn / statsmodels / hmmlearn (BSD-3-Clause), OpenBB-finance/OpenBB (Apache-2.0), mortada/fredapi (Apache-2.0), ProsusAI/finBERT (Apache-2.0).
+Uygun hazır araç bulunamayan (C): WORLD RADAR'ın 9 halkalı tam nedensel aktarım motoru ve ARFEZ'in özel çoklu-faktör/Chandelier/Profit-Floor karar sentezini birebir içeren hazır proje yoktur.
+Aşama 6 — Nihai Sentez: Bölüm 10 Sorularına Somut Cevaplar
+Bölüm 10 Sorusu	Somut ve Doğrulanmış Cevap
+1. Hangi analizleri artık hazır projeler sayesinde yapabiliyoruz?	Bağımlılıksız tarihsel VaR/CVaR, drawdown kademesi, ön-işlem kontrolü (riskkit); ABD 10-K/10-Q/8-K XBRL veri çekimi (edgartools); standart indikatör primitifleri (TA-Lib, pandas-ta-classic, bukosabino/ta); walk-forward/slippage/kısmi dolum simülasyonu (ml4t/backtest); Sharpe/Sortino/MaxDD/Monte Carlo/Isotonic kalibrasyon/HAC testleri (quantstats, scikit-learn, statsmodels).
+2. Hangi hesaplamalar için gerçek sonuç elde ettik?	(1) riskkit (pipeline.py, risk_manager.py, multi_asset_book.py) çalıştırılarak örnek portföy üzerinde pozisyon boyutu, korelasyon vetosu, sektör tavanı (%15) ve haftalık/günlük drawdown durdurma çıktıları üretildi. (2) QuantConnect/Lean içindeki spy.zip (1998–2021, 5.849 bar), aapl.zip ve googl.zip (2014–2021, 1.761 bar) gerçek tarih/fiyat kayıtları doğrulandı. (3) Canlı SEC EDGAR API üzerinden GOOGL (CIK 0001652044) için 550 us-gaap XBRL etiketine canlı erişim doğrulandı.
+3. Hangi konular hâlâ veri eksikliği nedeniyle çözülemiyor?	(1) 2021-04-01 sonrası survivorship-free 40–60 hisseli güncel PIT fiyat/split/temettü evreni olmadan 81A 4'lü ablation ve tam portföy backtesti çalıştırılamıyor. (2) Gerçek kullanıcı portföy ekstresi (GOOGL, DDOG, SKHY, META) olmadan canlı korelasyon/VaR mutabakatı yapılamıyor. (3) GOOGL/DDOG/META/SKHY güncel GICS sektör medyan/MAD ve SKHY yabancı raporlama verileri olmadan tam DCF/sektör skorlaması tamamlanamıyor. (4) OOS_FORECAST >= 200 ve OOS_TRADE >= 200 kayıtları olmadan kalibrasyon/Brier/DSR/PBO kapıları açılamıyor. (5) ALFRED vintage makro serileri ve doğrulanmış PIT haber akışı olmadan makro/haber geriye dönük testi yapılamıyor.
+4. Hangi GitHub projeleri gerçekten kullanılabilir?	Doğrudan kullanılabilir çekirdek: dgunning/edgartools (MIT), ml4t/backtest (MIT), TA-Lib/ta-lib-python (BSD-2), xgboosted/pandas-ta-classic (MIT), bukosabino/ta (MIT), ranaroussi/quantstats (Apache-2.0), stefan-jansen/pyfolio-reloaded (Apache-2.0), OpenBB-finance/OpenBB (Apache-2.0), mortada/fredapi (Apache-2.0), ProsusAI/finBERT (Apache-2.0), HasibVortex369/riskkit (MIT — yalnız hesaplama yardımcısı).
+5. Hangi projeler yalnızca teorik referans olarak kalmalı?	QuantConnect/Lean (C#/Docker ağırlığı nedeniyle doğrudan taşınmayacak, mimari ve 1998–2021 veri referansı), HasibVortex369/riskkit (genç/5 yıldız ve dinamik risk kısma farkı nedeniyle ARFEZ risk kurallarına ikame edilmez), algomaschine/algomaschine-kit ve yakub268/quant-backtest-framework (düşük yıldızlı olmaları nedeniyle DSR/PBO formül referansı), JerBouma/FinanceToolkit (FMP ücretli API bağımlılığı nedeniyle). Elenenler: twopirllc/pandas-ta (404), polakowo/vectorbt (Commons Clause), mlfinlab (eski/ticari), quantopian/pyfolio (eski), tpetkovich/news_KG (mock+ücretli LLM), Krishhiv/HMM_TR_Alg & ItsSawhill/market-regime-detection (lisanssız).
+6. ARFEZ'in analitik kapasitesinde hangi boşluklar kapandı?	Kapananlar: Araç seçimi ve lisans/bakım doğrulaması tamamen netleşti; SEC EDGAR ücretsiz XBRL yolu (GOOGL canlı test) doğrulandı; bağımlılıksız risk hesaplayıcı (riskkit) çalıştırılarak doğrulandı; indikatör ve istatistik kütüphanelerinin ARFEZ formülleriyle (Chandelier Exit k=22, SBC kilidi, Sektör Adaptörleri, Newey-West HAC / N_eff, P0-05 eksik veri yasağı) tam uyum/çelişki sınırları çıkarıldı. Açık kalan ana darboğaz: Kod/araç değil, PIT uyumlu güncel piyasa, sektör medyanı ve broker portföy verisi ile EK-M altındaki ODR-01..ODR-12 yönetişim onaylarıdır.
