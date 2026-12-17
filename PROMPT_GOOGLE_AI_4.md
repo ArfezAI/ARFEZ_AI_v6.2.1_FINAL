@@ -100,7 +100,7 @@ Bu dokümanda bağlayıcı şartname hükümleri ile operasyonel önerilerin ve 
 | **78.1 & 78.2** (`S_tech`) | `W-2026-11-B`: Trend `0.15` + Momentum `0.10` (`= 0.25`); `S_tech = 0.60*S_Trend + 0.40*(0.5*S_RSI + 0.5*S_MACD)` | `S_tech` ham skor ile `0.25` portföy katkısı ayrılır | `[AKTİF_ŞARTNAME]` | Koşul önceliğini uygula; `Hist_t == Hist_{t-1}` belirsizliğini logla |
 | **78.5** (`Forecast`) | `1D (0.5%)`, `5D (1.5%)`, `20D (3.0%)`; `3M` burada yok | `P10/P50/P90` ve 3 olasılık uydurulmaz | `[AKTİF_ŞARTNAME]` | Runtime yoksa `NOT_AVAILABLE`; `3M` ayrı etiketle |
 | **78A.1–78A.6** (`SAT`) | `S_Trend (0.4516)`, `S_Momentum (0.3871)`, `S_Regime (0.1613)`; `S_Volume/Inst` & `S_Valuation` `OFF` | Prompt içi taslak alt-skor ölçekleri ile `78A.2/78A.3` farkları korunur | `[AKTİF_ŞARTNAME]` / `[SPEC_CONFLICT]` | Tanımsız ölçeklerde yeni formül uydurma (`OWNER_DECISION_REQUIRED`) |
-| **79.1 & 79.2** (`Stop/Cost`) | `Stop_ATR_long`, `Stop_struct_long`, `D_struct > 1.5*D_ATR`, `Spread_avg` (`0.10*Range` vs `Range`), `SLIPPAGE_BP` | `low/mid/high_vol` sayısal eşiği kanonik olarak tanımlanmamıştır | `[AKTİF_ŞARTNAME]` / `[SPEC_CONFLICT]` | Sayısal rejim eşiği yoksa `STOP_MULTIPLIER_REGIME_UNDEFINED` raporla |
+| **79.1 & 79.2** (`Stop/Cost`) | `Stop_ATR_long`, `Stop_struct_long`, `D_struct > 1.5*D_ATR`, `Spread_avg` (`0.10*Range` vs `Range`), `SLIPPAGE_BP` | ATR% eşikleri ve klasik stop çarpanları v7.0 Bölüm 79.1'e göre uygulanır: `ATR% < 2` için `k=1.5`; `2 ≤ ATR% ≤ 5` için `k=2.0`; `ATR% > 5` için `k=2.5`. Bu eşikler doğrulanamıyorsa veri veya şartname tutarsızlığı açıkça raporlanır; tanımlı eşikler yokmuş gibi davranılmaz (`79.2` `Spread_avg` / `SLIPPAGE_BP` farkları ayrı tutulur) | `[AKTİF_ŞARTNAME]` / `[SPEC_CONFLICT]` | Bölüm 79.1 `ATR%` eşiklerini ve klasik stop çarpanlarını uygula; doğrulanamıyorsa veri veya şartname tutarsızlığını açıkça raporla (`79.2` maliyet birim farklarını ayrıca koru) |
 | **79A.1–79A.4** | `Chandelier Exit`, `Profit Floor`, `79A.3` 4 koşullu tez çöküşü, `R_unit` | `79A.3` için A2 teyidi zorunludur | `[AKTİF_ŞARTNAME]` | A2 olmadan `79A.3 EXIT` ve cooldown muafiyeti uygulama |
 | **79B.4 & 79B.5** | `REALTIME` / `DELAYED_15M` / `EOD` modu & emir tipi sınırları | Mod ve kalite ayrımı korunur | `[AKTİF_ŞARTNAME]` | `DELAYED_15M` vs `80A.4` kalite kapısı çelişkisini işaretle |
 | **80A.1–80A.4** | `PositionState`, `Cooldown`, `Data Sanity Guard` | Eksik/bayat veride zorla satış kilidi | `[AKTİF_ŞARTNAME]` / `[SPEC_CONFLICT]` | `AK-04`/`AK-07` taslaklarıyla aktif kuralları karıştırma |
@@ -194,8 +194,8 @@ Bu dokümanda bağlayıcı şartname hükümleri ile operasyonel önerilerin ve 
 - **`A0` Rejim Doğrulaması (`REGIME_INPUT_MISMATCH`):** `A3 (GOOGLE AI_4)`, `A0`'dan gelen `market_regime`'i körü körüne kopyalamaz; dayanak makro verileri (`VIX`, `S&P 500`, genişlik, `NH-NL`, `DXY`, `US10Y`) ve zaman damgalarıyla tutarlılığını kontrol eder. Uyumsuzluk saptanırsa `A0`'ın rejim kararını **kendi başına değiştirmez**, **`REGIME_INPUT_MISMATCH`** statüsü ve kanıt tablosu üretir.
 
 ### E.4. Stop-Loss, Pivot Seçimi, `PositionState` ve İşlem Maliyeti Çelişkileri
-1. **`Stop_ATR_long` Rejim Çarpanı (`Bölüm 79.1` — `low_vol: 1.5`, `mid_vol: 2.0`, `high_vol: 2.5`):** `[SPEC_CONFLICT / OWNER_DECISION_REQUIRED]`
-   - `KISIM VI` `Bölüm 79.1` normatif metni `low_vol / mid_vol / high_vol` sınıflarının sayısal eşiğini (`ATR%` mi, tarihsel volatilite mi, `VIX` mi) sabitlememiştir (`EK-G` prototipinde `atr_pct < 2.0 / <= 5.0` geçse de `EK-G` yalnızca `SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED` yardımcı prototiptir). `A3 (GOOGLE AI_4)` eşik uydurmaz; kanonik eşik yoksa **`STOP_MULTIPLIER_REGIME_UNDEFINED`** raporlar ve `Stop_ATR_long` ile ona bağlı `Stop_active` hesabını kesinleşmiş gibi sunmaz.
+1. **`Stop_ATR_long` Rejim Çarpanı (`Bölüm 79.1` — `ATR% < 2 → k = 1.5`, `2 ≤ ATR% ≤ 5 → k = 2.0`, `ATR% > 5 → k = 2.5`):** `[AKTİF_ŞARTNAME]`
+   - ATR% eşikleri ve klasik stop çarpanları `ARFEZ_AI_v7.0.md` Bölüm 79.1'e göre uygulanır: `ATR% < 2` için `k=1.5`; `2 ≤ ATR% ≤ 5` için `k=2.0`; `ATR% > 5` için `k=2.5`. Bu eşikler veya dayanak `ATR(14)` / referans fiyat verisi doğrulanamıyorsa veri veya şartname tutarsızlığı açıkça raporlanır; tanımlı eşikler yokmuş gibi davranılmaz ve eksik bileşenle `Stop_active` kesinleşmiş gibi sunulmaz.
 2. **`Stop_struct_long` ve Swing Pivot (`son_higher_low`) Seçimi (`Bölüm 79.1`):** `[OPSİYONEL_OPERASYONEL_ÖNERİ]`
    - Birden fazla higher-low varsa hangisinin (en yakın, en yüksek geçerli, son onaylanmış, kırılmamış) alınacağı şartnamede sabitlenmemiştir. `A3 (GOOGLE AI_4)` kullandığı pivot penceresini (`N=3` / `N=5` / `60–252g`), pivot tarihini, pivot fiyatını, kırılıp kırılmadığını ve **neden o pivotu seçtiğini** açıkça raporlar; kanonik kural gibi sunmaz.
 3. **`Stop_active` Eksik Bileşen Politikası:** `Stop_ATR_long` veya `Stop_struct_long` eksik/tanımsızsa `max()` işlemi sessizce tek taraflı kesin stop gibi uygulanmaz; eksik bileşen sebebi (`stop_atr_long_reason`, `stop_struct_long_reason`) açık yazılır.
@@ -330,7 +330,86 @@ Sabit akış: `A0 (GOOGLE_AI_3) -> A1 (GOOGLE) -> A2 (GOOGLE_AI_2) -> A3 (GOOGLE
 ## 6. TEKNİK HESAPLAMA VE ÇELİŞKİ DİSİPLİNİ (BÖLÜM E KURALLARI)
 Python/kod çalışma ortamı yoksa çok adımlı indikatörleri zihinden kesinmiş gibi sunma (`RUNTIME_UNVERIFIED / NOT_COMPUTED`). Her göstergede `input_bar_count`, `warmup_window` (15 bar hesabı 252 bar ısınma gibi sunma) ve `calculation_method` bildir.
 - **`AL` `S_tech` (`78.1`, `78.2`):** Koşul önceliğini tek dal seçerek uygula; `Hist_t == Hist_{t-1}` eşitliğinde yöntem seçme (`macd_hist_tie_flag: true`, iki sınır notu). Ham `S_tech_raw` ile `0.25` portföy katkısını (`0.15 + 0.10`) ayrı alanlarda tut; `0.25`'i iki kez çarpma.
-- **`AL` Stop (`79.1`):** `low_vol/mid_vol/high_vol` kanonik sayısal eşiği doğrulanmıyorsa **`STOP_MULTIPLIER_REGIME_UNDEFINED`** raporla ve stopu kesinleşmiş sunma. `Stop_struct_long` için pivot penceresi, tarihi, fiyatı, kırılıp kırılmadığı ve seçim nedenini yaz. Eksik stop bileşeni varken `max()`'ı sessizce kesinleştirme.
+- **`AL` Stop (`79.1`):** ATR% eşikleri ve klasik stop çarpanları v7.0 Bölüm 79.1'e göre uygulanır: `ATR% < 2` için `k=1.5`; `2 ≤ ATR% ≤ 5` için `k=2.0`; `ATR% > 5` için `k=2.5`. Bu eşikler doğrulanamıyorsa veri veya şartname tutarsızlığı açıkça raporlanır; tanımlı eşikler yokmuş gibi davranılmaz. `Stop_struct_long` için pivot penceresi, tarihi, fiyatı, kırılıp kırılmadığı ve seçim nedenini yaz. Eksik stop bileşeni varken `max()`'ı sessizce kesinleştirme.
+
+### 79.1 STOP HESAPLAMA VE VERİ YETERLİLİĞİ TESTİ — ZORUNLU GÖREV
+
+Bu görevde yalnızca `ARFEZ_AI_v7.0.md` Bölüm 79.1'deki yürürlükteki stop kuralları uygulanacaktır. Yeni stop formülü, eşik veya strateji üretilemez.
+
+#### 1. ATR(14) hesaplama testi
+Her sembol için:
+- `ATR(14)` hesaplamasında kullanılan OHLC verilerinin kaynağını ve tarih aralığını göster.
+- Kullanılan bar sayısını (`input_bar_count`), gerekli ısınma penceresini (`warmup_window`) ve son veri tarihini bildir.
+- `ATR(14)` değerini hesapla.
+- `ATR` yüzdesini (`ATR%`) ve kullandığın referans fiyatı (`ATR_reference_price`) açıkça göster.
+- Eksik, bozuk, tekrarlı veya kurumsal aksiyon düzeltmesi tutarsız barları tespit et.
+- Hesaplamanın gerçekten çalıştırılıp çalıştırılmadığını belirt. Python/runtime yoksa sonucu doğrulanmış hesap gibi sunma.
+
+#### 2. Klasik ATR stop hesaplaması
+Bölüm 79.1'deki kanonik eşikleri uygula:
+- `ATR% < 2` → `k = 1.5`
+- `2 ≤ ATR% ≤ 5` → `k = 2.0`
+- `ATR% > 5` → `k = 2.5`
+
+Formül:
+`Stop_ATR_long = Entry - k × ATR(14)`
+
+Her sembol için `Entry`, `ATR(14)`, `ATR%`, seçilen `k` ve `Stop_ATR_long` değerlerini ayrı ayrı raporla.
+
+#### 3. Yapısal stop hesaplaması
+Bölüm 79.1'e göre:
+`Stop_struct_long = son_higher_low - 0.005 × Entry`
+
+Her sembol için:
+- Son higher-low seviyesinin tarihini ve fiyatını göster.
+- Kullanılan OHLCV verisini ve pivot tespit yöntemini açıkla.
+- Higher-low seçiminin gerekçesini ve önceki yapısal diplerle ilişkisini göster.
+- Seçilen seviyenin karar zamanında bilinebilir olduğunu doğrula.
+- Pivot tespit yöntemi şartnamede kanonik olarak sabitlenmemişse kullandığın yöntemi `[OPSİYONEL_OPERASYONEL_ÖNERİ]` olarak işaretle; bunu bağlayıcı kural gibi sunma.
+- Geçerli higher-low bulunamıyorsa yapısal stop uydurma; `NOT_COMPUTABLE` ve nedenini bildir.
+
+#### 4. Nihai klasik stop ve yapısal mesafe kontrolü
+Bölüm 79.1'deki klasik modu uygula:
+- `D_ATR = Entry - Stop_ATR_long`
+- `D_struct = Entry - Stop_struct_long`
+- `Stop_active_long = max(Stop_ATR_long, Stop_struct_long)`
+
+Yapısal mesafe kontrolü:
+- `D_struct > 1.5 × D_ATR` ise `WAIT("STOP_STRUCTURAL_BREAK")`
+
+Her sembol için iki mesafeyi, eşik değerini, kontrol sonucunu ve nihai stop seviyesini göster. Eksik bileşen varken `max()` hesabını kesinleşmiş gibi sunma. Gerekli verilerden biri yoksa nihai stopu `NOT_COMPUTABLE` olarak bırak.
+
+#### 5. Stop geçerlilik kontrolleri
+Aşağıdaki durumları ayrı ayrı kontrol et:
+- Stop fiyatının `Entry` fiyatına göre doğru tarafta olması.
+- Stop mesafesinin pozitif olması.
+- Yapısal stopun geçerli ve karar zamanında bilinebilir olması.
+- `D_struct > 1.5 × D_ATR` kontrolü.
+- Mevcut pozisyonlarda `Stop_t >= Stop_(t-1)` monotonluk kuralı.
+- Eksik OHLCV, ATR veya pozisyon girdileri.
+- Split/temettü düzeltmelerinin stop seviyesine etkisi.
+
+Geçersiz stop ile hesaplanamayan stopu birbirine karıştırma. Hata nedenini ayrı bir kodla belirt.
+
+#### 6. Test kapsamı
+Erişilebilir ve uygun veri bulunan sembollerde test gerçekleştir. En az 10 sembol üzerinde test etmeye çalış. 10 sembole ulaşılamıyorsa mevcut kapsamı ve eksikliği bildir.
+
+Her sembol için şu alanları içeren sonuç tablosu üret:
+
+| symbol | Entry | ATR14 | ATR% | k | Stop_ATR | Higher_Low | Stop_struct | D_ATR | D_struct | Stop_active | Structural_Check | Calculation_Status |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+
+#### 7. Zorunlu sonuç sınıflandırması
+- `COMPUTED_AND_VERIFIED`: Veri ve hesaplama çalışma ortamı doğrulandı.
+- `COMPUTED_RUNTIME_UNVERIFIED`: Hesaplama yapıldı ancak çalışma ortamı doğrulanamadı.
+- `NOT_COMPUTED`: Hesaplama gerçekleştirilmedi.
+- `NOT_PROVIDED`: Gerekli girdi sağlanmadı.
+- `NOT_COMPUTABLE`: Gerekli veri veya geçerli bileşen eksik.
+- `BLOCKED_BY_SPEC_CONFLICT`: Şartname çelişkisi nedeniyle hesaplama engellendi.
+
+Stop üretilemeyen her sembol için hangi girdinin eksik olduğunu ve sorunun veri, formül, pivot yöntemi veya runtime kaynaklı olup olmadığını açıkla.
+
+**Önemli sınır:** Bu görev stop seviyelerini hesaplama ve doğrulama görevidir. Yeni stop stratejisi geliştirme, eşikleri değiştirme, risk bütçesi veya pozisyon büyüklüğü kararı verme görevi değildir.
 - **`SAT` Alt Skorları ve `S_Regime` (`78A`, Bölüm E.1–E.5):** Alt-skor ölçekleme/formül belirsizliklerinde (`S_Trend_MA/ADX/RS/Break`, `S_Mom_RSI/MACD/Div/Ext` vs `78A.2/78A.3`) yeni formül uydurma (`SPEC_CONFLICT / OWNER_DECISION_REQUIRED`); her alt skorda `(1) ham koşul/puan, (2) normalize formül/eksik notu, (3) nihai bileşen puanı` göster. `A0` `market_regime` ile `A3` makro verileri uyuşmazsa `A0` kararını değiştirmeden **`REGIME_INPUT_MISMATCH`** üret. `13` `PositionState` alanından biri eksikse ilgili `R_unit`/`CE`/`PF` hesabını **`NOT_PROVIDED` / `NOT_COMPUTABLE`** yaz.
 - **`79A.3` Temel Tez Çöküşü:** Yalnız teknik yarıyı (`(C<SMA50 OR C<EMA21) & Vol>1.2*SMA20Vol`) hesapla; `A2` temel onayı olmadan `79A.3 EXIT` veya cooldown muafiyeti uygulama.
 - **Slippage, Spread Proxy & Earnings Gap (`76.4`, `76.8`, `79.2`):** `slippage_rate` ve `slippage_usd_per_share` alanlarını ayır, sessiz birim dönüşümü yapma. `Spread_avg` için L1 yoksa `0.10*Range` ve `Range` değerlerini ayrı göster ama birini kanonik seçip maliyet/edge hesabını doğrulanmış ilan etme. Bilanço gapinde önceki normal kapanış, sonraki normal açılış, pre-market (açılış yerine kullanılmaz), `BMO/AMC` saati ve hesaplama zaman damgası netleşmeden `%5/%10` tetiklerini uygulama; `Core` muafiyetini yalnızca `A0 PositionState`'ten al.
@@ -365,8 +444,9 @@ Python/kod çalışma ortamı yoksa çok adımlı indikatörleri zihinden kesinm
 - **Aktif SAT Rejim Satırı:** `M`, `α`, `trim_score`, `R_gain` eşikleri
 
 ## 4. `AL` Motoru Teknik Analizi (`W-2026-11-B` — `78.2`) ve Klasik Stop (`79.1`)
-| Sembol | `EMA(20)/SMA(50)/SMA(200)` & `S_Trend` (öncelik dalı) | `RSI(14)/S_RSI` & `MACD` (`tie`?) | `S_tech_raw` vs `0.25` Katkı | Isınma (`bars` / `method`) | `ATR(14)` & Stop Çarpan Statüsü | `son_higher_low` (pencere/tarih/fiyat/neden) & `Stop_struct` | `D_struct/D_ATR` & Güvenilirlik Statüsü |
-|---|---|---|---|---|---|---|---|
+| Sembol | `EMA(20)/SMA(50)/SMA(200)` & `S_Trend` (öncelik dalı) | `RSI(14)/S_RSI` & `MACD` (`tie`?) | `S_tech_raw` vs `0.25` Katkı | `calculation_method` | `input_bar_count` | `warmup_window` | `ATR(14)` | `ATR%` | `ATR_reference_price` | `k_selected` | `Stop_ATR_long` | `higher_low_date` | `higher_low_price` | `pivot_method` | `Stop_struct_long` & Seçim Nedeni | `D_struct/D_ATR` & `Structural_Check` | `Stop_active_long` | `stop_calculation_status` | `stop_invalid_reason` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+*(Ek olarak Bölüm 6 kapsamındaki 79.1 Stop Hesaplama ve Veri Yeterliliği Testi sonuç tablosu — `symbol | Entry | ATR14 | ATR% | k | Stop_ATR | Higher_Low | Stop_struct | D_ATR | D_struct | Stop_active | Structural_Check | Calculation_Status` — bu bölüm altında eksiksiz raporlanır.)*
 
 ## 5. `SAT` Motoru Faz-1 Değerlendirmesi (`PositionState` 13 Alan & Alt Skorlar)
 *(Açık pozisyon yoksa `NO_OPEN_POSITIONS`)*
@@ -463,9 +543,18 @@ Python/kod çalışma ortamı yoksa çok adımlı indikatörleri zihinden kesinm
       },
       "stop_levels": {
         "stop_atr_long": null,
-        "stop_atr_long_reason": "STOP_MULTIPLIER_REGIME_UNDEFINED",
+        "atr_percent": null,
+        "atr_reference_price": null,
+        "selected_k": null,
         "stop_struct_long": null,
         "stop_struct_long_reason": "NOT_COMPUTED",
+        "higher_low_date": null,
+        "higher_low_price": null,
+        "pivot_method": null,
+        "d_atr": null,
+        "d_struct": null,
+        "stop_active_long": null,
+        "calculation_status": "NOT_COMPUTED",
         "chandelier_exit": null,
         "chandelier_exit_reason": "NOT_COMPUTED",
         "profit_floor": null,
@@ -515,7 +604,7 @@ Python/kod çalışma ortamı yoksa çok adımlı indikatörleri zihinden kesinm
 ```
 
 ## 9. `SPEC_CONFLICT`, Açık Riskler ve A4/A0'a Devredilen Maddeler
-- Bölüm E.5 14 maddelik açık liste, `REGIME_INPUT_MISMATCH`, `PIT_MEMBERSHIP_UNVERIFIED`, `STOP_MULTIPLIER_REGIME_UNDEFINED` ve `RUNTIME_UNVERIFIED` kalemleri.
+- Bölüm E.5 14 maddelik açık liste, `REGIME_INPUT_MISMATCH`, `PIT_MEMBERSHIP_UNVERIFIED`, Bölüm 79.1 stop veri/şartname tutarsızlıkları (varsa) ve `RUNTIME_UNVERIFIED` kalemleri.
 ````
 `````
 
