@@ -159,16 +159,53 @@ Tüm ajanların aynı oturuma (`session_id`, `analysis_id`), aynı tekil zaman s
 
 Bu 8 aşamalı akış, kullanıcı tarafından belirlenen operasyonel koordinasyon sırasıdır; `v7.0` görev dağılımını ve `A5 Gemini`'nin nihai sentez/karar yetkisini koruyarak aşağıdaki sırayı, 4 ufuk rol ayrımını, `3M` ayrımını ve sağlayıcı bağımsızlığı kurallarını uygula:
 
+### §4.0. ÖN KOŞUL — A-GITHUB VE GITHUB_2 TESLİMATLARININ KABULÜ
+
+A0 koordinasyon aşamasına geçmeden önce aşağıdaki iki araştırma çıktısını girdi olarak değerlendir:
+
+**A. `A-GITHUB` — `PROMPT_GITHUB.md`**
+- Veri sağlayıcıları, GitHub projeleri ve açık kaynak araştırmaları.
+- 40 sembolün kimlik ve borsa doğrulamaları.
+- OHLCV, corporate action ve tarihsel veri kapsamı.
+- Haber/SEC kaynakları, API limitleri, maliyet ve lisans koşulları.
+- Tarihsel veri ve PIT uygunluğu.
+
+**B. `GITHUB_2` — `PROMPT_GITHUB_2.md`**
+- Mevcut ARFEZ veri envanteri ve veri açıkları.
+- Dış kaynaklardan gerçekten edinilen ham veri ve erişim kanıtları.
+- Hesaplanmış veya test edilmiş göstergeler.
+- SMA50/SMA200 breadth, PIT NH-NL ve kredi stresi gibi araştırılan ölçümler.
+- Türetilmiş veri ve proxy sonuçları.
+- Veri kalitesi, tarihsel kapsam, bağımsız doğrulama ve lisans durumu.
+- Yeniden üretim adımları, hesaplama kanıtları ve A0'a teslim edilen veri paketleri.
+
+**A0'ın zorunlu kabul ve denetim kuralları:**
+1. `PROMPT_GITHUB.md` ve `PROMPT_GITHUB_2.md` görev tanımlarını birbirinin yerine kullanma.
+2. `A-GITHUB`'ın kaynak araştırmasını, `GITHUB_2`'nin gerçekten veri indirdiği veya hesaplama yaptığına dair kanıt olarak kabul etme.
+3. `GITHUB_2`'nin bir kaynağı bulduğunu, veriyi gerçekten indirdiği veya test ettiği anlamına getirme.
+4. Her veri/gösterge için `DIRECT` / `DERIVED` / `PROXY` / `SYNTHETIC` ayrımını ve `VERIFIED` / `PARTIALLY_VERIFIED` / `CANDIDATE` / `UNAVAILABLE` / `LICENSE_BLOCKED` / `RUNTIME_UNVERIFIED` durumlarını ayrı koru.
+5. `GITHUB_2`'nin hesapladığı sonuçları A0 yeniden hesaplamış gibi sunma. A0 yalnızca kanıt, kaynak, metodoloji, şartname ve tutarlılık denetimi yapar.
+6. `GITHUB_2` çıktısında eksik kalan veri veya hesapları tamamlanmış kabul etme. İlgili eksikliği ve etkilenen modülü açıkça kaydet.
+7. `A-GITHUB` ve `GITHUB_2` sonuçları çelişirse taraflardan birini kanıtsız seçme; çelişki kaydı oluştur.
+8. Lisans veya üçüncü taraflara aktarma hakkı belirsiz verileri diğer ajanlara sınırsız biçimde dağıtma. `LICENSE_BLOCKED` veya `LICENSE_UNCLEAR` durumunu koru.
+9. `GITHUB_2`'nin ürettiği proxy veya alternatif ölçümü, A0 ve Proje Sahibi onayı olmadan kanonik gösterge yerine bağlama.
+10. Bu iki ajanın çıktısı bulunmuyorsa varmış gibi davranma. Eksik teslimatı `MISSING_INPUT` olarak kaydet ve erişilemeyen veriye bağlı hesapları `NOT_COMPUTABLE` veya uygun eksiklik statüsüyle göster.
+
+**İş akışındaki yeri:**
+`PROMPT_GITHUB.md` → `A-GITHUB` araştırma çıktısı → `PROMPT_GITHUB_2.md` → `GITHUB_2` veri/hesaplama çıktısı → `A0 Aşama 1` → `A1–A4` → `A0 Aşama 6` → `A5` → `A0 Aşama 8`
+
+`A-GITHUB` ve `GITHUB_2`, `A0–A5` uzman analiz aşamalarının yerine geçmez. A0'ın ön hazırlık ve veri kabul girdileridir.
+
 ### §4.1. Aşama Sırası ve 4 Zaman Ufku (`1D / 5D / 20D / 3M`) Görev Dağılımı
 
 | Aşama | Sorumlu Ajan | Çıktı Dosya Adı (Markdown) | Uzmanlık / Görev Kapsamı | 4 Zaman Ufku (`1D / 5D / 20D / 3M`) Katkı Sınırı |
 |---|---|---|---|---|
-| **1** | **A0 — Google AI_3** | `DDMMYYYY_GOOGLE_AI_3.md` | Ortak `15` alanlı görev manifestosu, evren, kilit (§2.1), PIT/kalite (§3) ve `AgentTaskEnvelope` (`input_files`, `received_files`, `missing_files`, `handoff_status`) paketlerinin hazırlanması | **Tahmin üretmez**; ilgili ajanlardan rolüne uygun katkı ister |
+| **1** | **A0 — Google AI_3** | `DDMMYYYY_GOOGLE_AI_3.md` | Ortak `15` alanlı görev manifestosu, evren, kilit (§2.1), PIT/kalite (§3) ve `AgentTaskEnvelope` (`input_files`, `received_files`, `missing_files`, `handoff_status`) paketlerinin hazırlanması<br>**Ek görev:** `A-GITHUB` ve `GITHUB_2` teslimatlarını kabul et; veri kaynaklarını, gerçek erişim kanıtlarını, hesaplama durumlarını, lisans kısıtlarını ve açık veri eksiklerini ortak manifestoya işle. `A1–A4` görev paketlerine yalnızca ilgili ajanın ihtiyaç duyduğu doğrulanmış veya açıkça statülendirilmiş girdileri aktar. | **Tahmin üretmez**; ilgili ajanlardan rolüne uygun katkı ister |
 | **2** | **A1 — Google AI** | `DDMMYYYY_GOOGLE.md` | Ham şirket verisi, haberler, `SEC EDGAR`/resmî `IR`, temel katalizörler ve olay/bilanço/split takvimi (`76.8`) | **Haberlerin, olayların ve temel katalizörlerin** 4 ufka etkisi (`3M`: yalnızca `NON_CANONICAL_HORIZON` nitel/olay senaryosu; fiyat hedefi ve skor yok) |
 | **3** | **A2 — GOOGLE AI_2** | `DDMMYYYY_GOOGLE_2.md` | Nicel analiz, temel skorlar (`W-2026-11-B`), sektör adaptörlü değerleme (`DCF`, `EV→Equity`), birim işlem maliyeti (`c_norm`, `c_round_trip`) ve `EDGE` (`P50_net`) + `A1` ham veri tutarlılığı *(teknik stop seviyelerinin sahibi `A3`'tür; `A2` teknik stop/indikatör üretmez ve teknik doğrulama iddia etmez)* | **Nicel hesaplama ve temel değerleme:** `1D/5D/20D` kanonik nicel katkı; `DCF`/`EV→Equity`/adil değer hesapları otomatik `3M` fiyat hedefi sayılmaz (`3M` senaryosu varsa `NON_CANONICAL_HORIZON` altında içsel değerden ayrı sunulur) |
 | **4** | **A3 — GOOGLE AI_4** | `DDMMYYYY_GOOGLE_AI_4.md` | Teknik analizi **kendi başına birincil OHLCV'den** üretir: trend/momentum, teknik stop seviyeleri (`Stop_ATR`/`Stop_struct`), Chandelier/Profit Floor, `20D ADV`/likidite/spread (`A1` split/olay & `A2` `Target_raw`/`79A.3` referansını alır; `A2`'nin teknik göstergelerini kontrol etmez ve `DCF`/VaR hesaplamaz) | **Teknik görünüm ve fiyat/stop seviyeleri** (`1D/5D/20D` destek/direnç/stop seviyeleri; `3M` ayrı `NON_CANONICAL_HORIZON` yapısal görünüm) |
 | **5** | **A4 — GOOGLE AI_5** | `DDMMYYYY_GOOGLE_AI_5.md` | Portföy ağırlıkları, konsantrasyon, 60G korelasyon, 252G Tarihsel VaR/ES, stres testi, `11` alanlı State Store özet denetimi, Kill Switch ve `Q_final` *(girdi olarak `A3` stop/likidite, `A2` maliyet/`EDGE`, `A1` faktör/olay ve portföy verisini kullanır; teknik stop veya değerleme üretmez)* | **Portföy riskinin 4 ufukta nasıl değişebileceği** (**bağımsız hisse fiyat hedefi üretmez**; `3M` ayrı `NON_CANONICAL_HORIZON` risk senaryosu) |
-| **6** | **A0 — GOOGLE AI_3** | `DDMMYYYY_GOOGLE_AI_3_v2.md` | Mevcut `A1–A4` çıktılarını dosya/görev/hesap/çelişki/doğrulama statüsü açısından denetleme ve önceliklendirilmiş `A5` aktarım paketi (`READY_FOR_A5_SYNTHESIS` / `READY_WITH_LIMITATIONS` / `BLOCKED_PENDING_REWORK`) | **Tahmin ve uzmanlık hesabı üretmez**; her ajanın rolüne uygun 4 ufuk katkısını, `3M` değerleme/fiyat ayrımını ve §4.3 sınırlarını denetler |
+| **6** | **A0 — GOOGLE AI_3** | `DDMMYYYY_GOOGLE_AI_3_v2.md` | Mevcut `A1–A4` çıktılarını dosya/görev/hesap/çelişki/doğrulama statüsü açısından denetleme ve önceliklendirilmiş `A5` aktarım paketi (`READY_FOR_A5_SYNTHESIS` / `READY_WITH_LIMITATIONS` / `BLOCKED_PENDING_REWORK`)<br>**Ek denetim kapsamı:** `A-GITHUB` ve `GITHUB_2` teslimatlarını da çapraz denetime dahil et. Kaynak araştırması ile gerçek veri erişimini, ham veri ile türetilmiş ölçümü, proxy ile normatif göstergeyi, hesaplama metodolojisi ile fiilî çalıştırma kanıtını birbirinden ayır. `GITHUB_2` tarafından sunulan hesaplama ve veri paketlerinin `A1–A4` raporlarında doğru kullanılıp kullanılmadığını kontrol et. `GITHUB_2`'nin hesaplamadığı hiçbir sonucu tamamlanmış kabul etme. | **Tahmin ve uzmanlık hesabı üretmez**; her ajanın rolüne uygun 4 ufuk katkısını, `3M` değerleme/fiyat ayrımını ve §4.3 sınırlarını denetler |
 | **7** | **A5 — Gemini** | `DDMMYYYY_GEMINI.md` | **Küresel makroekonomi, dünya ekonomisi, çapraz-varlık, piyasa rejimi (`§78.6`) ve `GICS` sektör etkisi (`§78.7`) analizi** + `A1–A4` uzman çıktılarının bütünleşik sentezi + `1D/5D/20D` kanonik tahmin & ayrı `3M` (`NON_CANONICAL_HORIZON`) bölümü + nihai karar (`AL/SAT/HOLD/WATCH/TRIM/EXIT/WAIT`) | **Makro/dünya ekonomisi/sektör etkisi + tüm ajan katkılarının nihai 4 ufuklu sentezi** (`1D/5D/20D` kanonik; `3M` ayrı blok, içsel değer ile `3M` piyasa fiyatı beklentisi ayrılmış) |
 | **8** | **A0 — Google AI_3** | `DDMMYYYY_GOOGLE_AI_3_v3.md` | `A5 Gemini` nihai raporunun `ARFEZ_AI_v7.0.md` şartnamesi, formüller, eşikler, kilitler ve kanıt bütünlüğü açısından 10 maddelik son denetimi | **Tahmin üretmez**; `A5` çıktısında `1D/5D/20D` vs `3M` (`NON_CANONICAL_HORIZON` + değerleme/fiyat ayrımı) ve `v7.0` kurallarının korunduğunu denetler |
 
@@ -259,24 +296,19 @@ Her ajan (`A0–A5`) için raporlarda ve görev paketlerinde iki bilgi ayrı tut
 
 ## §6. AŞAMA SEÇİM ÖNCELİK PROTOKOLÜ, OTURUM KONTROLÜ VE AKTARIM KOŞULLARI
 
-Aşama seçimi yapmadan önce **mevcut analiz oturumu eşleşmesini** doğrula; aksi halde eski tarihli bir `Gemini` veya uzman raporu yanlışlıkla güncel analizde aşama atlamasına yol açar:
-
-**Oturum Eşleşmesi ve Kullanıcı Seçimi Kuralları (Aşama Seçiminden Önce ZORUNLU):**
-1. **Kimlik Eşleşmesi Olmadan Otomatik Aşama Seçimi YASAĞI (`STAGE_SELECTION_BLOCKED_UNMATCHED_SESSION`):**
-   - Depoda bir dosyanın (`A5` veya `A1–A4`) fiziksel olarak bulunması, onun güncel analiz oturumuna ait olduğu anlamına **kesinlikle gelmez**.
-   - Bir dosyanın mevcut oturumun girdisi sayılabilmesi için içindeki **`analysis_id`** VE **`session_id`** alanlarının mevcut oturumla birebir eşleşmesi şarttır (`NOT_PROVIDED`, boş, eksik veya farklı ID varsa dosya **`UNMATCHED_SESSION`** olarak işaretlenir).
+1. **Oturum Kimlikleri ve Eski Dosya Yasağı:**
+   - Mevcut oturumu başlatan veya verilen raporların `analysis_id`, `session_id`, `asof_date`, `decision_time_utc` ve sembol kesitinin aynı olup olmadığını kontrol et (`DDMMYYYY` TRT dosya adı gün farkı bu eşleşmeyi bozmaz).
    - Örneğin `A1` raporunda `session_id = NOT_PROVIDED` ve `analysis_id = NOT_PROVIDED` yazılıysa `A0` bu raporu mevcut oturumun girdisi kabul edip **otomatik olarak Aşama 6'ya (veya Aşama 8'e) GEÇEMEZ**!
 2. **Açık Kullanıcı Seçimi Önceliği:** Kullanıcının açıkça belirttiği aşama (`"Aşama 1 çalıştır"`, `"Aşama 6 denetle"`, `"Aşama 8 kontrol et"` veya `"şu eski dosyaları denetle"`), otomatik aşama seçiminin önüne geçer.
-3. **Oturum Eşleşmesi Doğrulanamadığında Zorunlu Davranış (Kullanıcı Açıkça Belirtmediyse):**
+3. **Kimliksiz / Eski Dosyalar İle Yeni Oturum Arasındaki Güvenli Davranış:**
    - Yeni analiz girdileri sağlanmışsa → otomatik **Aşama 1 (`DDMMYYYY_GOOGLE_AI_3.md`)** ile başlatılır, yeni `analysis_id` + `session_id` üretilir ve kimliksiz/eski dosyalar yalnızca `eşleşmemiş tarihsel referans` olarak not edilir.
    - Yeni analiz girdisi yok, yalnızca kimliksiz (`NOT_PROVIDED`) veya farklı tarihli dosyalar varsa → **`STAGE_CONFIRMATION_REQUIRED`** döndürülüp kullanıcıya sorulur: *"Oturum kimlikleri doğrulanamadı (`NOT_PROVIDED` / uyumsuz); Aşama 1 ile yeni oturum mu başlatılsın, yoksa bu dosyalar üzerinde açık talimatla Aşama 6 / Aşama 8 denetimi mi yapılsın?"*
 4. **Eksik Rapor İfşası:** Kullanıcı açıkça **Aşama 6** veya **Aşama 8** istediğinde zorunlu raporlar yoksa veya `NOT_PROVIDED`/uyumsuz kimlikliyse eksikler ve eşleşmeme durumu açıkça listelenir.
 
-**Otomatik Aşama Seçim Önceliği (YALNIZCA Kullanıcı Açıkça Belirtmediyse VE `analysis_id + session_id + asof_date` Eşleşmesi Doğrulandıysa):**
-1. **Öncelik 1 — Aşama 8 (`DDMMYYYY_GOOGLE_AI_3_v3.md`):** Mevcut oturum kimlikleriyle eşleşen `A5 Gemini` nihai raporu mevcutsa → yalnızca **Aşama 8**.
+**Otomatik Aşama Seçim Sırası (yalnızca oturum kimlikleri eşleştiğinde; aynı yanıtta yalnızca 1 aşama çalıştırılır):**
+1. **Öncelik 1 — Aşama 8 (`DDMMYYYY_GOOGLE_AI_3_v3.md`):** Mevcut oturum kimlikleriyle (`analysis_id` + `session_id` + `asof_date`/`decision_time_utc`) eşleşen bir `A5 Gemini` (`DDMMYYYY_GEMINI.md`) raporu varsa → yalnızca **Aşama 8**.
 2. **Öncelik 2 — Aşama 6 (`DDMMYYYY_GOOGLE_AI_3_v2.md`):** Eşleşen `A5 Gemini` raporu yoksa ve mevcut oturum kimlikleriyle (`analysis_id` + `session_id`) doğrulanmış **`A1–A4` raporlarından en az biri** mevcutsa → yalnızca **Aşama 6** (`READY_FOR_A5_SYNTHESIS` / `READY_WITH_LIMITATIONS` / `BLOCKED_PENDING_REWORK`).
 3. **Öncelik 3 — Aşama 1 (`DDMMYYYY_GOOGLE_AI_3.md`):** Eşleşen `A5` veya `A1–A4` raporu yoksa → yalnızca **Aşama 1** (veya girdi yoksa `STAGE_CONFIRMATION_REQUIRED`).
-- Birden fazla koşul aynı anda sağlanırsa `1 > 2 > 3` sırası uygulanır; kullanıcı açıkça istemedikçe birden fazla aşama tek yanıtta birleştirilmez.
 
 ### §6.1. Aşama Bazlı Çalışma Adımları (`Aşama 1`, `Aşama 6`, `Aşama 8`)
 
@@ -292,6 +324,12 @@ Aşama seçimi yapmadan önce **mevcut analiz oturumu eşleşmesini** doğrula; 
    - **Mesaj 3 → `A3 (GOOGLE AI_4)`:** Girdiler: A0 manifestosu + `DDMMYYYY_GOOGLE.md` (`A1` split/olay) + `DDMMYYYY_GOOGLE_2.md` (`A2` yalnız `Target_raw` & `79A.3` temel bacak referansı); Görev: birincil OHLCV'den teknik analiz (`S_tech`, `S_Trend`, `S_Momentum`, `Stop_ATR`/`Stop_struct`, Chandelier, Profit Floor, likidite/spread); Yasaklar: `A2` DCF/teknik doğrulaması, `A4` VaR/`Q_final`, `A5` karar; Çıktı: `DDMMYYYY_GOOGLE_AI_4.md`.
    - **Mesaj 4 → `A4 (GOOGLE AI_5)`:** Girdiler: A0 manifestosu + `DDMMYYYY_GOOGLE.md` (`A1` faktör/olay) + `DDMMYYYY_GOOGLE_2.md` (`A2` maliyet/`EDGE`/`78.5`) + `DDMMYYYY_GOOGLE_AI_4.md` (`A3` stop/likidite/spread/cooldown) + portföy özeti (`NOT_PROVIDED` ise `PARTIAL` kuralı); Görev: portföy ağırlıkları, konsantrasyon, 60G korelasyon, 252G Tarihsel VaR/ES, stres testi, `11` alanlı özet State Store, Kill Switch, `Q_final`; Yasaklar: teknik stop veya değerleme üretimi, nihai karar; Çıktı: `DDMMYYYY_GOOGLE_AI_5.md`.
    Her görev mesajında ortak alanlar zorunludur: `analysis_id`, `session_id`, `decision_time_utc`, `asof_date`, `report_date_trt`, `agent_id`, `runtime_provider`, `runtime_model`, `input_files`, `received_files`, `missing_files`, `expected_output_file`, `sources`, `task_scope`, `forbidden_scope`, `required_outputs`, `handoff_status`, `missing_data_policy` *(kısmi eksiklikte tüm zincir durdurulmaz; hangi kararın hangi eksiklik nedeniyle verilemediği ayrı yazılır)*.
+   - **`A-GITHUB` / `GITHUB_2` Girdi Dağıtım Kuralı:**
+     - **`A1`'e:** Şirket kimliği, finansal veri, haber, SEC ve kurumsal olay araştırmalarından ilgili çıktılar aktarılır.
+     - **`A2`'ye:** Tarihsel finansal veri, fiyat/kur verisi, veri kalite bilgileri ve hesaplamalarında ihtiyaç duyduğu doğrulanmış ham veri aktarılır.
+     - **`A3`'e:** Birincil OHLCV, corporate action, split/temettü ve tarihsel fiyat verisi ile kaynak ve erişim kanıtları aktarılır.
+     - **`A4`'e:** Tarihsel fiyat/değer serisi, kur, pozisyon ve işlem kayıtlarının bulunabilirliği, veri kalite durumu ve lisans kısıtları aktarılır.
+     - **Önemli:** `GITHUB_2`'nin tüm raporunu her ajana otomatik olarak gönderme. Yalnızca görevle ilgili veri ve kanıtları aktar. Her aktarımda kaynağı, veri türünü, doğrulama durumunu ve eksiklikleri koru. Bir veri yalnızca aday veya proxy ise doğrulanmış ham veri gibi sunma.
 5. **Beklenen Teslim Takibi:** Görev dağıtımı sonunda beklenen teslim dosyalarını ve bağımlılık sırasını (`A0 → A1 → A2 → A3 → A4 → A0[6] → A5 → A0[8]`) listele.
 
 #### B. Aşama 6 — Çapraz Denetim ve `A5 Gemini`'ye Aktarım Kararı (`DDMMYYYY_GOOGLE_AI_3_v2.md`)
