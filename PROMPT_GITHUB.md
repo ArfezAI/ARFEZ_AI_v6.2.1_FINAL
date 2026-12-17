@@ -111,6 +111,7 @@ Her sembol için aşağıdaki veri gruplarını araştır:
 - 20 günlük ortalama günlük dolar hacmi.
 - Mümkünse spread ve intraday veri.
 - Tarihsel veri başlangıç ve bitiş tarihleri.
+- *(Hisse bazında >=252 geçerli işlem günlük OHLCV erişimi, sağlayıcı derinliği/limitleri ve PIT uygunluğu için **Bölüm 4B.1** ve **4B.4** hükümleri ayrıca zorunludur.)*
 
 **B. Kurumsal işlemler**
 - Stock split.
@@ -119,6 +120,7 @@ Her sembol için aşağıdaki veri gruplarını araştır:
 - Birleşme ve satın almalar.
 - Ticker değişiklikleri.
 - Hisse sayısı değişimleri.
+- *(Corporate action türleri, split/temettü düzeltme metodolojisi ve revizyon geçmişi araştırması için **Bölüm 4B.2** hükümleri ayrıca zorunludur.)*
 
 **C. Finansal tablolar**
 - Son 5 yıllık yıllık finansallar.
@@ -193,43 +195,41 @@ Her veri grubunun gerçekten bulunup bulunmadığını ayrı değerlendir.
 
 #### 4A.1. Kaynak ve API Envanteri
 
-Aşağıdaki haber ve kurumsal bildirim kaynak gruplarının her birini ayrı ayrı araştır:
-
+Her veri kaynağını ayrı ayrı araştır ve belgeleyerek envantere işle:
 - SEC EDGAR API ve RSS akışları.
-- Şirketlerin resmî IR (Investor Relations) / newsroom sayfaları ve RSS akışları.
-- Reuters ve Bloomberg gibi profesyonel haber sağlayıcıları.
+- Şirketlerin resmî Investor Relations (IR) / newsroom sayfaları ve RSS akışları.
+- Reuters Connect, LSEG News Service ve Bloomberg Enterprise Data / News Feeds gibi profesyonel haber sağlayıcıları.
 - Finnhub gibi finansal haber API sağlayıcıları.
 - GDELT gibi açık haber veri platformları.
-- Business Wire, GlobeNewswire ve PR Newswire gibi basın bülteni dağıtım kanalları.
-- İhtiyaç halinde diğer doğrulanabilir finansal haber sağlayıcıları.
+- Business Wire, GlobeNewswire ve PR Newswire dağıtım kanalları.
+- İhtiyaç hâlinde diğer doğrulanabilir haber ve kurumsal bildirim sağlayıcıları.
 
-Her kaynak için aşağıdaki 10 bilgiyi resmî dokümantasyondan doğrulayarak çıkar:
-
-1. Resmî web sitesi ve API dokümantasyonu bağlantısı.
-2. API / feed endpoint'leri ve sağladığı veri türleri.
-3. API anahtarı, kimlik doğrulama veya abonelik gereksinimi.
-4. Ücretsiz ve ücretli paketler.
+Her kaynak için aşağıdaki 10 başlığı ayrı ayrı çıkar:
+1. Resmî web sitesi ve API dokümantasyon bağlantıları.
+2. API endpoint'leri ve sağladığı veri türleri.
+3. API anahtarı veya kurumsal abonelik gereksinimi.
+4. Ücretsiz ve ücretli paket yapısı.
 5. Tarihsel veri derinliği.
 6. İstek/çağrı ve hız (rate) limitleri.
-7. Gerçek zamanlı mı yoksa gecikmeli erişim mi sağladığı.
-8. Kullanım, saklama ve yeniden dağıtım lisansı.
+7. Gerçek zamanlı, gecikmeli veya periyodik arşiv erişimi ayrımı.
+8. Kullanım, veritabanında saklama, türev veri üretme ve yeniden dağıtım lisansı.
 9. Ticari kullanım izni.
-10. Kaynağın ARFEZ'in ABD hisse evrenini ve Bölüm 2'deki 40 sembolü kapsama oranı.
-
-**Önemli SEC EDGAR Kuralı:** SEC'in halka açık EDGAR API'lerinin ücretsiz olduğu ve API anahtarı gerektirmediği bilgisi ile birlikte SEC'in adil erişim (fair access) hız sınırı, zorunlu `User-Agent` tanımlama şartı ve otomatik erişim politikası resmî SEC dokümantasyonundan doğrulanmalı ve uyumluluk koşulları rapora açıkça yazılmalıdır.
+10. Kaynağın ARFEZ'in 40 sembollü ABD hisse evrenini kapsama oranı.
 
 #### 4A.2. SEC EDGAR ve Resmî Şirket Açıklamaları İçin Teknik Doğrulama
 
-Aşağıdaki konuları resmî dokümantasyon ve kamuya açık teknik kanıtlar üzerinden ayrı ayrı kanıtla:
+SEC EDGAR ve resmî şirket açıklamalarının teknik erişilebilirliğini yalnızca genel ifadelerle değil, gerçek API ve politika şartlarıyla doğrula:
+- `data.sec.gov/submissions/CIK##########.json`
+- `data.sec.gov/api/xbrl/companyfacts/CIK##########.json`
+- `data.sec.gov/api/xbrl/companyconcepts/...`
+- Güncel 8-K, 10-K, 10-Q, Form 4, 13D/13G ve S-1/S-3 bildirim erişimi ve RSS/atom/index akışları.
+- Resmî SEC dokümantasyonunda belirtilen teknik erişim kuralları:
+  - Halka açık EDGAR API'lerinin ücretsiz olması ve API anahtarı gerektirmemesi.
+  - Zorunlu tanımlayıcı `User-Agent` başlığı (`Sample Company Name AdminContact@<sample company domain>.com`) gereksinimi.
+  - Saniyede en fazla 10 istek (10 requests/second) adil erişim (fair access) hız sınırı.
+  - `CIK` numarası eşlemesi, `accessionNumber`, `filingDate`, `reportDate` ve resmî `acceptanceDateTime` alanlarının varlığı.
 
-- SEC Submissions API (`data.sec.gov/submissions/...`) üzerinden şirket bildirim geçmişinin nasıl alındığı.
-- SEC XBRL yapılandırılmış verilerinden (`companyfacts` / `frames`) farklı olarak tam haber/bildirim metninin (ör. `8-K` gövdesi ve ekleri / Exhibit 99.1) hangi URL yapısından ve hangi formatta elde edileceği.
-- Filing accession number, form type, filing date ve kabul zaman damgasının (`acceptanceDateTime`) nasıl bulunduğu ve UTC/ET saat dilimi karşılığı.
-- `8-K`, `10-Q`, `10-K`, `6-K`, `20-F` gibi bildirimlerin kalıcı kaynak bağlantılarının (`source_url` / `original_url`) nasıl korunacağı.
-- Şirket IR/newsroom sayfalarının RSS, HTML, JSON/API veya başka bir yöntemle takip edilebilirliği ve şirketler arası standart eksikliği.
-- Şirket açıklamalarının ilk yayın zamanı (`first_published_at`) ile sonradan düzeltilme/güncellenme (`updated_at` / `8-K/A` vb.) durumunun nasıl tespit edileceği.
-
-**Not:** SEC'in halka açık API'leri bildirim geçmişini ve XBRL finansal verilerini sağlar ve gün içinde güncellenir; ancak serbest metin haber akışı ve şirket basın açıklamalarının tamamı için SEC dışı kaynak araştırması ayrıca yapılmalıdır.
+**Önemli Ayrım:** SEC EDGAR resmî düzenleyici bildirimler için ücretsiz ve yüksek güvenilirlikli birincil kaynaktır ve bu bildirimler üzerinden 8-K/10-K/10-Q olay zamanları güncellenir; ancak serbest metin haber akışı ve şirket basın açıklamalarının tamamı için SEC dışı kaynak araştırması ayrıca yapılmalıdır.
 
 #### 4A.3. Reuters, Bloomberg ve Profesyonel Haber Sağlayıcıları
 
@@ -329,6 +329,251 @@ Her haber ve bildirim kaynağı için aşağıdaki 9 kalemden oluşan maliyet ve
 
 **Fiyat Dürüstlüğü Kuralı:** Ücret kamuya açık biçimde yayımlanmamışsa asla tahmin yürütme. Gerçek durumu yalnızca şu etiketlerden biriyle belirt: `QUOTE_REQUIRED`, `NOT_PUBLICLY_DISCLOSED` veya `FREE` (ücretli paketler için doğrulanmış resmî rakam varsa para birimi ve periyoduyla birlikte ayrıca yaz).
 
+### 4B. TARİHSEL OHLCV, CORPORATE ACTION VE PORTFÖY VERİ SERİSİ ARAŞTIRMASI
+
+#### 4B.1. Hisse Bazında Tarihsel OHLCV Veri Kaynakları
+
+Bölüm 2'de belirtilen 40 sembolün her biri için en az 252 geçerli işlem gününü kapsayan tarihsel günlük OHLCV verisinin hangi kaynaklardan alınabileceğini araştır.
+
+Her sembol için aşağıdaki alanları ayrı ayrı doğrula:
+- `symbol`
+- `exchange`
+- `instrument_type`
+- `date`
+- `open`
+- `high`
+- `low`
+- `close`
+- `adjusted_close`
+- `volume`
+- `currency`
+- `source`
+- `available_at`
+- `asof_date`
+
+Her veri sağlayıcısı için aşağıdakileri raporla:
+1. Günlük OHLCV verisinin API veya indirme yöntemi.
+2. Ücretsiz erişim koşulları.
+3. Ücretli paketler ve doğrulanmış fiyatları.
+4. API anahtarı gereksinimi.
+5. Dakikalık/günlük istek limitleri.
+6. Tarihsel veri derinliği.
+7. Gerçek zamanlı, gecikmeli veya gün sonu veri ayrımı.
+8. ABD borsalarındaki hisse, ADR ve ETF kapsamı.
+9. Delisted veya ticker değiştirmiş şirketlerin geçmiş verilerine erişim.
+10. Ticari kullanım, saklama ve yeniden dağıtım lisansları.
+
+Özellikle şu kaynakları araştır; bunlarla sınırlı kalma:
+- Yahoo Finance / yfinance
+- Nasdaq Data Link
+- Alpha Vantage
+- Polygon.io / Massive
+- Tiingo
+- Financial Modeling Prep
+- Finnhub
+- Stooq
+- Diğer doğrulanabilir piyasa verisi sağlayıcıları.
+
+Her kaynak için yalnızca dokümantasyonda belirtilen veri kapsamını değil, mümkün olduğunda gerçek örnek yanıtları veya erişim kanıtlarını da incele.
+
+**252 GÜNLÜK VERİ KURALI:**
+- 252 takvim günü değil, 252 geçerli işlem günü esas alınmalıdır.
+- Hafta sonları ve borsa tatilleri işlem günü olarak sayılmamalıdır.
+- Eksik fiyatlar sıfırla doldurulmamalı veya önceki günün fiyatı ileri taşınarak gerçek veri gibi gösterilmemelidir.
+- Her sembolün gerçek veri başlangıç ve bitiş tarihi ayrı raporlanmalıdır.
+- 252 geçerli işlem gününe ulaşamayan semboller açıkça işaretlenmelidir.
+- Bir sağlayıcının 252 gün veri sunabildiği dokümantasyonda belirtiliyorsa bu, ilgili 40 sembolün tamamında verinin gerçekten mevcut olduğunun kanıtı sayılmamalıdır.
+
+Her sembol için sonuç:
+- `252D_VERIFIED`
+- `252D_PARTIAL`
+- `INSUFFICIENT_HISTORY`
+- `DATA_UNAVAILABLE`
+- `IDENTITY_UNVERIFIED`
+
+#### 4B.2. Corporate Action ve Düzeltilmiş Fiyat Araştırması
+
+Tarihsel fiyatların doğru hesaplanabilmesi için her sağlayıcının corporate action verisini nasıl sunduğunu araştır.
+
+Aşağıdaki olayları ayrı ayrı incele:
+- Stock split ve reverse split.
+- Nakit temettü.
+- Özel temettü.
+- Hisse dağıtımı ve benzeri sermaye işlemleri.
+- Birleşme ve satın almalar.
+- Ticker değişiklikleri.
+- Delisting.
+- Hisse sayısı değişiklikleri.
+- Diğer fiyat veya hacim düzeltmesi gerektiren kurumsal işlemler.
+
+Her sağlayıcı için şu soruları yanıtla:
+1. Düzeltilmemiş OHLCV verisi sağlanıyor mu?
+2. Split-adjusted fiyat sağlanıyor mu?
+3. Dividend-adjusted fiyat sağlanıyor mu?
+4. Adjusted Close hesaplamasının kapsamı ve yöntemi açıklanıyor mu?
+5. Hacim verisi split sonrasında düzeltiliyor mu?
+6. Corporate action olaylarının tarihi ve türü ayrı alanlarla sunuluyor mu?
+7. Geçmiş fiyatlar sonradan yeniden düzenlenebiliyor mu?
+8. Düzeltmenin hangi tarihte sisteme yansıdığı belirlenebiliyor mu?
+9. Eski ve yeni fiyat serileri karşılaştırılabiliyor mu?
+10. Delisted veya satın alınmış şirketlerin corporate action geçmişi korunuyor mu?
+
+Mümkün olduğunda aşağıdaki alanları araştır:
+- `corporate_action_id`
+- `symbol`
+- `event_type`
+- `announcement_date`
+- `ex_date`
+- `record_date`
+- `payment_date`
+- `effective_date`
+- `split_ratio`
+- `dividend_amount`
+- `currency`
+- `source`
+- `available_at`
+- `revision_no`
+
+**Önemli kurallar:**
+- Close, Adjusted Close ve split-adjusted fiyat birbirinin yerine kullanılamaz.
+- Sağlayıcının Adjusted Close alanının temettü ve split düzeltmelerini nasıl ele aldığı doğrulanmalıdır.
+- Aynı fiyat serisine hem sağlayıcı tarafından yapılmış düzeltme hem de ikinci kez manuel düzeltme uygulanması riski araştırılmalıdır.
+- Geçmiş verinin sonradan düzeltilmiş olması ile o tarihte gerçekten erişilebilir olan veri birbirinden ayrılmalıdır.
+- Sağlayıcının düzeltme yöntemini açıklamadığı durumlarda yöntem tahmin edilmemeli, `METHODOLOGY_UNVERIFIED` olarak işaretlenmelidir.
+
+#### 4B.3. Tarihsel Portföy Fiyat ve Değer Serisi İçin Gerekli Veri Alanları
+
+ARFEZ'in tarihsel portföy değer serisinin oluşturulabilmesi için gerekli veri kaynaklarını ve alanlarını belirle.
+
+Bu görevde portföy VaR/ES hesaplaması yapma. Bu matematiksel hesaplama `A2`'nin, portföy risk kontrolü ve sonuç denetimi `A4`'ün sorumluluğundadır.
+
+`A-GITHUB` yalnızca gerekli tarihsel verilerin hangi kaynaklardan elde edilebileceğini, hangi alanların mevcut olduğunu ve hangi alanların eksik kaldığını araştıracaktır.
+
+Aşağıdaki veri gruplarını incele:
+
+**A. Pozisyon ve işlem geçmişi**
+- `trade_date`
+- `symbol`
+- `quantity`
+- `side`
+- `execution_price`
+- `transaction_cost`
+- `commission`
+- `currency`
+- `settlement_date`
+- `position_start_date`
+- `position_end_date`
+
+**B. Günlük portföy değerlemesi**
+- `valuation_date`
+- `symbol`
+- `quantity`
+- `close_price`
+- `market_value`
+- `cash_balance`
+- `cash_currency`
+- `fx_rate`
+- `portfolio_equity`
+- `portfolio_weight`
+- `source`
+- `asof_date`
+
+**C. Portföy bileşimi ve değişiklikleri**
+- Günlük açık pozisyonlar.
+- Pozisyon giriş ve çıkış tarihleri.
+- Hisse miktarı değişiklikleri.
+- Yeni alımlar ve satışlar.
+- Nakit giriş ve çıkışları.
+- Temettü tahsilatları.
+- Split ve diğer corporate action etkileri.
+- Portföy ağırlıklarının tarihsel değişimi.
+- Core / Satellite / Active Trade sınıflandırması mevcutsa bu sınıflandırmanın tarihsel geçerliliği.
+
+**D. Döviz ve değerleme verileri**
+- USD dışındaki para birimlerinde işlem gören varlıklar için tarihsel kur verisi.
+- Kurun tarihi ve kaynağı.
+- Kur verisinin yayın ve erişim zamanı.
+- Nakit bakiyelerinin para birimi.
+- Portföyün baz para birimi.
+
+**E. Getiri hesaplaması için gerekli veri**
+- Günlük portföy başlangıç ve bitiş değerleri.
+- Günlük nakit akışları.
+- Alım ve satım işlemleri.
+- Temettü ve diğer dağıtımlar.
+- İşlem maliyetleri.
+- Portföy ağırlıkları ve ağırlıkların hangi tarihte geçerli olduğu.
+
+Bu alanların her biri için hangi sağlayıcının doğrudan veri sağladığını, hangi alanların başka kaynaklardan elde edilebildiğini ve hangi alanların ancak ARFEZ'in kendi işlem kayıtlarından gelebileceğini belirt.
+
+Özellikle şu ayrımı yap:
+- Piyasa veri sağlayıcısı tarihsel hisse fiyatını sağlayabilir.
+- Piyasa veri sağlayıcısı tek başına kullanıcının tarihsel pozisyon miktarını, işlem geçmişini ve portföy nakit hareketlerini bilemez.
+- Tarihsel portföy bileşimi bulunmuyorsa geçmiş portföy değeri güvenilir biçimde yeniden oluşturulamayabilir.
+
+Bu nedenle yalnızca OHLCV verisinin bulunmasını tarihsel portföy serisinin hazır olduğu şeklinde değerlendirme.
+
+#### 4B.4. Tarihsel Veri Kalitesi ve PIT Uygunluğu
+
+OHLCV ve corporate action verileri için aşağıdaki alanları araştır:
+- `asof_date`
+- `published_at`
+- `available_at`
+- `source`
+- `revision_no`
+- `quality_status`
+- `adjustment_status`
+
+Şu durumları ayrı değerlendir:
+- İlk yayımlanan tarihsel veri.
+- Sonradan düzeltilmiş tarihsel veri.
+- Güncel sağlayıcı verisi.
+- Geçmişe dönük revize edilmiş veri.
+- Eksik veya doğrulanmamış veri.
+
+Geçmişteki bir karar tarihini yeniden oluşturmak için gerekli veri o tarihte henüz erişilebilir değilse bunu açıkça belirt.
+
+Tarihsel fiyatların günümüzde API üzerinden alınabiliyor olması, geçmişte aynı verinin aynı biçimde erişilebilir olduğunu tek başına kanıtlamaz.
+
+#### 4B.5. Kaynak ve Maliyet Karşılaştırma Matrisi
+
+Her veri sağlayıcısı için aşağıdaki tabloyu hazırla:
+
+| Kriter | Sonuç |
+|---|---|
+| `Sağlayıcı` | Kaynak adı |
+| `OHLCV erişimi` | Var / Kısmi / Yok |
+| `252 geçerli işlem günü` | Doğrulandı / Kısmi / Doğrulanamadı |
+| `Tarihsel derinlik` | Doğrulanmış dönem |
+| `Adjusted Close` | Var / Yok / Belirsiz |
+| `Corporate action` | Var / Kısmi / Yok |
+| `Delisted semboller` | Var / Kısmi / Yok |
+| `API limiti` | Resmî limit |
+| `Ücretsiz erişim` | Koşullar |
+| `Ücretli erişim` | Doğrulanmış fiyat veya `QUOTE_REQUIRED` |
+| `API anahtarı` | Gerektiren / Gerektirmeyen (`Gerekli` / `Gereksiz`) |
+| `Ticari kullanım` | İzinli / Kısıtlı / Belirsiz |
+| `Saklama hakkı` | İzinli / Kısıtlı / Belirsiz |
+| `PIT uygunluğu` | `FULL_PIT` / `PARTIAL_PIT` / `CURRENT_ONLY` / `NOT_SUITABLE` |
+
+Ücret kamuya açık değilse tahmin yürütme. `QUOTE_REQUIRED` veya `NOT_PUBLICLY_DISCLOSED` kullan.
+
+#### 4B.6. Zorunlu Teslimat
+
+Aşağıdaki çıktıları üret:
+1. 40 sembolün her biri için 252 günlük OHLCV erişim matrisi.
+2. Veri sağlayıcılarının tarihsel derinlik ve API limitleri karşılaştırması.
+3. Düzeltilmiş ve düzeltilmemiş fiyat kapsamı karşılaştırması.
+4. Corporate action veri kapsamı ve eksiklikleri.
+5. Delisted ve ticker değişikliği geçmişi desteği.
+6. Tarihsel portföy değer serisi için gerekli veri alanları.
+7. Piyasa verisi sağlayıcısından alınabilecek alanlar ile yalnızca portföy işlem kayıtlarından alınabilecek alanların ayrımı.
+8. Ücretsiz, düşük maliyetli ve kurumsal/hibrit kaynak kombinasyonları.
+9. Her kaynak için resmî dokümantasyon bağlantıları ve kanıtlar.
+10. Veri erişiminde çözülemeyen teknik, tarihsel ve lisans sorunları.
+
+**Kesin sınır:** Bu bölümde veri sağlayıcısı araştırması ve veri erişilebilirliği doğrulaması yapılır. Python kodu yazılmaz, API bağlantısı kurulmaz, veritabanı değiştirilmez, portföy VaR/ES hesaplanmaz ve ARFEZ kurallarına müdahale edilmez.
+
 ### 5. ORTAK MAKRO VE PİYASA VERİLERİ
 
 Hisse bazlı verilerden ayrı olarak aşağıdaki ortak veri setlerini araştır:
@@ -371,6 +616,8 @@ Her veri kaydı için mümkün olduğunca aşağıdaki alanları doğrula:
 - `quality_status`
 
 *(Haber ve kurumsal bildirim kayıtları için ek olarak Bölüm 4A.5'teki 13 zorunlu zaman damgası/kimlik alanı ve `DIRECT` / `DERIVABLE` / `SYSTEM_DERIVED` / `UNAVAILABLE` durumu ile Bölüm 4A.6'daki `FULL_PIT` / `PARTIAL_PIT` / `CURRENT_ONLY` / `NOT_SUITABLE` sınıfı birlikte raporlanmalıdır.)*
+
+*(Tarihsel OHLCV ve corporate action kayıtları için ek olarak Bölüm 4B.4'teki `published_at` ve `adjustment_status` alanları ile ilk yayımlanan veri vs sonradan düzeltilmiş/revize edilmiş veri ayrımı birlikte raporlanmalıdır.)*
 
 Verinin gerçek tarihini (ve olay zamanını) yayımlandığı zaman ve sistemin erişebildiği zamandan birbirinden ayır.
 
@@ -426,6 +673,14 @@ Raporu şu iki bütünleşik bölüm ve sırayla hazırla:
 10. Eksik, çelişkili ve doğrulanmamış veriler.
 11. Ana araştırma evrenine uygunluk kontrolü.
 12. Diğer ajanlara aktarılabilecek veri hazırlık özeti.
+13. 40 sembolün 252 geçerli işlem günlük OHLCV erişim matrisi.
+14. Tarihsel fiyat, Adjusted Close ve corporate action sağlayıcı karşılaştırması.
+15. Split, temettü ve diğer kurumsal işlem düzeltmelerinin veri kapsamı.
+16. Delisted ve ticker değiştirmiş sembollerin tarihsel veri erişimi.
+17. Tarihsel portföy değer serisi için gerekli veri alanları ve kaynak eşleştirmesi.
+18. Piyasa veri sağlayıcısından alınabilen veriler ile portföy işlem kayıtlarından gelmesi gereken verilerin ayrımı.
+19. Tarihsel OHLCV ve corporate action verilerinin PIT uygunluğu.
+20. Ücretsiz, düşük maliyetli ve kurumsal/hibrit veri kaynağı kombinasyonları.
 
 Her sembol için sonuç:
 
@@ -463,6 +718,16 @@ Bu görev bir yazılım geliştirme, veritabanı değişikliği veya yatırım a
 - Haberlerin yatırım açısından olumlu/olumsuz olduğuna karar vermek.
 - Erişemediği API'yi test etmiş veya incelemediği projeyi çalışıyor gibi göstermek.
 - Tahmini fiyatı gerçek fiyat gibi raporlamak.
+- Portföy VaR/ES hesaplamak (`A2`'nin matematiksel hesaplama ve `A4`'ün denetim/risk kontrolü görevlerini devralmak).
+
+**Ajanlar Arası Görev Paylaşımı Sınırı:**
+
+| Ajan | Sorumluluk |
+|---|---|
+| `A-GITHUB` | Verinin nereden, hangi maliyetle ve hangi tarihsel derinlikle alınabileceğini araştırır. |
+| `A2` | 252 günlük portföy getiri serisi üzerinden Historical VaR/ES matematiksel hesaplamasını yapar. |
+| `A4` | `A2`'nin sonuçlarını denetler; portföy yoğunlaşması, korelasyon ve risk limitlerini değerlendirir. |
+| `A0` | Ajanlar arasındaki veri ve sonuç tutarlılığını denetler. |
 
 Amaç, ARFEZ AI v7.0 analiz ajanlarının ihtiyaç duyduğu piyasa, makro, finansal ve haber/bildirim bilgilerinin hangi hazır açık kaynaklardan ve gerçek veri sağlayıcılarından, hangi zaman damgası, tarihsel arşiv, maliyet ve lisans koşullarıyla elde edilebileceğini önceden netleştirmektir.
 
