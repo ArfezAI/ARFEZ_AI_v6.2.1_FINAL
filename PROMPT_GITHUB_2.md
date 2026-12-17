@@ -145,8 +145,9 @@ Yapılacaklar:
 - Formül:
   - breadth_pct_50 = SMA50 üzerinde olan uygun üye sayısı / hesaplamaya uygun PIT üye sayısı
   - breadth_pct_200 = SMA200 üzerinde olan uygun üye sayısı / hesaplamaya uygun PIT üye sayısı
-- Payda, uygun üye sayısı, toplam PIT üye sayısı ve coverage_pct birlikte raporlanmalı.
+- Payda, uygun üye sayısı, toplam PIT üye sayısı ve `coverage_pct` birlikte raporlanmalı.
 - Eksik fiyatı olan üyeleri sessizce yok sayma; eksik sayısını ve kapsama etkisini göster.
+- **Minimum `coverage_pct` eşiği (`Bölüm 88.1`):** `GITHUB_2` kendi başına keyfi bir minimum kapsama eşiği belirleyemez ("yüzde X altı kullanılamaz" kuralı uyduramaz). Önce `ARFEZ_AI_v7.1.md` içinde breadth (`SMA50`/`SMA200` ve `NH-NL`) için tanımlı bir kanonik `coverage_pct` kesme eşiği olup olmadığını doğrula; kanonik şartnamede böyle bir eşik yoksa durumu **`SPEC_GAP`** ve **`OWNER_DECISION_REQUIRED`** olarak işaretleyip karar için `A0` / `PROJECT_OWNER`'a raporla.
 - Günlük endeks üyeliği ile bugünkü üyeliği geçmişe uygulamanın sonuçlarını karşılaştırarak survivorship bias etkisini ölç.
 - Third Moment Analytics serisini 2007 sonrası bağımsız/harici referans karşılaştırması olarak kullan; metodoloji farklarını not et.
 
@@ -351,29 +352,30 @@ Her veri alanı ve kaynak için aşağıdaki sınıflandırmayı kullan:
 
 Bu sınıflandırma gruplarını birbirinin yerine kullanma. Örneğin `CANDIDATE` bir kaynak veya `RUNTIME_UNVERIFIED` bir kod, `VALID` veri ya da doğrulanmış üretim entegrasyonu anlamına gelmez.
 
-## 7. Veri modeli, PIT sözleşmesi ve izlenebilirlik (`Bölüm 76.9`, `89.3–89.5`)
+## 7. Veri modeli, PIT sözleşmesi ve izlenebilirlik (`Bölüm 76.9`, `89.3–89.5`, `EK-F`)
 
-Her ham/türetilmiş veri paketi ve kod şeması eşlemesi mümkün olduğunca `Bölüm 89.3` zorunlu alanlarını ve `Bölüm 76.9` kalite hiyerarşisini taşımalıdır:
+Uygun olan her ham/türetilmiş veri kaydında ve kod şeması eşlemesinde **`EK-F` `data_quality.REQUIRED_FIELDS` (`asof_date`, `available_at`, `revision_no`, `source`, `quality_status`) ve `Bölüm 89.3` kapsamındaki tüm zorunlu kanonik alanlar bulunmalıdır** (`is_macro=True` iken `macro_quality_status` ve tüm kayıtlarda `field_quality` dâhil). Kaynakta bulunmayan değerler asla uydurulmaz; bir alan doğrulanamıyorsa eksiklik açıkça işaretlenir ve PIT doğrulaması (`available_at <= decision_time` ile zorunlu alan kapısı) başarısızsa ilgili kayıt ve ilgili test/backtest **geçerli kabul edilmez (`PIT ihlali → Test GEÇERSİZ` — `Bölüm 76.9`)**:
 
-- `symbol` (veya `instrument` / `ticker` / `index`)
-- `data_type` (`DIRECT` / `DERIVED` / `PROXY` / `SYNTHETIC`)
-- `source` (`source_name`) ve `source_url`
+- `symbol` (veya `instrument` / `ticker` / `index`) — *ZORUNLU (`89.3`)*
+- `data_type` (`DIRECT` / `DERIVED` / `PROXY` / `SYNTHETIC`) — *ZORUNLU (`89.3`)*
+- `source` (`source_name`) ve `source_url` — *ZORUNLU (`76.9`, `89.3`, `EK-F`)*
 - `source_dataset` / `series_id` ve `field_name`
-- **`asof_date` (ZORUNLU `v7.1` kanonik alanı):** Verinin kapsadığı değerleme, fiyat barı veya dönem kesim tarihi (`Bölüm 76.9`, `89.3`, `89.4`).
+- **`asof_date` (ZORUNLU kanonik alanı — `76.9`, `89.3`, `EK-F`):** Verinin kapsadığı değerleme, fiyat barı veya dönem kesim tarihi.
 - **`observation_date` (Ham kaynak alanı — `asof_date` ile karıştırılmaz):** Dış veri kaynağının kendi serisinde yer alan ham gözlem tarihi. Kanonik `asof_date` yerine kullanılmaz; ikisi arasındaki eşleme veya fark (`timezone`, `EOD` kapanış vs rapor dönemi) açıkça belgelenir.
-- `published_at` (kaynağın yayımladığı tarih-saat)
-- `available_at` (**TEK kanonik PIT filtre alanı** — `available_at <= decision_time`, `Bölüm 76.9`, `89.4`): Verinin karar anında gerçekten erişilebilir olduğunun **doğrulanabildiği** zaman damgası. **Erişilebilirlik zamanı (`available_at`) kaynaktan kanıtlanamıyorsa ve doğrulanamıyorsa bu kayıt PIT-geçerli SAYILAMAZ (`available_at = null` / `PIT_UNVERIFIED`, `quality_status != "VALID"` → PIT filtresi tarafından reddedilir; varsayım veya tahminle `available_at` doldurulmaz).**
-- `retrieved_at` (ARFEZ'in indirdiği tarih-saat)
-- `currency` ve `unit` (ve `value`)
+- `published_at` (kaynağın yayımladığı tarih-saat — *ZORUNLU `89.3`; kaynak sağlamıyorsa uydurulmaz, eksiklik açıkça işaretlenir*)
+- `available_at` (**TEK kanonik PIT filtre alanı — ZORUNLU (`76.9`, `89.3`, `EK-F`)**, `available_at <= decision_time`): Verinin karar anında gerçekten erişilebilir olduğunun **doğrulanabildiği** zaman damgası. Kaynak geçmişe dönük erişilebilirlik zamanı sağlamıyorsa, ARFEZ veriyi kendi sistemine ilk aldığı **`retrieved_at`** zamanını güvenilir biçimde kaydeder; ancak **`retrieved_at` asla geçmişteki ilk yayın/erişim zamanı (`historical available_at`) gibi gösterilmez**. `retrieved_at` yalnızca ARFEZ'in veriye **en geç** ne zaman eriştiğini gösteren kanıt olarak (canlı/ileriye dönük alım anından sonraki kararlar için) kullanılabilir; geçmişe dönük bir tarihsel karar anı (`decision_time < retrieved_at`) için kaynağın geçmişte veriyi erişime açtığı ayrıca kanıtlanamıyorsa kayıt **`PIT_UNVERIFIED` / `available_at = null`** olarak işaretlenir, `quality_status != "VALID"` kabul edilir ve **PIT geçerliliği ile ilgili test/backtest reddedilir**.
+- `retrieved_at` (ARFEZ'in veriyi sistemine ilk aldığı tarih-saat — *ZORUNLU `89.3`; kaynağın ilk erişim/yayın zamanı yerine geçmez, yalnızca en geç erişim kanıtıdır*)
+- `currency` ve `unit` (ve `value`) — *ZORUNLU (`89.3`)*
 - `frequency` ve `adjustment_method` (split/dividend/total return vb.)
-- `quality_status` (`VALID` / `MISSING` / `UNKNOWN` / `STALE` / `DELAYED` / `CONFLICT` / `INVALID`)
-- `macro_quality_status` (`is_macro=True` iken ZORUNLU — `Bölüm 76.9`) ve `field_quality` (`dict[field, status]`)
+- `quality_status` (`VALID` / `MISSING` / `UNKNOWN` / `STALE` / `DELAYED` / `CONFLICT` / `INVALID`) — *ZORUNLU (`76.9`, `89.3`, `EK-F`)*
+- `macro_quality_status` (`is_macro=True` iken ZORUNLU — `Bölüm 76.9`) ve `field_quality` (`dict[field, status]` — *ZORUNLU `76.9`*)
 - `validation_status` ve `license_status` (`VERIFIED` / `LICENSE_UNCLEAR` / `LICENSE_BLOCKED`)
-- `revision_no` / `source_vintage` *(kaynakta mevcutsa)*
+- **`revision_no` (ZORUNLU kanonik alanı — `Bölüm 76.9`, `EK-F` `REQUIRED_FIELDS`):** Tüm ARFEZ veri kayıtlarında **boş bırakılamaz**. Kaynak sağlayıcı kendi revizyon numarasını sunuyorsa kaynak revizyon numarası ayrıca (`source_revision_no` / eşlenmiş alan olarak) saklanır; kaynak revizyon numarası sunmuyorsa ARFEZ kendi deterministik iç kayıt sürümünü üretir ve kaynağın revizyon bilgisi sunmadığını açıkça işaretler (gizlemez, sahte kaynak revizyonu uydurmaz).
+- `source_vintage`: Kaynakta mevcutsa ayrıca saklanır (`revision_no` zorunluluğunun yerine geçmez, ek vintage izidir).
 - `calculation_version` ve `methodology_ref` *(türetilmiş/proxy veride)*
 - `coverage_count` / `coverage_pct` *(evren tabanlı göstergelerde)*
 
-Kaynakta bulunmayan `published_at`, `available_at` veya `revision_no` değerlerini uydurma. Fiyat/dönem tarihi (`asof_date`), ham kaynak gözlem tarihi (`observation_date`), yayın tarihi (`published_at`) ve erişilebilirlik tarihi (`available_at`) birbirinden kesinlikle ayrılır. Revizyona açık makro verilerde her veri çekimi ayrı vintage olarak saklanır.
+Kaynakta bulunmayan `published_at`, `available_at`, `source_revision_no` veya `source_vintage` değerlerini asla uydurma (`revision_no` ise kaynak sunmadığında ARFEZ iç kayıt sürümüyle doldurulur ve kaynak revizyon yokluğu açıkça belirtilir). Fiyat/dönem tarihi (`asof_date`), ham kaynak gözlem tarihi (`observation_date`), kaynak yayın tarihi (`published_at`), kaynağa dayalı PIT erişilebilirlik tarihi (`available_at`) ve ARFEZ'in veriyi ilk aldığı sistem zamanı (`retrieved_at`) birbirinden kesinlikle ayrılır. Revizyona açık makro verilerde her veri çekimi ayrı vintage olarak saklanır.
 
 ## 8. Formül, model ve güvenlik kilitleri
 
