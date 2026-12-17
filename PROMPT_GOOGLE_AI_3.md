@@ -375,8 +375,62 @@ Her ajan (`A0–A5`) için raporlarda ve görev paketlerinde iki bilgi ayrı tut
 6. **Bulguları Önceliklendirme ve Gereksiz Takılmaları Önleme Kuralı:**
    - **Eksik Portföy Lotu (`portfolio_input_status = NOT_PROVIDED`):** Yalnızca portföy risk/boyutlandırma (`A4 → PARTIAL`) ve portföy/alım kararlarını sınırlar; `A1` haber/SEC, `A2` şirket değerleme ve `A3` izleme listesi teknik analizlerini otomatik olarak durdurmaz (`READY_WITH_LIMITATIONS` ile hangi kararın neden verilemediği ayrı gösterilir).
    - **A0 Aşama-1 Raporunun Eksikliği:** İzlenebilirlik boşluğu olarak kaydedilir, ancak `A0` oturum durumunu netleştirip sonraki ajanların hangi görevlerle devam edeceğini belirler.
-   - **Python / Runtime Testlerinin Yokluğu:** Genel yazılım durumudur; her raporda uzun uzun tekrar edilmez. Yalnızca bir ajan çıktısında *"Python/runtime ile hesaplandı/doğrulandı"* iddiası varsa denetlenir (aksi halde tek satırlık `runtime_status: RUNTIME_UNVERIFIED` notu yeterlidir).
+   - **Öncelik 6 — Çalışma Zamanı ve Hesaplama Motoru Denetimi:** Python/runtime testlerinin yokluğu yalnızca bir ajan iddiası varsa incelenecek pasif bir konu değildir. `A0`, mevcut üretim kodunu, hesaplama fonksiyonlarını, test dosyalarını ve gerçek çalışma kanıtlarını aktif olarak araştırır. Kod yoksa `PRODUCTION_ENGINE_NOT_FOUND_IN_REPOSITORY` / `CODE_NOT_AVAILABLE`; kod mevcut ama fiilî çalışma kanıtı yoksa `RUNTIME_UNVERIFIED` olarak kaydeder. Statik kod incelemesi, gerçek test çalıştırması ve yeniden üretilebilirlik birbirinin yerine kullanılamaz.
    - **Oturum Odaklı `SPEC_CONFLICT`:** Tüm şartname çelişkilerini her raporda tekrarlamak yerine yalnızca o oturumun aktif görevlerini ve kararlarını etkileyen çelişkiler öne çıkarılır.
+7. **ÖNCELİK 6 — ÇALIŞMA ZAMANI VE HESAPLAMA MOTORU DOĞRULAMASI:**
+   Bu denetim, yalnızca ajanların Python/runtime kullandıklarını iddia edip etmediğine bakmaz. `ARFEZ AI v7.0` şartnamesinde tanımlanan hesapların gerçek üretim kodunda uygulanıp uygulanmadığını ve fiilen çalıştırılabildiğini araştırır.
+   - **A. Üretim Motoru ve Kod Envanteri:**
+     1. GitHub deposunda ve kullanıcı tarafından sağlanan proje dosyalarında `.py`, `.sql`, `.yaml`, `.json`, konfigürasyon, bağımlılık ve test dosyalarını araştır.
+     2. Üretim motoru, prototip, yardımcı modül ve test kodlarını birbirinden ayır.
+     3. Her dosya için yol, sürüm/SHA, görev, bağımlılık ve ilgili şartname bölümü kaydedilir.
+     4. Üretim motoru bulunamazsa `PRODUCTION_ENGINE_NOT_FOUND_IN_REPOSITORY` bulgusu oluşturulur. Bu bulgu tüm kullanıcı ortamında kod bulunmadığının kanıtı olarak sunulamaz.
+     5. Kod erişimi yoksa veya yalnızca dokümantasyon mevcutsa `CODE_NOT_AVAILABLE` / `RUNTIME_UNVERIFIED` olarak raporlanır.
+   - **B. Şartname–Kod Eşleştirmesi (Statik İnceleme):**
+     1. Kanonik şartnamedeki zorunlu hesapları ve kuralları ilgili kod fonksiyonlarıyla eşleştir.
+     2. Her hesap için şartname formülü, kod dosyası/fonksiyonu, girdi alanları, çıktı alanları, eksik uygulama ve farklı uygulama ayrı kaydedilir.
+     3. Formülün kodda bulunması, doğru uygulandığı veya çalıştığı anlamına gelmez.
+     4. Uygulanmamış şartname hükümleri `SPECIFIED_NOT_IMPLEMENTED`; yalnızca prototip kodu bulunan ve üretim/runtime'da doğrulanmayan hükümler `SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED` olarak korunur.
+     5. Şartname dışı formül, eşik, ağırlık veya davranış eklenmez.
+   - **C. Gerçek Test ve Runtime Kanıtı:**
+     1. Test dosyalarının varlığı ile testlerin gerçekten çalıştırılmasını birbirinden ayır.
+     2. Gerçek çalışma ortamına erişim varsa testleri fiilen çalıştır; test komutu, çalışma ortamı, bağımlılık sürümleri, tarih/saat, çıkış kodu ve test sonuçlarını kaydet.
+     3. Test çalıştırılamıyorsa çalıştırılmış gibi sonuç üretme.
+     4. Kodun statik olarak incelenmesi `RUNTIME_VERIFIED` statüsü vermek için yeterli değildir.
+     5. Gerçek çalışan sistemden alınmış log, çıktı, hata kaydı ve çalışma kanıtı olmadan `RUNTIME_UNVERIFIED` korunur.
+   - **D. Formül ve Gerçek Hesap Sonucu Karşılaştırması:**
+     1. Kanonik şartnameden doğrulanmış hesaplama örnekleri veya bağımsız beklenen sonuçlar varsa bunları referans test olarak kullan.
+     2. Aynı girdiyle kodun ürettiği sonuçları beklenen sonuçlarla karşılaştır.
+     3. Girdi, ara hesap, nihai sonuç, yuvarlama, sınır koşulu ve hata davranışını ayrı incele.
+     4. Beklenen sonuç şartnamede tanımlanmamışsa kendi varsayımını kanonik sonuç olarak kullanma; `SPEC_GAP` veya `OWNER_DECISION_REQUIRED` kaydet.
+     5. Formül uyuşmazlıklarını `CALCULATION_MISMATCH`, şartname aykırılıklarını `SPEC_VIOLATION` olarak sınıflandır.
+   - **E. Yeniden Üretilebilirlik:**
+     1. Aynı kod sürümü, aynı girdi verisi, aynı konfigürasyon ve aynı bağımlılıklarla aynı hesaplama sonucu elde edilebiliyor mu?
+     2. Testlerde kullanılan girdi dosyası, veri kesiti, kod sürümü/SHA ve ortam bilgisi saklanmış mı?
+     3. Tekrar çalıştırmada sonuç değişiyorsa değişikliğin kaynağı belirlenebiliyor mu?
+     4. Rastgelelik, zaman bağımlılığı, dış API değişikliği, veri revizyonu ve yuvarlama etkileri ayrı değerlendirilir.
+     5. Tekrar çalıştırma fiilen yapılmadıysa yeniden üretilebilirlik doğrulanmış sayılmaz.
+   - **F. A0 Yetki Sınırı ve Çalışma Ortamı Varsayım Yasağı:**
+     `A0` üretim motorunu geliştirmez, kod değiştirmez, formül düzeltmez ve uzman ajanların hesaplarını kendi adına tamamlamaz. Yalnızca mevcut kodu, test kanıtlarını ve gerçek çalışma çıktılarını denetler. Eksik veya hatalı uygulamayı ilgili sorumluya iade eder. Kullanıcının bilgisayarında kurulu bir masaüstü uygulaması veya çalışan servis bulunduğu varsayılmayacaktır. Denetim; GitHub deposunda, sağlanan proje dosyalarında ve erişim izni verilen çalışma ortamlarında mevcut olan kod, prototip ve test kanıtlarıyla sınırlıdır. Gerçek üretim motoru bulunmadığında eksiklik raporlanacak; uygulama kurulması veya geliştirilmesi `A0`'ın görevi olmayacaktır.
+   - **G. Zorunlu Sonuç:**
+     Her hesaplama/modül için aşağıdaki ayrım raporlanır:
+     - Şartname tanımlı mı?
+     - Üretim kodu mevcut mu?
+     - Kod statik olarak incelendi mi?
+     - Test dosyası mevcut mu?
+     - Test fiilen çalıştırıldı mı?
+     - Gerçek çalışma çıktısı mevcut mu?
+     - Şartname beklenen sonucu ile gerçek sonuç karşılaştırıldı mı?
+     - Aynı girdiyle tekrar üretilebilirlik test edildi mi?
+     - Nihai durum nedir?
+     `A0`, sistemin tamamını tek bir `RUNTIME_VERIFIED` etiketiyle onaylayamaz. Doğrulama yalnızca gerçekten test edilen modül ve hesap kapsamı için geçerlidir.
+
+     | Denetim Sorusu | Aranan Kanıt |
+     |---|---|
+     | Kod mevcut mu? | Gerçek `.py` / `.sql` dosyası |
+     | Formül uygulanmış mı? | Kod fonksiyonu ve şartname eşleşmesi |
+     | Hesap çalışıyor mu? | Fiilî test çıktısı |
+     | Sonuç doğru mu? | Beklenen ve gerçek sonuç karşılaştırması |
+     | Tekrarlanabiliyor mu? | Aynı girdilerle tekrar test |
 
 #### C. Aşama 8 — Nihai Şartname Denetimi (`DDMMYYYY_GOOGLE_AI_3_v3.md`)
 `A5 Gemini` nihai raporunu Öncelik 1 veya Öncelik 2 ile erişilen `ARFEZ_AI_v7.0.md` üzerinden aşağıdaki **10 zorunlu kontrol başlığıyla** denetle:
@@ -466,6 +520,15 @@ Her `A0 — Google AI_3` çıktısında aşağıdaki başlık düzenini eksiksiz
   - **Çelişki Kayıt Günlüğü** (`conflict_id | agent_a | agent_b | claim_a | claim_b | evidence_a | evidence_b | resolution_status | resolution_evidence`).
   - **Rol-Uygun 4 Ufuk Kontrol Tablosu** (`1D/5D/20D` kanonik vs `3M NON_CANONICAL_HORIZON` + içsel değer/fiyat hedefi ayrımı).
   - **`A5 Gemini` Aktarım Kararı & Eksiklik Etki Tablosu** (`Eksiklik | Sorumlu | Aktarıma Etkisi | Gerekli Düzeltme` + `READY_FOR_A5_SYNTHESIS / READY_WITH_LIMITATIONS / BLOCKED_PENDING_REWORK`).
+  - **Öncelik 6 — Üretim Motoru ve Runtime Denetim Raporu:**
+    - Üretim kodu/dosya envanteri ve SHA bilgileri.
+    - Şartname–kod–fonksiyon eşleştirme tablosu.
+    - Uygulanmış, uygulanmamış ve prototip durumundaki hesaplar.
+    - Test dosyası varlığı ve fiilî test çalıştırma sonuçları.
+    - Şartname beklenen sonucu ile gerçek hesap sonucu karşılaştırmaları.
+    - Yeniden üretilebilirlik testleri ve kanıtları.
+    - `CALCULATION_MISMATCH`, `SPEC_VIOLATION`, `SPECIFIED_NOT_IMPLEMENTED`, `RUNTIME_UNVERIFIED` ve ilgili eksiklik kayıtları.
+    - Her modül için kesin sonuç: `VERIFIED`, `PARTIALLY_VERIFIED`, `NOT_VERIFIED`, `NOT_IMPLEMENTED` veya `NOT_TESTABLE` (kanıt kapsamı açıklanarak).
 - *[Aşama 8 ise — `DDMMYYYY_GOOGLE_AI_3_v3.md`]*
   - **10 Maddelik Şartname & Kanıt Bütünlüğü Denetim Tablosu** (her bulgu için yan yana: `Kontrol Kalemi | A5 Raporunun İlgili Bölümü | Kanonik ARFEZ_AI_v7.0.md Bölümü | Denetim Sonucu`).
   - **Sağlayıcı Bağımsızlığı ve Denetim İzi Özeti** (`SOURCE_CONSISTENCY_REVIEW` / `SPEC_COMPLIANCE_REVIEW` / `NOT_INDEPENDENTLY_VERIFIED`).
