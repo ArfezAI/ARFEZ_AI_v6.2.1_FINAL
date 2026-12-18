@@ -5356,13 +5356,13 @@ Stop her çevrimde `max(Stop_{t-1}, CE_t, PF_t)` olarak güncellenir; hiçbir ko
 **Profit Ratchet (Kâr Basamaklama):**
 
 ```
-if R_gain ≥ 2.0:
+if R_gain >= 2.0:
     PF_t = P_entry + α × (H_t - P_entry)        # Tam Profit Floor
-    Stop_t = max(Stop_{t-1}, CE_t, PF_t)        # Monotonluk kilidi
-
-if R_gain ≥ 1.0:
-    PF_t = P_entry × 1.02                        # Breakeven + %2
-    Stop_t = max(Stop_{t-1}, CE_t, PF_t)
+elif R_gain >= 1.0:
+    PF_t = P_entry × 1.02                        # Breakeven + %2 (yalnız 1.0 <= R_gain < 2.0)
+else:
+    PF_t = 0.0
+Stop_t = max(Stop_{t-1}, CE_t, PF_t)            # Monotonluk kilidi
 ```
 
 `R_gain ≥ 2.0` eşiği aynı zamanda Bölüm 76.11.1'deki `R_RATCHET_2R_TRIGGER = 2.0` ile uyumludur.
@@ -5787,7 +5787,7 @@ Her açık pozisyon için aşağıdaki alanlar tutulur. Veri yapısı SQLite/MSS
 ### 80A.2. Lifecycle (Yaşam Döngüsü)
 
 ```
-[AL motoru BUY_CANDIDATE onayı] (entry)
+[AL motoru BUY_CANDIDATE + Gerçek Alış FillEvent onayı] (entry)
     │
     ▼
 [Portfolio_State_Store.create_position]
@@ -5797,23 +5797,34 @@ Her açık pozisyon için aşağıdaki alanlar tutulur. Veri yapısı SQLite/MSS
     → r_max_current = 0, r_t_current = 0
     │
     ▼
-[SAT motoru her değerlendirme çevrimi]
+[SAT motoru değerlendirme çevrimi: SatDecision — YALNIZ KARAR (miktar DEĞİŞMEZ)]
     │
-    ├─ HOLD       → current_status = HOLD (değişiklik yok, stop güncellenir)
-    ├─ WATCH      → current_status = WATCH (M çarpanı %20 daraltılır)
-    ├─ TRIM_25    → current_quantity -= Q_sell; current_status = ACTIVE_TRIMMED_25
-    │              last_action_date = now; cooldown_until = now + 1 NYSE iş günü (EK-F TRIM_25: 1)
-    │              cooldown_type = TRIM_25; exit_reasons_log.append()
-    ├─ TRIM_50    → current_quantity -= Q_sell; current_status = ACTIVE_TRIMMED_50
-    │              cooldown_until = now + 5 iş günü
-    ├─ TRIM_75    → current_quantity -= Q_sell; current_status = ACTIVE_TRIMMED_75
-    │              cooldown_until = now + 5 iş günü
-    ├─ EXIT       → current_quantity = 0; current_status = CLOSED
-    │              cooldown_until = now + 10 iş günü (AL motoru yeni alım üretmez)
-    │              exit_reasons_log.append({final_exit: true})
+    ├─ HOLD       → current_status = HOLD (stop güncellenir; current_quantity değişmez)
+    ├─ WATCH      → current_status = WATCH (M çarpanı %20 daraltılır; current_quantity değişmez)
+    ├─ TRIM_25    → OrderIntent(order_intent_id, action="TRIM_25", Q_sell) üretilir
+    │              (current_quantity ve sayaçlar DEĞİŞMEZ; gerçek FillEvent beklenir)
+    ├─ TRIM_50    → OrderIntent(order_intent_id, action="TRIM_50", Q_sell) üretilir
+    │              (current_quantity ve sayaçlar DEĞİŞMEZ; gerçek FillEvent beklenir)
+    ├─ TRIM_75    → OrderIntent(order_intent_id, action="TRIM_75", Q_sell) üretilir
+    │              (current_quantity ve sayaçlar DEĞİŞMEZ; gerçek FillEvent beklenir)
+    └─ EXIT       → OrderIntent(order_intent_id, action="EXIT", Q_sell=Q_current) üretilir
+                   (current_status = PENDING_EXIT olabilir; current_quantity gerçek FillEvent gelene dek > 0 kalır)
     │
     ▼
-[HWM güncelleme]: Her çevrimde
+[FillProcessor / FillLedger (UNIQUE fill_id, zorunlu order_intent_id, position_id)]
+    │
+    ├─ CANCELLED / PENDING → current_quantity DEĞİŞMEZ (0 fill; 5g TRIM_25 sayacına girmez)
+    └─ Doğrulanmış Pozitif FillEvent (net_filled_qty > 0):
+         → atomik transaction içinde current_quantity -= net_filled_qty, realized_pnl güncellenir
+         → TRIM_25  → current_status = ACTIVE_TRIMMED_25; cooldown_until = now + 1 NYSE iş günü (EK-F)
+         → TRIM_50  → current_status = ACTIVE_TRIMMED_50; cooldown_until = now + 5 iş günü
+         → TRIM_75  → current_status = ACTIVE_TRIMMED_75; cooldown_until = now + 5 iş günü
+         → EXIT veya current_quantity == 0 → current_quantity = 0; current_status = CLOSED;
+                      cooldown_until = now + 10 iş günü; exit_reasons_log.append({final_exit: true})
+         → CORRECTED / BUSTED filllerde FillLedger atomik yeniden toplamı uygulanır (EK-O.1.3-C)
+    │
+    ▼
+[HWM güncelleme]: Her çevrimde (apply_decision_state_transition)
     highest_price_since_entry = max(HWM, current_price)
     r_max_current = (HWM - avg_entry_price) / avg_entry_price
     r_t_current = (current_price - avg_entry_price) / avg_entry_price
@@ -5925,16 +5936,21 @@ class PortfolioStateStore:
         cooldown_days: int,
         reasons: List[str],
         holidays: Optional[Set[date]] = None,
+        fill_id: str = "",
+        order_intent_id: str = "",
+        front_run_tp_executed: bool = False,
     ) -> PositionState: ...
-        # TRIM/EXIT aksiyonunu uygular:
+        # Yalnızca zorunlu ve benzersiz kimliklerle (fill_id, order_intent_id, pos.position_id)
+        # doğrulanan gerçek FillEvent sonrası atomik transaction içinde çalışır (P0-01 / P1-02):
+        #   - fill_id / order_intent_id / position_id boşsa ValueError fırlatır
+        #   - fill_ledger üzerinde mevcut fill_id varsa idempotent NO-OP döner
         #   - realized_pnl (prototip brüt: (exec_price - entry_price) * actual_sell;
         #     Faz-1 gerçek uygulamada c_norm/komisyon düşülmelidir — V8-05/V8-07)
-        #   - current_quantity -= actual_sell
+        #   - current_quantity -= actual_sell (over-sell -> ValueError)
         #   - current_quantity < 1 OR action == 'EXIT' -> status = 'CLOSED'
         #   - trim_level = max(trim_level, 1/2/3), status = ACTIVE_TRIMMED_25/50/75
         #   - cooldown_until = add_business_days(now, cooldown_days, holidays=holidays)
-        #   - exit_reasons_log.append({ts, action, sell_qty, exec_price, reasons})
-        #   - upsert(pos) ile kalıcı hafızaya yazar.
+        #   - fill_ledger + positions güncellemelerini tek atomik transaction'da kalıcı yazar.
 ```
 
 **Tam kaynak kodu:** EK-G.2 (`arfez/core/portfolio_state_store.py`). Birim testleri: `tests/test_sat_v621.py` (EK-G.5) içinde `test_stop_monotonicity_never_loosens` ve `test_paper_gate_blocks_until_75_signals_and_approvals` ile entegre.
@@ -7929,6 +7945,8 @@ class PortfolioStateStore:
 
     def apply_decision_state_transition(self, pos: PositionState, decision: "SatDecision") -> PositionState:
         """Yalnızca karar-dışı koruyucu stop/telemetri güncellemelerini uygular; pozisyon adedini ve front_run kilidini DEĞİŞTİRMEZ (P0-01 / P0-05)."""
+        if getattr(decision, "new_highest_high", None) is not None:
+            pos.highest_high_since_entry = max(pos.highest_high_since_entry, float(decision.new_highest_high))
         pos.current_stop = max(pos.current_stop, decision.new_stop)
         pos.profit_floor = max(pos.profit_floor, decision.profit_floor)
         pos.asymmetric_tpsl_active = decision.asymmetric_tpsl_active
@@ -7957,61 +7975,66 @@ class PortfolioStateStore:
         cooldown_days: int,
         reasons: List[str],
         holidays: Optional[Set[date]] = None,
-        fill_id: Optional[str] = None,
-        order_intent_id: Optional[str] = None,
+        fill_id: str = "",
+        order_intent_id: str = "",
         front_run_tp_executed: bool = False,
     ) -> PositionState:
-        """Yalnızca doğrulanmış FillEvent sonrası pozisyon miktarını, realized_pnl'i ve front_run_tp_executed kilidini günceller (P0-01 / P1-02)."""
+        """Yalnızca zorunlu fill_id, order_intent_id ve position_id ile doğrulanan FillEvent sonrası atomik muhasebeyi uygular (P0-01 / P1-02)."""
+        if not isinstance(fill_id, str) or not fill_id.strip():
+            raise ValueError("MISSING_REQUIRED_FILL_ID: fill_id zorunludur")
+        if not isinstance(order_intent_id, str) or not order_intent_id.strip():
+            raise ValueError("MISSING_REQUIRED_ORDER_INTENT_ID: order_intent_id zorunludur")
+        if not isinstance(pos.position_id, str) or not pos.position_id.strip():
+            raise ValueError("MISSING_REQUIRED_POSITION_ID: position_id zorunludur")
         if isinstance(sell_qty, bool) or sell_qty <= 0 or exec_price <= 0 or pos.status == "CLOSED":
             return pos
 
-        if fill_id:
+        with self.conn:
             existing = self.conn.execute("SELECT 1 FROM fill_ledger WHERE fill_id = ?", (fill_id,)).fetchone()
             if existing is not None:
                 return pos  # Idempotent NO-OP
 
-        if sell_qty > pos.current_quantity:
-            raise ValueError(f"OVER_SELL_REJECTED: sell_qty={sell_qty} > current_quantity={pos.current_quantity}")
+            if sell_qty > pos.current_quantity:
+                raise ValueError(f"OVER_SELL_REJECTED: sell_qty={sell_qty} > current_quantity={pos.current_quantity}")
 
-        actual_sell = sell_qty
-        pos.realized_pnl += (exec_price - pos.entry_price) * actual_sell
-        pos.current_quantity -= actual_sell
-        if front_run_tp_executed:
-            pos.front_run_tp_executed = True
+            actual_sell = sell_qty
+            pos.realized_pnl += (exec_price - pos.entry_price) * actual_sell
+            pos.current_quantity -= actual_sell
+            if front_run_tp_executed:
+                pos.front_run_tp_executed = True
 
-        if pos.current_quantity < 1 or action == "EXIT":
-            pos.current_quantity = 0
-            pos.status = "CLOSED"
-        elif action == "TRIM_25":
-            pos.status = "ACTIVE_TRIMMED_25"
-            pos.trim_level = max(pos.trim_level, 1)
-        elif action == "TRIM_50":
-            pos.status = "ACTIVE_TRIMMED_50"
-            pos.trim_level = max(pos.trim_level, 2)
-        elif action == "TRIM_75":
-            pos.status = "ACTIVE_TRIMMED_75"
-            pos.trim_level = max(pos.trim_level, 3)
+            if pos.current_quantity < 1 or action == "EXIT":
+                pos.current_quantity = 0
+                pos.status = "CLOSED"
+            elif action == "TRIM_25":
+                pos.status = "ACTIVE_TRIMMED_25"
+                pos.trim_level = max(pos.trim_level, 1)
+            elif action == "TRIM_50":
+                pos.status = "ACTIVE_TRIMMED_50"
+                pos.trim_level = max(pos.trim_level, 2)
+            elif action == "TRIM_75":
+                pos.status = "ACTIVE_TRIMMED_75"
+                pos.trim_level = max(pos.trim_level, 3)
 
-        if cooldown_days > 0:
-            pos.cooldown_until = add_business_days(now, cooldown_days, holidays=holidays)
+            if cooldown_days > 0:
+                pos.cooldown_until = add_business_days(now, cooldown_days, holidays=holidays)
 
-        pos.exit_reasons_log.append(
-            {
-                "ts": now.isoformat(),
-                "fill_id": fill_id,
-                "order_intent_id": order_intent_id,
-                "action": action,
-                "sell_qty": actual_sell,
-                "exec_price": exec_price,
-                "reasons": reasons,
-            }
-        )
-        if fill_id:
+            pos.exit_reasons_log.append(
+                {
+                    "ts": now.isoformat(),
+                    "fill_id": fill_id,
+                    "order_intent_id": order_intent_id,
+                    "action": action,
+                    "sell_qty": actual_sell,
+                    "exec_price": exec_price,
+                    "reasons": reasons,
+                }
+            )
             self.conn.execute(
                 "INSERT INTO fill_ledger (fill_id, order_intent_id, position_id, action, net_filled_qty, fill_price, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (fill_id, order_intent_id or "", pos.position_id, action, actual_sell, float(exec_price), now.isoformat()),
+                (fill_id, order_intent_id, pos.position_id, action, actual_sell, float(exec_price), now.isoformat()),
             )
-        self.upsert(pos)
+            self.upsert(pos)
         return pos
 ```
 
@@ -8061,6 +8084,7 @@ class SatDecision:
     intraday_breach_count: int = 0
     intraday_breach_timestamps: List[str] = field(default_factory=list)
     front_run_tp_triggered: bool = False
+    new_highest_high: Optional[float] = None
 
 
 def compute_chandelier_long(highs: Sequence[float], atr14: float, m_mult: float, lookback: int = 22) -> float:
@@ -8110,14 +8134,20 @@ def compute_spread_avg(
     ts_key: str = "available_at",
     spread_proxy_factor: float = 0.10,
     allow_range_proxy: bool = False,
+    min_samples: int = 1,
 ) -> Optional[float]:
-    """20 bar PIT spread hesabı: NBBO (spread_l1_pct) ile OHLC RangeProxy kesin ayrılır ve karıştırılmaz (P1-01 / ODR-16)."""
-    pit = filter_pit_records(records, decision_time, ts_key=ts_key, strict=False)
-    if not pit:
+    """20 bar PIT spread hesabı: strict=True PIT filtresi uygular; eksik available_at veya yetersiz örneklemde fail-closed None döner ve NBBO/OHLC ayırır (P0-03 / P1-01 / Bölüm 89.6)."""
+    if not records:
+        return None
+    try:
+        pit = filter_pit_records(records, decision_time, ts_key=ts_key, strict=True)
+    except ValueError:
+        return None  # Eksik/bozuk available_at -> fail-closed (sessiz atlama yasak)
+    if len(pit) < max(1, min_samples):
         return None
     window = pit[-20:]
     nbbo_vals = [max(0.0, float(r["spread_l1_pct"])) for r in window if r.get("spread_l1_pct") is not None]
-    if len(nbbo_vals) == len(window) and nbbo_vals:
+    if len(nbbo_vals) == len(window) and len(nbbo_vals) >= max(1, min_samples):
         return float(np.mean(nbbo_vals))
     if not allow_range_proxy or nbbo_vals:
         # Karışık aile (kısmi NBBO + kısmi OHLC) veya ODR-16 proxy kilidi açıkken tek ortalamada birleştirme yasak
@@ -8127,7 +8157,7 @@ def compute_spread_avg(
         h, l, c = r.get("high"), r.get("low"), r.get("close")
         if h is not None and l is not None and c is not None and float(c) > 0:
             proxy_vals.append(max(0.0, ((float(h) - float(l)) / float(c)) * spread_proxy_factor))
-    if not proxy_vals:
+    if len(proxy_vals) != len(window) or len(proxy_vals) < max(1, min_samples):
         return None
     return float(np.mean(proxy_vals))
 
@@ -8963,14 +8993,14 @@ class SellEngine:
             raw_exit_risk = min(100.0, raw_exit_risk + float(self.sat["valuation"]["EXIT_RISK_SENSITIVITY_BOOST"]))
         exit_risk = round(float(np.clip(raw_exit_risk, 0.0, 100.0)), 2)
 
-        # 3. Stop, Profit Floor ve (aktifse) Asimetrik Tampon Güncellemesi
+        # 3. Stop, Profit Floor ve (aktifse) Asimetrik Tampon Güncellemesi (P0-05: pos.* mutasyonu yok)
         eff_m = round(base_m * tighten_mult, 4)
-        pos.highest_high_since_entry = max(pos.highest_high_since_entry, high_t, close_t)
+        new_hh = max(pos.highest_high_since_entry, high_t, close_t)
         r_unit = max(pos.entry_price - pos.initial_stop, base_m * atr14)
-        r_gain = (pos.highest_high_since_entry - pos.entry_price) / max(r_unit, 1e-6)
+        r_gain = (new_hh - pos.entry_price) / max(r_unit, 1e-6)
 
         chand_stop = compute_chandelier_long(md["highs"], atr14, eff_m, lookback=22)
-        pf_stop = compute_profit_floor(pos.entry_price, pos.highest_high_since_entry, r_unit, alpha)
+        pf_stop = compute_profit_floor(pos.entry_price, new_hh, r_unit, alpha)
 
         stop_buffer_applied = 0.0
         tp_offset_applied = 0.0
@@ -9183,6 +9213,7 @@ class SellEngine:
             intraday_breach_count=locals().get("b_count", pos.intraday_breach_count),
             intraday_breach_timestamps=locals().get("b_ts", list(pos.intraday_breach_timestamps)),
             front_run_tp_triggered=fr_exec_candidate,
+            new_highest_high=new_hh,
         )
 ```
 
@@ -9383,6 +9414,7 @@ class PaperTradingGate:
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Dict, List, Optional
+import uuid
 
 from arfez.core.gates import PaperTradingGate
 from arfez.core.portfolio_state_store import PortfolioStateStore
@@ -9634,7 +9666,7 @@ def run_sat_step(
         # P0-01: Karar aşamasında apply_execution() ve gerçekleşmemiş nakit rotasyonu YASAKTIR.
         # Yalnızca tekil OrderIntent üretilir; pozisyon ve nakit yalnızca FillEvent sonrası güncellenir.
         order_intent = {
-            "order_intent_id": f"intent-{pos.position_id}-{now.strftime('%Y%m%d%H%M')}-{decision.action}",
+            "order_intent_id": f"intent-{pos.position_id}-{now.strftime('%Y%m%d%H%M%S')}-{decision.action}-{uuid.uuid4().hex[:8]}",
             "position_id": pos.position_id,
             "symbol": symbol,
             "action": decision.action,
@@ -9675,9 +9707,15 @@ def process_fill_event(
     candidates: Optional[List[RotationCandidate]] = None,
 ) -> Dict:
     """Doğrulanmış FillEvent sonrası pozisyon muhasebesini, TP kilidini ve nakit rotasyonunu uygular (P0-01 / P1-02)."""
+    fill_id = fill_event.get("fill_id")
+    order_intent_id = fill_event.get("order_intent_id")
+    if not isinstance(fill_id, str) or not fill_id.strip() or not isinstance(order_intent_id, str) or not order_intent_id.strip():
+        return {"status": "INVALID_FILL_IDENTITY"}
     pos = store.get_open_by_symbol(fill_event["symbol"])
     if not pos:
         return {"status": "POSITION_NOT_FOUND"}
+    if fill_event.get("position_id") and fill_event["position_id"] != pos.position_id:
+        return {"status": "POSITION_ID_MISMATCH"}
     action = fill_event["action"]
     fill_qty = int(fill_event["fill_qty"])
     fill_price = float(fill_event["fill_price"])
@@ -9690,8 +9728,8 @@ def process_fill_event(
         now=now,
         cooldown_days=cd_days,
         reasons=fill_event.get("reason_codes", []),
-        fill_id=fill_event.get("fill_id"),
-        order_intent_id=fill_event.get("order_intent_id"),
+        fill_id=fill_id,
+        order_intent_id=order_intent_id,
         front_run_tp_executed=bool(fill_event.get("front_run_tp_triggered", False)),
     )
     freed_cash = fill_qty * fill_price
@@ -10018,6 +10056,9 @@ def test_pit_no_lookahead_spread_avg():
     assert compute_spread_avg(records, decision_time) is None
     spread_avg = compute_spread_avg(records, decision_time, allow_range_proxy=True)
     assert spread_avg is not None and 0 < spread_avg < 1.0
+    # P0-03 / Bölüm 89.6: available_at eksik kayıt varsa fail-closed None dönmelidir
+    missing_ts_records = list(records) + [{"high": 101.0, "low": 99.0, "close": 100.0}]
+    assert compute_spread_avg(missing_ts_records, decision_time, allow_range_proxy=True) is None
 
 
 def test_stop_buffer_usd_scaling_consistency():
@@ -10069,7 +10110,20 @@ def test_front_run_tp_executed_lock_once():
     assert d1.front_run_tp_triggered is True
     # P0-01: Değerlendirme aşamasında kilit yanmaz; yalnız FillEvent / apply_execution sonrası yanar
     assert pos.front_run_tp_executed is False
-    store.apply_execution(pos, d1.action, d1.sell_quantity, 329.0, datetime(2026, 12, 2), 1, d1.reason_codes, fill_id="fill-p6-1", front_run_tp_executed=d1.front_run_tp_triggered)
+    with pytest.raises(ValueError):
+        store.apply_execution(pos, d1.action, d1.sell_quantity, 329.0, datetime(2026, 12, 2), 1, d1.reason_codes)
+    store.apply_execution(
+        pos,
+        d1.action,
+        d1.sell_quantity,
+        329.0,
+        datetime(2026, 12, 2),
+        1,
+        d1.reason_codes,
+        fill_id="fill-p6-1",
+        order_intent_id="intent-p6-1",
+        front_run_tp_executed=d1.front_run_tp_triggered,
+    )
     assert pos.front_run_tp_executed is True
     d2 = engine.evaluate(pos, _make_market_data(close=329.0, high=332.0, target_effective=330.0), "NORMAL", datetime(2026, 12, 3))
     assert "FRONT_RUN_TP_TRIM_25" not in d2.reason_codes
@@ -11177,11 +11231,11 @@ Aşağıdaki matris `ARFEZ AI v7.1` kapsamında güncellenen ve eklenen tüm ana
 
 | ID | Konu | Statik Denetim Özeti & Prototip Uyum Durumu | Sınıf |
 |---|---|---|---|
-| **`P0-01`** | Karar / Emir Niyeti / Dolum Ayrımı | `EK-G.4c` (`run_sat_step`) içinde karar sonrası doğrudan `apply_execution(..., md["close"])` çağrılması ve `EK-G.3`'te `front_run_tp_executed`'ın değerlendirme anında açılması düzeltilerek `OrderIntent` + `process_fill_event` ayrımına çekildi; üretim `FillProcessor` deposu `AK-08`'de uygulanmayı bekler. | `HATA` (`EK-G` Yamalı / Repo Yok) |
+| **`P0-01`** | Karar / Emir Niyeti / Dolum Ayrımı | `80A.2` yaşam döngüsü (`SatDecision → OrderIntent → FillEvent`), `EK-G.4c` (`uuid4` `order_intent_id` + `process_fill_event`), `EK-G.2` zorunlu `fill_id`/`order_intent_id`/`position_id` + atomik `fill_ledger` işlemi ve yan etkisiz `SellEngine.evaluate()` ile hizalandı; üretim `FillProcessor` deposu `AK-08` bekler. | `HATA` (`80A.2` & `EK-G` Yamalı / Repo Yok) |
 | **`P0-02`** | Canlı İşlem Güvenliği | `LIVE_EXECUTION_ALLOWED=false`, `AUTO_EXECUTE_DEFAULT=false`, `Ed25519 + RFC 8785 JCS`, `2/3` quorum, `nonce` ve `config_hash` tasarımı mevcut; çalışan `AuthorizationService` kodu yok, `HSM_ED25519_CAPABILITY_VERIFIED=false` ve `ODR-01` açık. | `HATA` / `EKSİK` (`ODR-01`) |
-| **`P0-03`** | PIT Veri Güvenliği | `EK-G.1` `filter_pit_records` varsayılanı `strict=True` ve `EK-G.3` `SellEngine.evaluate()` `available_at` eksikliğinde `DATA_SANITY_GUARD_ACTIVATED` + `PIT_AVAILABLE_AT_MISSING` → `HOLD` üretecek şekilde düzeltildi; merkezi saat dilimi/sıralama doğrulaması gerçek veri katmanında tamamlanmalıdır. | `HATA` (`EK-G` Yamalı / Repo Yok) |
+| **`P0-03`** | PIT Veri Güvenliği | `EK-G.1` `filter_pit_records` (`strict=True`), `EK-G.3` `compute_spread_avg()` (`strict=True` fail-closed) ve `SellEngine.evaluate()` `available_at` zorunluluğu yamalandı; merkezi saat dilimi/sıralama doğrulaması gerçek veri katmanında tamamlanmalıdır. | `HATA` (`EK-G` Yamalı / Repo Yok) |
 | **`P0-04`** | Tek Doğruluk Kaynağı (`SSOT`) | `EK-F` eşik tanımları ve `null == LOCKED` mevcut; ancak ayrı `config/thresholds.yaml` dosyası, kod-YAML eşitlik testi ve `ODR` kapanışları henüz uygulanmamış. | `EKSİK` |
-| **`P0-05`** | SAT Karar Önceliği ve Veri Kalitesi | `SellEngine.evaluate()` yan etkisiz (`pos.*` mutasyonsuz) çıktı üretip `apply_decision_state_transition()` katmanına ayrıldı; Bölüm `77A` vs `EK-G.3` tam öncelik eşitliği için otomatik karşılaştırmalı test (`TEST_NOT_RUN`) gerekir. | `HATA` / `EKSİK` |
+| **`P0-05`** | SAT Karar Önceliği, Ratchet ve Veri Kalitesi | `79A.2` Profit Ratchet çakışan `if` → `elif`, `SellEngine.evaluate()` yan etkisiz (`new_highest_high` dahil) çıktı ve `apply_decision_state_transition()` ayrımı yamalandı; Bölüm `77A` vs `EK-G.3` tam öncelik parity testi (`TEST_NOT_RUN`) gerekir. | `HATA` / `EKSİK` |
 | **`P0-06`** | Temel Analiz ve Değerleme | Sektör adaptörleri, negatif EPS/FCF, borç/nakit pisti, EV→Equity, DCF, WACC ve terminal büyüme tanımlı; çalışan Python paketi olmadığı için doğrulanamadı. | `DOĞRULANAMADI` |
 | **`P0-07`** | Çoklu Ajan Bağımsızlığı | Aynı sağlayıcıdaki oturumların bağımsız sayılmaması kuralı eklendi (`Bölüm 88.4`); farklı sağlayıcı zorunluluğu, bütçe kesim sırası ve hakemlik `ODR-12`'de açık. | `KARAR BEKLİYOR` (`ODR-12`) |
 | **`P0-08`** | Stop Hesaplama ve Yaşam Döngüsü | ATR, yapısal stop, Chandelier, Profit Floor ve ratchet tanımlı; smoothing, split-adjusted/ham OHLC, Higher Low pivot teyidi ve geçersiz ATR kuralları `ODR-13`'te açık. | `KARAR BEKLİYOR` (`ODR-13`) |
