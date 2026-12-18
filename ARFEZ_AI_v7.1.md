@@ -62,6 +62,23 @@
    - `EK-N`: Şartname Bütünlüğü ve Kaynak-Hedef İzlenebilirlik Matrisi (`v7.0` Konsolidasyonunda Kullanılan Tarihsel `24` Kaynak vs Güncel GitHub `main` `21` Dosya Envanteri)
    - `EK-O`: Veritabanı Şema/DDL Envanteri (`positions` vs `used_nonces`/`PaperSignalStore`/`fill_ledger`), `AK-01–AK-07` `40` Test İzlenebilirliği ve `17` Formül Eşdeğerlik Kaydı
 
+7. **Üçlü Revizyon Sınıflandırması ve P0 Öncelikli Müdahale Kapısı (`v7.1` Normatif Konsolidasyon):**
+   - **Sınıflandırma:**
+     - **`HATA`:** Şartnamenin kendi içinde çelişen veya teknik olarak yanlış davranışa yol açabilecek hükümler.
+     - **`EKSİK`:** Çalışır bir sistem için tanımlanmamış veya yeterince ayrıntılandırılmamış konular.
+     - **`KARAR BEKLİYOR`:** `PROJECT_OWNER` veya yetkili karar merciinin onayı olmadan değiştirilmemesi gereken hükümler (`ODR-01`–`ODR-18`, `null == LOCKED`).
+   - **P0 Öncelikli Geçiş Kuralı (Bağlayıcı):** İlk üç P0 maddesi (`P0-01`, `P0-02`, `P0-03`) normatif olarak kapatılmadan `P1` güncellemelerinin onayına geçilmez; çünkü bu üç madde doğrudan yanlış karar üretimi, gerçekleşmemiş işlemin gerçekleşmiş sayılması ve ileri bakış (`look-ahead`) veri sızıntısı riskini taşır:
+
+| Öncelik | ID | Sınıf | Şartnamede İlgili Yer | Konu | Bağlayıcı Düzeltme Kuralı |
+|---|---|---|---|---|---|
+| **P0** | `P0-01` | `HATA` / `EKSİK` | `EK-G`, `EK-J`, `EK-O`, `79A.4`, `79B.1` | Karar ile gerçek emir gerçekleşmesinin ayrılması | `SatDecision` (karar), `OrderIntent` (`order_intent_id`) ve `FillLedger` (`UNIQUE fill_id`) birbirinden kesin ayrılır; gerçek dolum olmadan `current_quantity`, `front_run_tp_executed` ve sayaçlar değiştirilemez. |
+| **P0** | `P0-02` | `HATA` / `KARAR BEKLİYOR` | `76.11.0`, `85.1`, `EK-J.1` | Canlı işlem güvenliği | `PaperTradingGate.can_unlock_live()` tek başına canlı işlem kilidini açamaz (`Ed25519 + RFC 8785 JCS` `2/3` quorum + config kilidi + `KillSwitch == NORMAL` zorunlu; `ODR-01`). |
+| **P0** | `P0-03` | `HATA` / `EKSİK` | `Bölüm 89`, `EK-G`, `EK-J` | PIT veri güvenliği | Geçmişte henüz yayımlanmamış/erişilebilir olmayan veri (`available_at > decision_time`) kesin engellenir; eksik/bayat veride `DATA_UNAVAILABLE` / `HOLD` üretilir. |
+| **P1** | `P1-01` | `HATA` / `KARAR BEKLİYOR` | `79.1`, `79B.1`, `EK-F` | Veri kalitesi ve spread | Gerçek `BidAskSpread` (`NBBO`) ile OHLC `RangeProxy` birbirine karıştırılamaz; EOD modda `UNKNOWN` zorunludur (`ODR-16`). |
+| **P1** | `P1-02` | `EKSİK` / `KARAR BEKLİYOR` | `79A.4`, `EK-G`, `EK-O` | TRIM ve dolum muhasebesi | Kısmi dolum (`COUNT(DISTINCT order_intent_id)`), `BUSTED/CANCELLED` düzeltmesi ve `Q_current` lot hesabı idempotent deftere bağlanır (`ODR-04`). |
+| **P1** | `P1-03` | `HATA` / `EKSİK` / `KARAR BEKLİYOR` | `80A.1`, `EK-J.5`, `EK-O` | Şema bütünlüğü | `PositionState (36)`, `SatDecision (31/33 — ODR-06)` ve `SatAuditEvent (34+2=36)` tek kesin sözleşmeye bağlanır (`EK-O.1.4`). |
+| **P1** | `P1-04` | `HATA` / `KARAR BEKLİYOR` | `85.1`, `EK-J.2` | Paper Trading kabul kapısı | Onaylanmamış eşikler `null` iken kapı koşulsuz `LOCKED (passed=False)` döner; fallback sayıyla `PASS` üretimi yasaktır (`ODR-02`). |
+
 ---
 
 > **Tarihsel Temel Şartname Başlığı ve Sürüm Notları (Aynen Korunmuştur):**
@@ -4002,7 +4019,7 @@ feature_flags:
 **REV-D Kanonik Kilit Kuralı (`LIVE_EXECUTION_ALLOWED` — `V8-03` / `AK-01`):**
 `LIVE_EXECUTION_ALLOWED = false` **statik konfigürasyon kilididir** (`EK-F`). `PaperTradingGate.can_unlock_live()` (Bölüm 85.1) yalnızca salt-okunur uygunluk sinyali (`(True, "LIVE_EXECUTION_UNLOCK_READY")`) üretir; konfigürasyonu veya canlı emir iletimini tek başına değiştiremez. Kilidin `true`'ya geçebilmesi için aşağıdaki **üç koşulun tamamı** zorunludur:
 1. `PaperTradingGate.can_unlock_live()` fonksiyonunun 6 kapıdan da geçerek `(True, "LIVE_EXECUTION_UNLOCK_READY")` döndürmüş olması (Bölüm 85.1),
-2. Risk Komitesi tarafından **kriptografik imzalı (RBAC/HMAC veya Ed25519) onay kaydının** `audit_trail`'e yazılmış olması (Bölüm 76.12),
+2. Risk Komitesi tarafından **kriptografik imzalı (`Ed25519` [RFC 8032] + `JCS` [RFC 8785]; `2/3` quorum — komite oylamasında `HMAC-SHA256` ve `len(sig)>=16` yasaktır, bkz. `EK-J.1` & `ODR-01`) onay kaydının** `audit_trail`'e yazılmış olması (Bölüm 76.12),
 3. `config/thresholds.yaml` (`EK-F`) üzerinde resmi konfigürasyon değişikliğinin yapılmış ve sürüm kontrolüne işlenmiş olması.
 Bu üç koşuldan herhangi biri eksikse `LIVE_EXECUTION_ALLOWED = false` kalır; LLM metni, sohbet talimatı veya `PaperTradingGate` tek başına bu kilidi açamaz. **`OWNER_DECISION_REQUIRED` (`AK-01` — `V8-03`, `V8-06`):** Faz-3 canlı geçiş mimarisinin (statik YAML bayrağı vs imzalı `AuthorizationService`) ve Risk Komitesi PKI/quorum/TTL/nonce yapısının nihai seçimi proje sahibi ve Risk Komitesi kararına tabidir.
 
@@ -4377,7 +4394,7 @@ Sistem her analiz isteğinde (her pozisyon için, kapanış sonrası veya `KS_CH
    - **v6.2.1-REV-A — Asimetrik TP Önü Kısmi Realizasyon (Front-Run TP):** `ENABLE_ASYMMETRIC_TPSL = true` iken, pozisyon `front_run_tp_executed = false` iken ve `High_t > Target_effective` iken:
      - Normal likidite (`Spread_avg ≤ 2 × MEDIAN_SPREAD_20D` AND `ADV_20 ≥ $20M`) → `TRIM_25` (pozisyon %25'i), `reason = FRONT_RUN_TP_TRIM_25`.
      - Düşük likidite (`Spread_avg > 2 × MEDIAN_SPREAD_20D` VEYA `ADV_20 < $20M`) → `TRIM_50` (pozisyon %50'si), `reason = FRONT_RUN_TP_TRIM_50_LOW_LIQ`.
-     - `front_run_tp_executed = true` olarak işaretlenir; pozisyon bazında bir kez tetiklenir (Bölüm 79B.1). Pozisyon `EXIT` olana kadar tekrar `false`'a düşmez.
+     - `OrderIntent` üretilir; **`front_run_tp_executed = true` kilidi değerlendirme (`SellEngine.evaluate`) anında DEĞİL, yalnızca `FillProcessor / apply_execution()` içinde doğrulanmış pozitif `fill_ledger` dolumu gerçekleştiğinde işaretlenir (`P0-01`, `V8-11`)**. Pozisyon `EXIT` olana kadar tekrar `false`'a düşmez.
      - Bu kural `Exit_Risk_Score`'dan bağımsızdır; `reason_codes` içine `FRONT_RUN_TP_TRIM` yazılır.
      - **KRİTİK 2 (Tutarlılık):** `Target_effective = Target_raw - TP_offset` tanımı Bölüm 79.2 ile birebir aynıdır; `front_run_tp_executed` kilidi Bölüm 79B.1 ve 80A.1 ile senkronizedir.
    - İhlal yoksa → Adım 8'e geç.
@@ -5410,6 +5427,7 @@ Q_remaining = Q_current - Q_sell
 - `Q_remaining < 1` ise hisse kesirli tutulamaz; **kalan pozisyon zorunlu olarak `EXIT`'e yükseltilir** (`Q_sell = Q_current`, `Q_remaining = 0` — *clearing rule*; önceki `ceil(Q_remaining)` yuvarlama ifadesi yürürlükten kaldırılmıştır). *(Matematiksel Açıklama — `v7.1`: Faz-1 tam sayı lot kuralında `Q_sell = floor(Q_current × trim_ratio)` olduğundan `Q_remaining = Q_current - Q_sell` daima tam sayıdır; `1` payın `%75`'i için `floor(0.75) = 0 → HOLD`, `2` payın `%75`'i için `floor(1.5) = 1 → Q_remaining = 1` olur ve normal Faz-1 tam sayı lot TRIM'inde `0 < Q_remaining < 1` koşuluna ulaşılmaz. Bu clearing rule yalnızca kesirli lot desteğinde veya broker/kurumsal aksiyon kaynaklı küsuratlı artık miktar senaryolarında [`P7-T05b`] devreye girer.)*
 - `Q_sell = 0` ise aksiyon `HOLD`'a düşürülür (`SAT_TRIM_INFEASIBLE`).
 - Hard Stop ve Temel Tez Çöküşü `EXIT` üretir; `Q_sell = Q_current`.
+- **Karar, Emir Niyeti ve Gerçek Dolum Ayrımı (`P0-01`, `EK-O.1.3-C`):** `SellEngine.evaluate()` yalnızca `SatDecision` üretir; emir yönlendirmede her karar için tekil `OrderIntent` (`order_intent_id`) açılır. `MANUAL_PORTFOLIO` veya `LIVE_EXECUTION_ALLOWED = false` iken üretilen niyetler ile `CANCELLED` kayıtları `PositionState.current_quantity`, `realized_pnl`, `trim_25_event_count_5d` veya `sum_trim25_qty_5d` sayaçlarını **değiştirmez**. Yalnızca `fill_ledger` üzerinde `UNIQUE(fill_id)` ile işlenen gerçek pozitif dolumlar (ve `CORRECTED`/`BUSTED` atomik yeniden toplamları) pozisyon miktarını ve 5 günlük sayacı günceller.
 
 **Maliyet Hesabı (Round-trip):**
 
@@ -5454,7 +5472,8 @@ if front_run_tp_executed == false AND High_t > Target_effective:
         # Düşük likidite — daha agresif
         action = TRIM_50      # Pozisyonun %50'si
         reason = FRONT_RUN_TP_TRIM_50_LOW_LIQ
-    front_run_tp_executed = true   # Pozisyon bazında tek seferlik kilit
+    # NOT (P0-01 / V8-11): SellEngine.evaluate() burada front_run_tp_executed=true YAZMAZ;
+    # yalnızca OrderIntent üretir. Kilit sadece FillLedger pozitif dolumu sonrası apply_execution() ile açılır.
 ```
 *(Not — `v7.1` Öncelik 7 `ODR-16`: `Spread_avg <= 2 × MEDIAN_SPREAD_20D` koşulunda `Spread_avg` ile `MEDIAN_SPREAD_20D` değerlerinin aynı metrik ailesinden — gerçek NBBO spread vs OHLC `RangeProxy` — hesaplanması zorunluluğu `PROJECT_OWNER` kararına tabidir.)*
 
@@ -5750,6 +5769,8 @@ Her açık pozisyon için aşağıdaki alanlar tutulur. Veri yapısı SQLite/MSS
 **Şema Migration (v6.2.1-REV-C):** Mevcut pozisyonlar için `front_run_tp_executed = false`, `liquidity_confidence_level = "UNKNOWN"`, `stop_buffer_applied = 0.0`, `tp_front_run_offset = 0.0`, `effective_rr_net = NULL`, `recommended_order_type = "MKT"`, `intraday_breach_count = 0`, `asymmetric_tpsl_active = false`, `intraday_breach_timestamps = []` olarak başlatılır. *(**`OWNER_DECISION_REQUIRED` (`AK-05` — `V8-23`):** `80A.1` domain şeması 33 alan tanımlarken `EK-G.2` SQLite prototipi 24 kolon tutmaktadır; ayrıca `77A` JSON örneği 30 kök alan (`EK-G.3` `SatDecision` 23 alan) ve `EK-F` `audit_trail_sat.REQUIRED_FIELDS` 34 payload alanı (`+ 2` hash-zinciri alanı `prev_hash`, `record_hash` = toplam `36` kayıt alanı; `EK-G.4c` yalnız 5 temel alan) içermektedir. Ortak `schemas/` veri sözleşmesi birleştirmesi Faz-1 gerçek depo inşasında proje sahibi/mimari onayıyla tamamlanacaktır.)*
 
 > **`v7.0` Konsolidasyon Notu (`AK-05` Şema & Histerezis — Bkz. `EK-J.5`, `EK-M`, `EK-O.1.4`):** `[ORTAK TEKNİK ÖNERİ / REV-E TASLAK — OWNER_DECISION_REQUIRED; STATÜ: SPECIFIED (TASARIM TANIMI) / IMPLEMENTATION_UNVERIFIED]` 3 katmanlı hedef taslak şema sözleşmesi **`PositionState` (`36` alan: `80A.1` `33` alan + `last_exit_risk_score` + `active_score_band` + `last_trim_trigger_score`)**, **`SatDecision` (`23` çekirdek + `8` ek = `31` alan; `active_score_band` ve `last_exit_risk_score` alanlarının `cooldown_state` altında mı [`31` kök] yoksa kök seviyede mi [`33` kök] yer alacağı `OWNER_DECISION_REQUIRED`)** ve **`SatAuditEvent` (`34` zorunlu payload alanı `EK-F` + `2` SHA-256 hash-zinciri alanı `prev_hash`, `record_hash` = toplam `36` alan)** olarak tanımlanmıştır *(Proje Sahibi onayı olmadan kesinleşmiş/onaylanmış sayılmaz)*. `±3` histerezis yalnız aşağı-yönlü bant geçişinde (`Score < T_low(B_prev) - 3.0`) uygulanır (`1` vs `2` ardışık resmi NYSE EOD kapanışı `OWNER_DECISION_REQUIRED`).
+
+**Tek Kanonik Şema Sözleşmesi Bağlayıcılığı (`P1-03`, `EK-O.1.4`):** `PositionState` (`36` alan), `SatDecision` (`31` kök alan [nested] VEYA `33` kök alan [root] — **`ODR-06`** `OWNER_DECISION_REQUIRED`; aynı alanın iki konumda tekrarı yasaktır) ve `SatAuditEvent` (`34` zorunlu payload alanı + `2` SHA-256 hash alanı `prev_hash`, `record_hash` = `36` alan, `APPEND_ONLY`) tek kanonik sözleşmeyi oluşturur. `EK-G.2` (`24`), `EK-G.3` (`23`) ve `EK-G.4c` (`5`) kısmi prototip çıktıları `PROTOTYPE_INCOMPLETE_NON_PASS` statüsündedir.
 
 **Audit Trail Entegrasyonu:** Tüm yeni alanlar `audit_trail_sat:` bloğuna (Bölüm 76.11 audit) eklenmiştir (EK-F).
 
@@ -6410,7 +6431,7 @@ Her V5-R ve V6-R maddesi kod, veri ve test kanıtı geldikçe ayrı ayrı SPECIF
 5. **Audit bütünlüğü** — `audit_ok = True` (`EK-F` `34` zorunlu payload alanı + `2` hash-zinciri alanı `prev_hash`, `record_hash` = toplam `36` alanlı append-only `audit_trail` ve PIT tamlığı).
 6. **Risk komitesi onayı** — `committee_approved = True` (kriptografik imzalı/PKI onaylı; LLM veya otomatik akışla açılamaz — Bölüm 76.12).
 
-Tüm koşullar sağlandığında `can_unlock_live()` `(True, "LIVE_EXECUTION_UNLOCK_READY")` döndürür; Faz-3'te canlı kilidin statik konfigürasyonla mı yoksa ayrı bir `AuthorizationService` katmanıyla mı kontrol edileceği proje sahibi mimari onayına bırakılmıştır. Aksi tüm hallerde `LIVE_EXECUTION_ALLOWED = false` kalır.
+Tüm koşullar sağlandığında `can_unlock_live()` `(True, "LIVE_EXECUTION_UNLOCK_READY")` döndürür; **ancak `can_unlock_live()` tek başına `LIVE_EXECUTION_ALLOWED` kilidini asla açamaz (`P0-02`)** — Faz-3'te canlı açılış için `Bölüm 76.11.0` 3 koşullu + `AuthorizationService` (`Ed25519 + JCS`) onayı zorunludur. **Null-Fail-Closed Kuralı (`P1-04`):** `EK-F` içindeki herhangi bir zorunlu eşik (`PAPER_QUALITY_LCB95_MIN`, `EXECUTION_FIDELITY_MIN`, `PAPER_MIN_CLOSED_FOR_VOID_CHECK`, `PAPER_MIN_EF_OBSERVED_SIGNALS`, `PAPER_MIN_AVG_EF`, `PAPER_MIN_LCB95_EF`) `null` iken kapı fallback sabit sayı kullanarak `PASS` üretemez; koşulsuz `GateResult(passed=False, status="LOCKED", reason="OWNER_APPROVAL_PENDING")` döndürür. Aksi tüm hallerde `LIVE_EXECUTION_ALLOWED = false` kalır.
 
 > **`v7.0` Konsolidasyon Notu (`AK-02` — Bkz. `EK-J.2`, `EK-M`):** `[ORTAK TEKNİK ÖNERİ / REV-E TASLAK — OWNER_DECISION_REQUIRED]` Kalıcı `PostgreSQL` (`paper_gate_signals`) + **çift bağımsız `AND` kapısı** tasarlanmıştır: (A) `SIGNAL_QUALITY_GATE`: `Q_signal = 0.375*SAT_PCR + 0.3125*WF + 0.1875*DI + 0.125*RA` ve sıfır ileri-bakış `$T_0$ ATR_{14,T_0}` (split/temettü düzeltmeli) son `<= 100` `FINALIZED` üzerinde `n >= 75, mean >= 0.70, LCB95 >= eşik`; (B) `EXECUTION_FIDELITY_GATE` yalnız `SHADOW/BROKER_CONNECTED` dolumlarında (saf `PAPER` modunda `EXECUTION_FIDELITY_UNVERIFIED`); `COHORT_CLOSED_100` ile 101. sinyalde kilitlenme önlenir ve `null == LOCKED` kuralı uygulanır.
 
@@ -6707,6 +6728,13 @@ ARFEZ AI v7.1, uzmanlık alanlarına ayrılmış çoklu ajan mimarisiyle (`MULTI
 4. **`A1`** şirket ve finansal verileri doğrular; **`A5`** makro ve sektör etkisini değerlendirir.
 5. **`A0`** uzman sonuçlarını birleştirir; **Proje Sahibi (`PROJECT_OWNER`) adına normatif karar vermez.**
 
+### 88.4. Operasyonel Yönetişim, Bağımsız Doğrulama, Kanıt ve Raporlama Kuralları (`v7.1` Zorunlu)
+
+1. **Hesaplama Sahipliği vs Denetim Ayrımı:** Her matematiksel hesapta birincil sahip ajan ile yalnızca denetçi ajan kesindir (`A2` VaR/ES/EDGE/istatistik sahibi, `A4` portföy/risk denetçisi; `A3` ATR/stop/teknik sahibi, `A2` matematik denetçisi; `A1` şirket verisi, `A5` makro değerlendirme, `A-GITHUB` veri kaynağı araştırması, `GITHUB_2` depo/test kanıtı, `A0` koordinasyon/çapraz denetim). Denetçi rolündeki ajan kendi başına normatif formül veya eşik üretemez.
+2. **Bağımsız Doğrulama İlkesi (`ODR-12`, `EK-K`):** Aynı sağlayıcının (`Google AI Studio / Gemini`) farklı oturumlarında yürütülen incelemeler **bağımsız çoklu-sağlayıcı doğrulaması olarak sunulamaz**. Sağlayıcılar arası bağımsızlık gerektiren fazlarda farklı model/sağlayıcı doğrulanmadıkça oturum-içi denetim `NOT_INDEPENDENT_PROVIDER` olarak işaretlenir.
+3. **Kanıt Standardı (`Bölüm 90`, `EK-L`):** Bir özelliğin şartnamede tanımlanmış olması (`SPECIFIED`), kodlanmış (`IMPLEMENTED`), sahip onaylı (`APPROVED`) veya çalışma zamanında test edilmiş (`RUNTIME_VERIFIED`) olduğu anlamına gelmez. Gerçek depo ve CI `pytest` kanıtı bulunmayan her madde `TEST_NOT_RUN` / `RUNTIME_UNVERIFIED` statüsünde tutulur.
+4. **GitHub ve Dosya Raporlama Disiplini (`GITHUB_2`, `EK-N`):** Her ajan çıktısını `Bölüm 90` 13 bölümlü formatta belirlenmiş dosyaya yazar; hedef GitHub deposuna veya dosyaya okuma/yazma erişimi sağlanmadıysa erişim varmış gibi davranmadan bunu açıkça `EXTERNAL_DATA_REQUIRED` / `RUNTIME_UNVERIFIED` olarak bildirir.
+
 ---
 
 ## BÖLÜM 89 — VERİ ERİŞİMİ VE CANLI VERİ DOĞRULAMA POLİTİKASI (YENİ — v7.1)
@@ -6754,15 +6782,21 @@ Uygun olan her veri kaydında aşağıdaki alanlar tutulmalıdır *(Bölüm 76.9
 
 ### 89.5. Merkezi Veri Paketi Prensibi
 
-Birden fazla ajanın aynı hesaplama üzerinde çalışması gerekiyorsa mümkün olduğunda **aynı merkezi veri paketi** kullanılmalıdır. Veri paketi en azından şunları içermelidir:
-1. Veri kesim tarihini (`asof_date` / cutoff),
+Birden fazla ajanın aynı hesaplama üzerinde çalışması gerekiyorsa **aynı merkezi veri paketi** kullanılmalıdır. Veri paketi en azından şunları içermelidir:
+
+1. Ortak analiz zamanını (`decision_time`) ve veri kesim tarihini (`asof_date` / cutoff),
 2. Kaynakları (`source`, `source_url`),
 3. Sembol listesini (`symbol`),
 4. Zaman damgalarını (`published_at`, `available_at`, `retrieved_at`),
 5. Para birimini (`currency`),
 6. Veri kalite durumunu (`quality_status`).
 
-Ajanlar birbirinden farklı tarihli veri kullanmışsa sonuçlar **doğrudan karşılaştırılabilir kabul edilmez**.
+Ajanlar birbirinden farklı analiz zamanlı veya farklı kesim tarihli veri kullanmışsa sonuçlar **doğrudan karşılaştırılabilir kabul edilmez**.
+
+### 89.6. Eksik, Eski ve Doğrulanamayan Veri Davranışı (Fail-Closed Kuralı)
+
+- Eksik, bayat (`>24s`), çelişkili veya PIT erişilebilirliği (`available_at <= decision_time`) doğrulanamayan veriyle **kesin `AL/SAT` kararı üretilmez**.
+- Açık pozisyon yönetiminde sistem `HOLD` + `SAT_DATA_WARNING` / `DATA_SANITY_GUARD_ACTIVATED` üretir; yeni girişlerde `WAIT("DATA_MISSING")` / `DATA_UNAVAILABLE` döndürür. Eksik fiyat hedefi (`target_price`), `ATR(14)` veya `ADV_20` yerine uydurma sabit ikamesi (`1.15`, `0.015`, `50M`) kesinlikle yasaktır.
 
 ---
 
@@ -10959,6 +10993,7 @@ Aşağıdaki matris `ARFEZ AI v7.1` kapsamında güncellenen ve eklenen tüm ana
 | **`Bölüm 88` (`76.6`, `76.12`, `87.2`)** | Çoklu Ajan Yönetişimi (`MULTI_AGENT_SPECIALIST_MODEL`, `MANUAL_AGENT_DISPATCH`, `PROJECT_OWNER`) | Mimari tanım | `agent_governance_odr12` (`CONSOLIDATION_DOC_VERSION: "7.1"`) | — | `AK-10` | `STATIC_CHECKED` | `ODR-10`, `ODR-12` | Tarihsel iz korunur | `Tutarlı` (`ACTIVE_v7.1`) |
 | **`Bölüm 89` & `90`** | Veri Erişimi, 12 Zorunlu Veri Alanı, Merkezi Veri Paketi & 13 Maddeli Çıktı Standardı | Kanıt disiplini | `data_quality:` | `P7-T01..T12`, `P7-T05b` | `J.11` etiketleri | `L.4` | `ODR-18` | `O.1.4` zarf ayrımı | `Tutarlı` (`ACTIVE_v7.1`) |
 | **`Bölüm 91`** | Öncelik 7 İnceleme Kapsamı & `12` Maddelik `v7.1` Kabul Kriterleri | `E.5` statü uyumu | `8/8` güvenlik kilidi + `null == LOCKED` | `EK-G.6` (`13` test) | `J.11` (`6` karar) | `L.4` | `ODR-01..18` | `O.1..O.3` | `Tutarlı` (`PROJECT_OWNER` Onayı Bekler) |
+| **`Yönetici Özeti §7`, `76.11.0`, `77A`, `79A.4`, `79B.1`, `80A.1`, `85.1`, `88.4`, `89.5–89.6`** | `v7.1` P0/P1 Normatif Revizyonları (Karar/Emir/Dolum ayrımı, Canlı kilit, PIT, Spread ayrımı, Şema bütünlüğü, Null-Fail-Closed kapı & 6 Operasyonel Kural) | `E.5` korunur | `8/8` kilit + `null == LOCKED` | `EK-G.2/3/4c` prototip sınırları işaretli | `J.1–J.5` | `TEST_NOT_RUN` | `ODR-01..18` korunur | `O.1.3–O.1.4` | `Tutarlı` (`v7.1` Revizyon Birleşimi) |
 
 ---
 
