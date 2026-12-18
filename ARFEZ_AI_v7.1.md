@@ -9286,7 +9286,7 @@ class RotationEngine:
 
 ```python
 from dataclasses import dataclass, field
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 import numpy as np
 
 
@@ -9303,6 +9303,7 @@ class PaperTradingGate:
     min_ef_observed_signals: Optional[int] = None
     min_avg_ef: Optional[float] = None
     min_lcb95_ef: Optional[float] = None
+    persistent_store_verified: bool = False
     unique_signal_ids: set = field(default_factory=set)
     qualities: List[float] = field(default_factory=list)
     lcb95_quality: Optional[float] = None
@@ -9321,6 +9322,8 @@ class PaperTradingGate:
         self.qualities.append(float(np.clip(quality, 0.0, 1.0)))
 
     def can_unlock_live(self, kill_switch_state: str) -> Tuple[bool, str]:
+        if not self.persistent_store_verified:
+            return False, "PERSISTENT_SIGNAL_STORE_REQUIRED"
         missing_locked = [
             name
             for name, val in (
@@ -9907,7 +9910,9 @@ def test_paper_gate_blocks_until_75_signals_and_approvals():
     gate.backtest_passed = True
     gate.audit_ok = True
     gate.committee_approved = True
-    # P1-04: Onaylanmamış eşikler null iken kapı koşulsuz LOCKED kalmalıdır
+    # P1-04: Kalıcı depo ve null eşik kontrolleri olmadan kapı koşulsuz LOCKED kalmalıdır
+    assert gate.can_unlock_live("NORMAL") == (False, "PERSISTENT_SIGNAL_STORE_REQUIRED")
+    gate.persistent_store_verified = True
     assert gate.can_unlock_live("NORMAL")[0] is False
     gate.paper_quality_lcb95_min = 0.65
     gate.execution_fidelity_min = 0.70
