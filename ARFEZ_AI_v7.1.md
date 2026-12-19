@@ -5911,30 +5911,61 @@ class PositionState:
     intraday_breach_count: int = 0
     asymmetric_tpsl_active: bool = False
     intraday_breach_timestamps: List[str] = field(default_factory=list)
+    # 80A.1 & AK-05 kanonik tamamlama alanları (25..36 — EK-O.1.4 ile 36/36 uyumlu)
+    avg_entry_cost: Optional[float] = None
+    cost_basis_usd: Optional[float] = None
+    last_action_date: Optional[datetime] = None
+    last_collar_breach_nyse_date: Optional[date] = None
+    schema_version: str = "7.0"
+    source: str = "PORTFOLIO_STATE_STORE"
+    asof_date: Optional[date] = None
+    available_at: Optional[datetime] = None
+    quality_status: str = "VALID"
+    last_exit_risk_score: Optional[float] = None
+    active_score_band: Optional[str] = None
+    last_trim_trigger_score: Optional[float] = None
 
 
 @dataclass
 class ExecutionApplyResult:
-    status: str  # APPLIED | DUPLICATE_NOOP | IGNORED
+    status: str  # APPLIED | ADJUSTMENT_APPLIED | DUPLICATE_NOOP | IGNORED
     position: PositionState
     applied_qty: int = 0
+    cash_delta: float = 0.0
+    pnl_delta: float = 0.0
+    reconciliation_required: bool = False
+
+
+BROKER_EVENT_SEQ_SCOPE = "ORDER_INTENT"
+INITIAL_ORDER_INTENT_STATUSES = frozenset({"PENDING_FILL_CONFIRMATION"})
 
 
 class PortfolioStateStore:
     def __init__(self, db_path: str = ":memory:"): ...
-        # SQLite bağlantısı açar; positions, fill_ledger (fill_status/commission/parent_fill_id dahil prototip) ve order_intents tablolarını oluşturur.
+        # SQLite bağlantısı açar; 36 kolonlu positions (ON CONFLICT DO UPDATE, INSERT OR REPLACE yasak),
+        # fill_ledger (cash_delta/pnl_delta/parent_fill_id dahil append-only), order_intents (broker_seq_scope=ORDER_INTENT)
+        # ve 36 alanlı SHA-256 hash-zincirli audit_trail tablolarını oluşturur.
 
     def upsert(self, pos: PositionState) -> None: ...
-        # STATUS_ENUM doğrular ('OPEN' -> 'HOLD'); mevcut pozisyonu günceller veya ekler.
+        # STATUS_ENUM doğrular ('OPEN' -> 'HOLD'); INSERT INTO positions ... ON CONFLICT(position_id) DO UPDATE SET ile yazar.
 
     def register_order_intent(self, intent: Dict) -> Dict: ...
-        # run_sat_step() tarafından üretilen OrderIntent kaydını kalıcı order_intents tablosuna yazar.
+        # Yalnızca INITIAL_ORDER_INTENT_STATUSES ('PENDING_FILL_CONFIRMATION') ile yeni OrderIntent kaydı açar (terminal statü ataması engellenir).
+
+    def reject_order_intent(
+        self,
+        order_intent_id: str,
+        broker_event_seq: Optional[int] = None,
+        broker_event_ts: Optional[str] = None,
+        reason: str = "",
+    ) -> Dict: ...
+        # PENDING_FILL_CONFIRMATION -> REJECTED kontrollü geçişini zorunlu broker_event_seq (>= 1) ile uygular.
 
     def get_order_intent(self, order_intent_id: str) -> Optional[Dict]: ...
-        # order_intent_id ile kayıtlı OrderIntent satırını döndürür; yoksa None.
+        # order_intent_id ile kayıtlı OrderIntent satırını (broker_seq_scope='ORDER_INTENT' dahil) döndürür; yoksa None.
 
     def cancel_order_intent(self, order_intent_id: str) -> bool: ...
-        # Bekleyen emir niyetini CANCELLED statüsüne çeker; sonraki FillEvent'ler mutabakata yönlendirilir.
+        # Bekleyen/kısmi emir niyetini CANCELLED statüsüne çeker; sonraki FillEvent'ler mutabakata yönlendirilir.
 
     def record_cancelled_fill(
         self,
@@ -5947,13 +5978,37 @@ class PortfolioStateStore:
         broker_event_seq: Optional[int] = None,
         broker_event_ts: Optional[str] = None,
     ) -> Dict: ...
-        # Zorunlu broker_event_seq (>= 1) ve açık durum geçiş allowlist'i (ALLOWED_ORDER_INTENT_TRANSITIONS;
-        # örn. REJECTED -> CANCELLED reddedilir ve mutabakata düşürülür) altında:
-        # CANCELLED olayında daha önce gerçekleşmiş filled_qty miktarını koruyarak kalan emri iptal eder,
-        # 0-qty CANCELLED satırını fill_ledger'a kaydeder ve eksik/sıra dışı/geç olaylarda RECONCILIATION_REQUIRED bayrağı üretir.
+        # ORDER_INTENT kapsamlı zorunlu broker_event_seq (>= 1) ve ALLOWED_ORDER_INTENT_TRANSITIONS altında
+        # gerçekleşmiş filled_qty miktarını koruyarak kalan emri iptal eder; REJECTED -> CANCELLED reddedilir.
+
+    def get_by_position_id(self, position_id: str) -> Optional[PositionState]: ...
+        # CLOSED dahil position_id ile pozisyonu döndürür (AK-08 BUSTED/CORRECTED pozisyon yeniden açılışı için zorunlu).
 
     def get_open_by_symbol(self, symbol: str) -> Optional[PositionState]: ...
         # Sembol için açık (status != 'CLOSED') pozisyonu döndürür; yoksa None.
+
+    def apply_fill_adjustment(
+        self,
+        pos: PositionState,
+        order_intent_id: str,
+        fill_id: str,
+        parent_fill_id: str,
+        fill_status: str,
+        now: datetime,
+        corrected_qty: Optional[int] = None,
+        corrected_price: Optional[float] = None,
+        corrected_commission: Optional[float] = None,
+        broker_event_seq: Optional[int] = None,
+        broker_event_ts: Optional[str] = None,
+        reasons: Optional[List[str]] = None,
+    ) -> ExecutionApplyResult: ...
+        # AK-08 FillProcessor: parent_fill_id doğrular (çift-bust korumalı), append-only ters/düzeltme satırı yazar,
+        # fill_ledger üzerinden net_filled_qty / realized_pnl / cash_delta toplamlarını atomik yeniden hesaplar,
+        # kapatılmış EXIT pozisyonu BUSTED/CORRECTED olursa pozisyonu yeniden açar ve bellek içi `pos` nesnesini
+        # yalnızca DB commit tamamlandıktan sonra günceller.
+
+    def append_audit_event(self, event: Dict) -> Dict: ...
+        # 34 payload + prev_hash + record_hash = 36 alanlı SatAuditEvent kaydını append-only audit_trail tablosuna yazar.
 
     def is_symbol_in_cooldown(self, symbol: str, now: datetime) -> bool: ...
         # Açık veya son kapanmış pozisyonda aktif cooldown var mı kontrol eder.
@@ -5977,25 +6032,8 @@ class PortfolioStateStore:
         broker_event_seq: Optional[int] = None,
         broker_event_ts: Optional[str] = None,
     ) -> ExecutionApplyResult: ...
-        # Yalnızca zorunlu ve benzersiz kimliklerle (fill_id, order_intent_id, pos.position_id),
-        # açıkça verilmiş fill_status ∈ {"PARTIAL", "FILLED"} (varsayılan FILLED YOKTUR),
-        # zorunlu pozitif broker_event_seq (>= 1), ALLOWED_ORDER_INTENT_TRANSITIONS durum geçişi
-        # ve kayıtlı OrderIntent (order_intents tablosu) eşleşmesiyle doğrulanan FillEvent sonrası
-        # atomik transaction içinde çalışır (P0-01 / P1-02):
-        #   - fill_id / order_intent_id / position_id boşsa ValueError fırlatır
-        #   - fill_status eksik/null veya {"PARTIAL", "FILLED"} dışındaysa ValueError fırlatır
-        #   - broker_event_seq eksik/geçersiz (< 1) veya last_broker_event_seq'ten küçük/eşitse fail-closed durdurur (process_fill_event RECONCILIATION_REQUIRED döner; normatif üretim zorunluluğu PROJECT_OWNER onayı bekler)
-        #   - fill_ledger üzerinde mevcut fill_id varsa ExecutionApplyResult("DUPLICATE_NOOP", pos, 0) döner
-        #   - order_intents kaydı yok, REJECTED/CANCELLED/FILLED terminal geçişi veya miktar aşımı varsa ValueError fırlatır
-        #   - realized_pnl += (exec_price - entry_price) * actual_sell - commission
-        #   - current_quantity -= actual_sell (over-sell -> ValueError)
-        #   - yalnız current_quantity < 1 ise status = 'CLOSED'; kısmi EXIT (current_quantity >= 1) iken status = 'PENDING_EXIT'
-        #   - trim_level = max(trim_level, 1/2/3), status = ACTIVE_TRIMMED_25/50/75
-        #   - cooldown_until = add_business_days(now, cooldown_days, holidays=holidays)
-        #   - fill_ledger + order_intents + positions güncellemeleri kopya (staged) nesne üzerinde hazırlanıp tek atomik transaction'da yazılır;
-        #     bellekteki `pos` nesnesi yalnızca DB commit başarıyla tamamlandıktan sonra güncellenir (rollback olursa `pos` değişmez)
-        #     ve ExecutionApplyResult("APPLIED", pos, actual_sell) döndürür.
-        #   - Not: CORRECTED/BUSTED olaylarında önceki dolumu tersleyen ve net miktarı atomik yeniden hesaplayan motor üretim FillProcessor (AK-08) teslimatıdır (henüz açık).
+        # ORDER_INTENT kapsamlı zorunlu broker_event_seq (>= 1), fill_status ∈ {"PARTIAL", "FILLED"},
+        # kayıtlı OrderIntent ve staged-copy DB rollback koruması ile atomik dolum muhasebesini uygular.
 ```
 
 **Tam kaynak kodu:** EK-G.2 (`arfez/core/portfolio_state_store.py`). Birim testleri: `tests/test_sat_v621.py` (EK-G.5) içinde `test_stop_monotonicity_never_loosens`, `test_paper_gate_blocks_until_75_signals_and_approvals` ve `test_process_fill_event_matches_registered_order_intent_and_blocks_duplicate_rotation` ile entegre.
@@ -7837,7 +7875,7 @@ class PositionState:
     cooldown_until: Optional[datetime] = None
     realized_pnl: float = 0.0
     exit_reasons_log: List[Dict] = field(default_factory=list)
-    # REV-A şema alanları (Bölüm 80A.1)
+    # REV-A şema alanları (Bölüm 80A.1, 16..24)
     front_run_tp_executed: bool = False
     liquidity_confidence_level: str = "UNKNOWN"
     stop_buffer_applied: float = 0.0
@@ -7847,14 +7885,43 @@ class PositionState:
     intraday_breach_count: int = 0
     asymmetric_tpsl_active: bool = False
     intraday_breach_timestamps: List[str] = field(default_factory=list)
+    # 80A.1 & AK-05 kanonik tamamlama alanları (25..36 — EK-O.1.4 36 alan sözleşmesi)
+    avg_entry_cost: Optional[float] = None
+    cost_basis_usd: Optional[float] = None
+    last_action_date: Optional[datetime] = None
+    last_collar_breach_nyse_date: Optional[date] = None
+    schema_version: str = "7.0"
+    source: str = "PORTFOLIO_STATE_STORE"
+    asof_date: Optional[date] = None
+    available_at: Optional[datetime] = None
+    quality_status: str = "VALID"
+    last_exit_risk_score: Optional[float] = None
+    active_score_band: Optional[str] = None
+    last_trim_trigger_score: Optional[float] = None
+
+    def __post_init__(self) -> None:
+        if self.avg_entry_cost is None:
+            self.avg_entry_cost = float(self.entry_price)
+        if self.cost_basis_usd is None:
+            self.cost_basis_usd = round(float(self.avg_entry_cost) * int(self.current_quantity), 6)
+        if self.asof_date is None:
+            self.asof_date = self.entry_time.date()
+        if self.available_at is None:
+            self.available_at = self.entry_time
 
 
 @dataclass
 class ExecutionApplyResult:
-    status: str  # APPLIED | DUPLICATE_NOOP | IGNORED
+    status: str  # APPLIED | ADJUSTMENT_APPLIED | DUPLICATE_NOOP | IGNORED
     position: PositionState
     applied_qty: int = 0
+    cash_delta: float = 0.0
+    pnl_delta: float = 0.0
+    reconciliation_required: bool = False
 
+
+# broker_event_seq kapsamı açıkça ORDER_INTENT başına artan broker olay sıra numarasıdır (broker/hesap geneli değil).
+BROKER_EVENT_SEQ_SCOPE = "ORDER_INTENT"
 
 ORDER_INTENT_STATUS_ENUM = {
     "PENDING_FILL_CONFIRMATION",
@@ -7864,7 +7931,10 @@ ORDER_INTENT_STATUS_ENUM = {
     "REJECTED",
 }
 
-# Açık OrderIntent durum geçiş izin listesi: REJECTED/FILLED/CANCELLED terminaldir;
+# Yeni OrderIntent kaydı yalnızca başlangıç statüsüyle oluşturulabilir; terminal/dolum statüleri sonradan doğrudan atanamaz.
+INITIAL_ORDER_INTENT_STATUSES = frozenset({"PENDING_FILL_CONFIRMATION"})
+
+# Açık OrderIntent durum geçiş izin listesi: REJECTED/FILLED/CANCELLED normal akışta terminaldir;
 # örn. REJECTED -> CANCELLED veya terminal durumdan dolum/iptal geçişi kesinlikle reddedilir.
 ALLOWED_ORDER_INTENT_TRANSITIONS: Dict[str, Set[str]] = {
     "PENDING_FILL_CONFIRMATION": {"PARTIALLY_FILLED", "FILLED", "CANCELLED", "REJECTED"},
@@ -7874,7 +7944,17 @@ ALLOWED_ORDER_INTENT_TRANSITIONS: Dict[str, Set[str]] = {
     "REJECTED": set(),
 }
 
+# AK-08 BUSTED/CORRECTED düzeltmelerinde yalnızca fill almış (veya kısmi fill + CANCELLED) intent'ler yeniden hesaplanabilir; REJECTED asla değişemez.
+ALLOWED_REVERSAL_INTENT_TRANSITIONS: Dict[str, Set[str]] = {
+    "PARTIALLY_FILLED": {"PENDING_FILL_CONFIRMATION", "PARTIALLY_FILLED", "FILLED"},
+    "FILLED": {"PENDING_FILL_CONFIRMATION", "PARTIALLY_FILLED", "FILLED"},
+    "CANCELLED": {"CANCELLED"},
+    "PENDING_FILL_CONFIRMATION": set(),
+    "REJECTED": set(),
+}
+
 EXECUTED_FILL_STATUSES = frozenset({"PARTIAL", "FILLED"})
+ADJUSTMENT_FILL_STATUSES = frozenset({"BUSTED", "CORRECTED"})
 LIFECYCLE_REVERSAL_STATUSES = frozenset({"CANCELLED", "BUSTED", "CORRECTED"})
 
 
@@ -7910,7 +7990,19 @@ class PortfolioStateStore:
                 recommended_order_type TEXT NOT NULL DEFAULT 'MKT',
                 intraday_breach_count INTEGER NOT NULL DEFAULT 0,
                 asymmetric_tpsl_active INTEGER NOT NULL DEFAULT 0,
-                intraday_breach_timestamps TEXT NOT NULL DEFAULT '[]'
+                intraday_breach_timestamps TEXT NOT NULL DEFAULT '[]',
+                avg_entry_cost REAL NOT NULL DEFAULT 0.0,
+                cost_basis_usd REAL NOT NULL DEFAULT 0.0,
+                last_action_date TEXT,
+                last_collar_breach_nyse_date TEXT,
+                schema_version TEXT NOT NULL DEFAULT '7.0',
+                source TEXT NOT NULL DEFAULT 'PORTFOLIO_STATE_STORE',
+                asof_date TEXT,
+                available_at TEXT,
+                quality_status TEXT NOT NULL DEFAULT 'VALID',
+                last_exit_risk_score REAL,
+                active_score_band TEXT,
+                last_trim_trigger_score REAL
             )
             """
         )
@@ -7927,6 +8019,7 @@ class PortfolioStateStore:
                 recommended_order_type TEXT NOT NULL DEFAULT 'MKT',
                 front_run_tp_triggered INTEGER NOT NULL DEFAULT 0,
                 status TEXT NOT NULL DEFAULT 'PENDING_FILL_CONFIRMATION',
+                broker_seq_scope TEXT NOT NULL DEFAULT 'ORDER_INTENT',
                 last_broker_event_seq INTEGER NOT NULL DEFAULT 0,
                 last_broker_event_ts TEXT,
                 created_at TEXT NOT NULL
@@ -7945,10 +8038,26 @@ class PortfolioStateStore:
                 net_filled_qty INTEGER NOT NULL,
                 fill_price REAL NOT NULL,
                 commission REAL NOT NULL DEFAULT 0.0,
+                cash_delta REAL NOT NULL DEFAULT 0.0,
+                pnl_delta REAL NOT NULL DEFAULT 0.0,
                 parent_fill_id TEXT,
                 broker_event_seq INTEGER NOT NULL,
                 broker_event_ts TEXT,
                 eval_nyse_date TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+        self.conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS audit_trail (
+                audit_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                decision_id TEXT UNIQUE NOT NULL,
+                symbol TEXT NOT NULL,
+                position_id TEXT NOT NULL,
+                prev_hash TEXT NOT NULL,
+                record_hash TEXT NOT NULL,
+                payload_json TEXT NOT NULL,
                 created_at TEXT NOT NULL
             )
             """
@@ -7965,9 +8074,62 @@ class PortfolioStateStore:
             pos.status = "HOLD"
         if pos.status not in STATUS_ENUM:
             raise ValueError(f"Geçersiz pozisyon statüsü: {pos.status}")
+        avg_cost = float(pos.avg_entry_cost if pos.avg_entry_cost is not None else pos.entry_price)
+        cost_basis = float(pos.cost_basis_usd if pos.cost_basis_usd is not None else avg_cost * pos.current_quantity)
+        asof_str = pos.asof_date.isoformat() if pos.asof_date else pos.entry_time.date().isoformat()
+        avail_str = pos.available_at.isoformat() if pos.available_at else pos.entry_time.isoformat()
         self.conn.execute(
             """
-            INSERT OR REPLACE INTO positions VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            INSERT INTO positions (
+                position_id, symbol, entry_price, entry_time, initial_quantity,
+                current_quantity, initial_stop, current_stop, highest_high_since_entry,
+                profit_floor, trim_level, status, cooldown_until, realized_pnl,
+                exit_reasons_log, front_run_tp_executed, liquidity_confidence_level,
+                stop_buffer_applied, tp_front_run_offset, effective_rr_net,
+                recommended_order_type, intraday_breach_count, asymmetric_tpsl_active,
+                intraday_breach_timestamps, avg_entry_cost, cost_basis_usd,
+                last_action_date, last_collar_breach_nyse_date, schema_version,
+                source, asof_date, available_at, quality_status,
+                last_exit_risk_score, active_score_band, last_trim_trigger_score
+            ) VALUES (
+                ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?
+            )
+            ON CONFLICT(position_id) DO UPDATE SET
+                symbol = excluded.symbol,
+                entry_price = excluded.entry_price,
+                entry_time = excluded.entry_time,
+                initial_quantity = excluded.initial_quantity,
+                current_quantity = excluded.current_quantity,
+                initial_stop = excluded.initial_stop,
+                current_stop = excluded.current_stop,
+                highest_high_since_entry = excluded.highest_high_since_entry,
+                profit_floor = excluded.profit_floor,
+                trim_level = excluded.trim_level,
+                status = excluded.status,
+                cooldown_until = excluded.cooldown_until,
+                realized_pnl = excluded.realized_pnl,
+                exit_reasons_log = excluded.exit_reasons_log,
+                front_run_tp_executed = excluded.front_run_tp_executed,
+                liquidity_confidence_level = excluded.liquidity_confidence_level,
+                stop_buffer_applied = excluded.stop_buffer_applied,
+                tp_front_run_offset = excluded.tp_front_run_offset,
+                effective_rr_net = excluded.effective_rr_net,
+                recommended_order_type = excluded.recommended_order_type,
+                intraday_breach_count = excluded.intraday_breach_count,
+                asymmetric_tpsl_active = excluded.asymmetric_tpsl_active,
+                intraday_breach_timestamps = excluded.intraday_breach_timestamps,
+                avg_entry_cost = excluded.avg_entry_cost,
+                cost_basis_usd = excluded.cost_basis_usd,
+                last_action_date = excluded.last_action_date,
+                last_collar_breach_nyse_date = excluded.last_collar_breach_nyse_date,
+                schema_version = excluded.schema_version,
+                source = excluded.source,
+                asof_date = excluded.asof_date,
+                available_at = excluded.available_at,
+                quality_status = excluded.quality_status,
+                last_exit_risk_score = excluded.last_exit_risk_score,
+                active_score_band = excluded.active_score_band,
+                last_trim_trigger_score = excluded.last_trim_trigger_score
             """,
             (
                 pos.position_id,
@@ -7994,6 +8156,18 @@ class PortfolioStateStore:
                 pos.intraday_breach_count,
                 int(pos.asymmetric_tpsl_active),
                 json.dumps(pos.intraday_breach_timestamps),
+                avg_cost,
+                cost_basis,
+                pos.last_action_date.isoformat() if pos.last_action_date else None,
+                pos.last_collar_breach_nyse_date.isoformat() if pos.last_collar_breach_nyse_date else None,
+                pos.schema_version,
+                pos.source,
+                asof_str,
+                avail_str,
+                pos.quality_status,
+                pos.last_exit_risk_score,
+                pos.active_score_band,
+                pos.last_trim_trigger_score,
             ),
         )
 
@@ -8027,7 +8201,24 @@ class PortfolioStateStore:
             intraday_breach_count=int(row[21]),
             asymmetric_tpsl_active=bool(row[22]),
             intraday_breach_timestamps=json.loads(row[23]),
+            avg_entry_cost=float(row[24]) if row[24] is not None else float(row[2]),
+            cost_basis_usd=float(row[25]) if row[25] is not None else float(row[2]) * int(row[5]),
+            last_action_date=datetime.fromisoformat(row[26]) if row[26] else None,
+            last_collar_breach_nyse_date=date.fromisoformat(row[27]) if row[27] else None,
+            schema_version=str(row[28]),
+            source=str(row[29]),
+            asof_date=date.fromisoformat(row[30]) if row[30] else None,
+            available_at=datetime.fromisoformat(row[31]) if row[31] else None,
+            quality_status=str(row[32]),
+            last_exit_risk_score=float(row[33]) if row[33] is not None else None,
+            active_score_band=str(row[34]) if row[34] is not None else None,
+            last_trim_trigger_score=float(row[35]) if row[35] is not None else None,
         )
+
+    def get_by_position_id(self, position_id: str) -> Optional[PositionState]:
+        cur = self.conn.execute("SELECT * FROM positions WHERE position_id = ? LIMIT 1", (position_id,))
+        row = cur.fetchone()
+        return self._row_to_state(row) if row else None
 
     def get_open_by_symbol(self, symbol: str) -> Optional[PositionState]:
         cur = self.conn.execute(
@@ -8070,6 +8261,13 @@ class PortfolioStateStore:
             staged.intraday_breach_count = decision.intraday_breach_count
         if getattr(decision, "intraday_breach_timestamps", None) is not None:
             staged.intraday_breach_timestamps = list(decision.intraday_breach_timestamps)
+        if getattr(decision, "timestamp_utc", None) is not None:
+            staged.last_action_date = decision.timestamp_utc
+            staged.asof_date = decision.timestamp_utc.date()
+            staged.available_at = decision.timestamp_utc
+        staged.last_exit_risk_score = decision.exit_risk_score
+        if getattr(decision, "active_score_band", None) is not None:
+            staged.active_score_band = decision.active_score_band
         if getattr(decision, "next_status", None) and staged.status == "HOLD":
             staged.status = decision.next_status
         self.upsert(staged)
@@ -8077,7 +8275,7 @@ class PortfolioStateStore:
         return pos
 
     def register_order_intent(self, intent: Dict) -> Dict:
-        """run_sat_step() tarafından üretilen OrderIntent kaydını kalıcı olarak order_intents tablosuna yazar (P0-01)."""
+        """run_sat_step() tarafından üretilen OrderIntent kaydını kalıcı olarak order_intents tablosuna yazar; başlangıç statüsü kısıtlıdır."""
         order_intent_id = str(intent.get("order_intent_id") or "").strip()
         position_id = str(intent.get("position_id") or "").strip()
         symbol = str(intent.get("symbol") or "").strip()
@@ -8088,8 +8286,13 @@ class PortfolioStateStore:
         if isinstance(intended_qty, bool) or int(intended_qty) <= 0:
             raise ValueError("INVALID_ORDER_INTENT_QTY: intended_qty pozitif tamsayı olmalıdır")
         status = str(intent.get("status") or "PENDING_FILL_CONFIRMATION")
-        if status not in ORDER_INTENT_STATUS_ENUM:
-            raise ValueError(f"INVALID_ORDER_INTENT_STATUS: {status}")
+        if status not in INITIAL_ORDER_INTENT_STATUSES:
+            raise ValueError(
+                f"INVALID_INITIAL_ORDER_INTENT_STATUS: {status} (yeni OrderIntent yalnız {sorted(INITIAL_ORDER_INTENT_STATUSES)} olabilir)"
+            )
+        seq_scope = str(intent.get("broker_seq_scope") or BROKER_EVENT_SEQ_SCOPE)
+        if seq_scope != BROKER_EVENT_SEQ_SCOPE:
+            raise ValueError(f"INVALID_BROKER_SEQ_SCOPE: {seq_scope} != {BROKER_EVENT_SEQ_SCOPE}")
         created_at = str(intent.get("created_at") or datetime.utcnow().isoformat())
         limit_or_ref_price = intent.get("limit_or_ref_price")
         with self.conn:
@@ -8098,9 +8301,9 @@ class PortfolioStateStore:
                 INSERT INTO order_intents (
                     order_intent_id, position_id, symbol, action, intended_qty,
                     filled_qty, limit_or_ref_price, recommended_order_type,
-                    front_run_tp_triggered, status, last_broker_event_seq,
+                    front_run_tp_triggered, status, broker_seq_scope, last_broker_event_seq,
                     last_broker_event_ts, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     order_intent_id,
@@ -8113,12 +8316,51 @@ class PortfolioStateStore:
                     str(intent.get("recommended_order_type") or "MKT"),
                     int(bool(intent.get("front_run_tp_triggered", False))),
                     status,
+                    seq_scope,
                     int(intent.get("last_broker_event_seq") or 0),
                     intent.get("last_broker_event_ts"),
                     created_at,
                 ),
             )
-        return dict(intent)
+        out = dict(intent)
+        out["status"] = status
+        out["broker_seq_scope"] = seq_scope
+        return out
+
+    def reject_order_intent(
+        self,
+        order_intent_id: str,
+        broker_event_seq: Optional[int] = None,
+        broker_event_ts: Optional[str] = None,
+        reason: str = "",
+    ) -> Dict:
+        """PENDING_FILL_CONFIRMATION -> REJECTED kontrollü geçişini zorunlu broker_event_seq ile uygular."""
+        if not isinstance(order_intent_id, str) or not order_intent_id.strip():
+            raise ValueError("MISSING_REQUIRED_ORDER_INTENT_ID")
+        if broker_event_seq is None:
+            return {"status": "BROKER_EVENT_SEQ_MISSING_RECONCILIATION_REQUIRED", "reconciliation_required": True}
+        if isinstance(broker_event_seq, bool) or not isinstance(broker_event_seq, int) or broker_event_seq < 1:
+            return {"status": "INVALID_BROKER_EVENT_SEQ_RECONCILIATION_REQUIRED", "reconciliation_required": True}
+        with self.conn:
+            row = self.conn.execute(
+                "SELECT status, filled_qty, last_broker_event_seq, last_broker_event_ts FROM order_intents WHERE order_intent_id = ?",
+                (order_intent_id,),
+            ).fetchone()
+            if row is None:
+                return {"status": "ORDER_INTENT_NOT_FOUND", "reconciliation_required": False}
+            cur_status, filled_qty, last_seq, last_ts = row
+            if int(broker_event_seq) <= int(last_seq):
+                return {"status": "OUT_OF_ORDER_BROKER_EVENT_RECONCILIATION_REQUIRED", "reconciliation_required": True}
+            if "REJECTED" not in ALLOWED_ORDER_INTENT_TRANSITIONS.get(cur_status, set()) or int(filled_qty) > 0:
+                return {
+                    "status": f"INVALID_ORDER_INTENT_TRANSITION_{cur_status}_TO_REJECTED_RECONCILIATION_REQUIRED",
+                    "reconciliation_required": True,
+                }
+            self.conn.execute(
+                "UPDATE order_intents SET status = 'REJECTED', last_broker_event_seq = ?, last_broker_event_ts = ? WHERE order_intent_id = ?",
+                (int(broker_event_seq), broker_event_ts or last_ts, order_intent_id),
+            )
+        return {"status": "ORDER_INTENT_REJECTED", "reason": reason, "reconciliation_required": False}
 
     def get_order_intent(self, order_intent_id: str) -> Optional[Dict]:
         if not isinstance(order_intent_id, str) or not order_intent_id.strip():
@@ -8127,7 +8369,7 @@ class PortfolioStateStore:
             """
             SELECT order_intent_id, position_id, symbol, action, intended_qty,
                    filled_qty, limit_or_ref_price, recommended_order_type,
-                   front_run_tp_triggered, status, last_broker_event_seq,
+                   front_run_tp_triggered, status, broker_seq_scope, last_broker_event_seq,
                    last_broker_event_ts, created_at
             FROM order_intents WHERE order_intent_id = ?
             """,
@@ -8146,10 +8388,64 @@ class PortfolioStateStore:
             "recommended_order_type": str(row[7]),
             "front_run_tp_triggered": bool(row[8]),
             "status": str(row[9]),
-            "last_broker_event_seq": int(row[10]),
-            "last_broker_event_ts": row[11],
-            "created_at": str(row[12]),
+            "broker_seq_scope": str(row[10]),
+            "last_broker_event_seq": int(row[11]),
+            "last_broker_event_ts": row[12],
+            "created_at": str(row[13]),
         }
+
+    def get_position_ledger_summary(self, position_id: str) -> Dict:
+        row = self.conn.execute(
+            """
+            SELECT COALESCE(SUM(net_filled_qty), 0),
+                   COALESCE(SUM(cash_delta), 0.0),
+                   COALESCE(SUM(pnl_delta), 0.0),
+                   COUNT(*)
+            FROM fill_ledger WHERE position_id = ?
+            """,
+            (position_id,),
+        ).fetchone()
+        return {
+            "net_sold_qty": int(row[0]),
+            "total_cash_delta": float(row[1]),
+            "total_pnl_delta": float(row[2]),
+            "ledger_count": int(row[3]),
+        }
+
+    def get_last_audit_hash(self) -> str:
+        row = self.conn.execute(
+            "SELECT record_hash FROM audit_trail ORDER BY audit_id DESC LIMIT 1"
+        ).fetchone()
+        return str(row[0]) if row else ("0" * 64)
+
+    def append_audit_event(self, event: Dict) -> Dict:
+        """34 payload + prev_hash + record_hash = 36 alanlı SatAuditEvent kaydını append-only zincire yazar."""
+        decision_id = str(event.get("decision_id") or "").strip()
+        symbol = str(event.get("symbol") or "").strip()
+        position_id = str(event.get("position_id") or "").strip()
+        prev_hash = str(event.get("prev_hash") or "").strip()
+        record_hash = str(event.get("record_hash") or "").strip()
+        created_at = str(event.get("timestamp_utc") or "")
+        if not decision_id or not symbol or not position_id or not prev_hash or not record_hash:
+            raise ValueError("INVALID_AUDIT_EVENT: zorunlu audit zarf alanları eksik")
+        with self.conn:
+            self.conn.execute(
+                """
+                INSERT INTO audit_trail (
+                    decision_id, symbol, position_id, prev_hash, record_hash, payload_json, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    decision_id,
+                    symbol,
+                    position_id,
+                    prev_hash,
+                    record_hash,
+                    json.dumps(event, sort_keys=True, default=str),
+                    created_at,
+                ),
+            )
+        return dict(event)
 
     def cancel_order_intent(self, order_intent_id: str) -> bool:
         cancellable = tuple(
@@ -8178,7 +8474,7 @@ class PortfolioStateStore:
         broker_event_seq: Optional[int] = None,
         broker_event_ts: Optional[str] = None,
     ) -> Dict:
-        """Zorunlu broker_event_seq ve ALLOWED_ORDER_INTENT_TRANSITIONS altında CANCELLED olayını işler (filled_qty korunur, REJECTED->CANCELLED reddedilir)."""
+        """ORDER_INTENT kapsamlı zorunlu broker_event_seq ve ALLOWED_ORDER_INTENT_TRANSITIONS altında CANCELLED olayını işler (filled_qty korunur, REJECTED->CANCELLED reddedilir)."""
         if not isinstance(fill_id, str) or not fill_id.strip():
             raise ValueError("MISSING_REQUIRED_FILL_ID: fill_id zorunludur")
         if not isinstance(order_intent_id, str) or not order_intent_id.strip():
@@ -8243,9 +8539,9 @@ class PortfolioStateStore:
                 """
                 INSERT INTO fill_ledger (
                     fill_id, order_intent_id, position_id, action, fill_status,
-                    gross_filled_qty, net_filled_qty, fill_price, commission,
+                    gross_filled_qty, net_filled_qty, fill_price, commission, cash_delta, pnl_delta,
                     parent_fill_id, broker_event_seq, broker_event_ts, eval_nyse_date, created_at
-                ) VALUES (?, ?, ?, ?, 'CANCELLED', 0, 0, 0.0, 0.0, NULL, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, 'CANCELLED', 0, 0, 0.0, 0.0, 0.0, 0.0, NULL, ?, ?, ?, ?)
                 """,
                 (
                     fill_id,
@@ -8264,6 +8560,242 @@ class PortfolioStateStore:
             "cancelled_remaining_qty": int(intended_qty) - int(filled_qty),
             "reconciliation_required": False,
         }
+
+    def apply_fill_adjustment(
+        self,
+        pos: PositionState,
+        order_intent_id: str,
+        fill_id: str,
+        parent_fill_id: str,
+        fill_status: str,
+        now: datetime,
+        corrected_qty: Optional[int] = None,
+        corrected_price: Optional[float] = None,
+        corrected_commission: Optional[float] = None,
+        broker_event_seq: Optional[int] = None,
+        broker_event_ts: Optional[str] = None,
+        reasons: Optional[List[str]] = None,
+    ) -> ExecutionApplyResult:
+        """AK-08 FillProcessor: CORRECTED/BUSTED olaylarında parent_fill_id üzerinden append-only ters/düzeltme kaydı yazar ve PositionState + OrderIntent durumunu atomik yeniden hesaplar."""
+        if not isinstance(fill_id, str) or not fill_id.strip():
+            raise ValueError("MISSING_REQUIRED_FILL_ID: fill_id zorunludur")
+        if not isinstance(order_intent_id, str) or not order_intent_id.strip():
+            raise ValueError("MISSING_REQUIRED_ORDER_INTENT_ID: order_intent_id zorunludur")
+        if not isinstance(pos.position_id, str) or not pos.position_id.strip():
+            raise ValueError("MISSING_REQUIRED_POSITION_ID: position_id zorunludur")
+        if not isinstance(parent_fill_id, str) or not parent_fill_id.strip():
+            raise ValueError("PARENT_FILL_REQUIRED_RECONCILIATION_REQUIRED: BUSTED/CORRECTED için parent_fill_id zorunludur")
+        norm_status = str(fill_status or "").strip().upper()
+        if norm_status not in ADJUSTMENT_FILL_STATUSES:
+            raise ValueError(f"INVALID_ADJUSTMENT_FILL_STATUS: {norm_status}")
+        if broker_event_seq is None or isinstance(broker_event_seq, bool) or not isinstance(broker_event_seq, int) or broker_event_seq < 1:
+            raise ValueError("BROKER_EVENT_SEQ_REQUIRED_RECONCILIATION_REQUIRED: pozitif broker_event_seq zorunludur")
+
+        if norm_status == "BUSTED":
+            target_qty = 0
+            target_price = 0.0
+            target_comm = 0.0
+        else:
+            if corrected_qty is None or isinstance(corrected_qty, bool) or not isinstance(corrected_qty, int) or corrected_qty < 1:
+                raise ValueError("INVALID_CORRECTED_QTY: CORRECTED için pozitif tamsayı miktar zorunludur")
+            if corrected_price is None or corrected_price <= 0:
+                raise ValueError("INVALID_CORRECTED_PRICE: CORRECTED için pozitif fiyat zorunludur")
+            target_qty = int(corrected_qty)
+            target_price = float(corrected_price)
+            target_comm = max(0.0, float(corrected_commission if corrected_commission is not None else 0.0))
+
+        with self.conn:
+            if self.conn.execute("SELECT 1 FROM fill_ledger WHERE fill_id = ?", (fill_id,)).fetchone() is not None:
+                return ExecutionApplyResult(status="DUPLICATE_NOOP", position=pos, applied_qty=0)
+
+            intent_row = self.conn.execute(
+                "SELECT position_id, symbol, action, intended_qty, filled_qty, status, last_broker_event_seq, last_broker_event_ts FROM order_intents WHERE order_intent_id = ?",
+                (order_intent_id,),
+            ).fetchone()
+            if intent_row is None:
+                raise ValueError(f"ORDER_INTENT_NOT_FOUND: {order_intent_id}")
+            int_pos_id, int_sym, int_action, intended_qty, intent_filled_qty, int_status, last_seq, last_ts = intent_row
+            if int_pos_id != pos.position_id or int_sym != pos.symbol:
+                raise ValueError("ORDER_INTENT_MISMATCH: düzeltme fill'i ile OrderIntent uyuşmuyor")
+            if int(broker_event_seq) <= int(last_seq):
+                raise ValueError(f"OUT_OF_ORDER_BROKER_EVENT: seq={broker_event_seq} <= last_seq={last_seq}")
+            parent_row = self.conn.execute(
+                """
+                SELECT order_intent_id, position_id, action, fill_status, gross_filled_qty, fill_price, commission
+                FROM fill_ledger WHERE fill_id = ?
+                """,
+                (parent_fill_id,),
+            ).fetchone()
+            if parent_row is None:
+                raise ValueError(f"PARENT_FILL_NOT_FOUND: {parent_fill_id}")
+            p_intent_id, p_pos_id, p_action, p_status, p_gross_qty, p_price, p_comm = parent_row
+            if p_intent_id != order_intent_id or p_pos_id != pos.position_id:
+                raise ValueError("PARENT_FILL_MISMATCH: parent_fill_id başka emir/pozisyona ait")
+            if p_status not in {"PARTIAL", "FILLED", "CORRECTED"}:
+                raise ValueError(f"INVALID_PARENT_FILL_STATUS: {p_status} düzeltilemez/iptal edilemez")
+
+            superseded = self.conn.execute(
+                "SELECT fill_id FROM fill_ledger WHERE parent_fill_id = ? AND fill_status IN ('BUSTED', 'CORRECTED')",
+                (parent_fill_id,),
+            ).fetchone()
+            if superseded is not None:
+                raise ValueError(f"PARENT_FILL_ALREADY_SUPERSEDED: {parent_fill_id} -> {superseded[0]}")
+
+            if int_status not in ALLOWED_REVERSAL_INTENT_TRANSITIONS or not ALLOWED_REVERSAL_INTENT_TRANSITIONS[int_status]:
+                raise ValueError(f"INVALID_ORDER_INTENT_FOR_ADJUSTMENT: status={int_status}")
+
+            # Parent dolumun netleşmiş nakit ve PnL katkısı çıkarılıp yeni hedef katkı eklenir (zincirli düzeltmelerde birebir tutarlı)
+            prev_qty = int(p_gross_qty)
+            prev_cash = prev_qty * float(p_price) - float(p_comm)
+            prev_pnl = (float(p_price) - float(pos.entry_price)) * prev_qty - float(p_comm)
+
+            if norm_status == "BUSTED":
+                new_cash, new_pnl = 0.0, 0.0
+            else:
+                new_cash = target_qty * target_price - target_comm
+                new_pnl = (target_price - float(pos.entry_price)) * target_qty - target_comm
+
+            delta_qty = target_qty - prev_qty
+            delta_cash = round(new_cash - prev_cash, 6)
+            delta_pnl = round(new_pnl - prev_pnl, 6)
+
+            new_intent_filled = int(intent_filled_qty) + delta_qty
+            if new_intent_filled < 0 or new_intent_filled > int(intended_qty):
+                raise ValueError(
+                    f"ADJUSTMENT_EXCEEDS_INTENT: filled={intent_filled_qty}+delta={delta_qty} (intended={intended_qty})"
+                )
+
+            if int_status == "CANCELLED":
+                new_intent_status = "CANCELLED"
+            elif new_intent_filled >= int(intended_qty):
+                new_intent_status = "FILLED"
+            elif new_intent_filled > 0:
+                new_intent_status = "PARTIALLY_FILLED"
+            else:
+                new_intent_status = "PENDING_FILL_CONFIRMATION"
+
+            if new_intent_status not in ALLOWED_REVERSAL_INTENT_TRANSITIONS.get(int_status, set()):
+                raise ValueError(f"INVALID_REVERSAL_INTENT_TRANSITION: {int_status} -> {new_intent_status}")
+
+            new_seq = int(broker_event_seq)
+            new_ts = broker_event_ts or last_ts
+            self.conn.execute(
+                "UPDATE order_intents SET filled_qty = ?, status = ?, last_broker_event_seq = ?, last_broker_event_ts = ? WHERE order_intent_id = ?",
+                (new_intent_filled, new_intent_status, new_seq, new_ts, order_intent_id),
+            )
+            self.conn.execute(
+                """
+                INSERT INTO fill_ledger (
+                    fill_id, order_intent_id, position_id, action, fill_status,
+                    gross_filled_qty, net_filled_qty, fill_price, commission, cash_delta, pnl_delta,
+                    parent_fill_id, broker_event_seq, broker_event_ts, eval_nyse_date, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    fill_id,
+                    order_intent_id,
+                    pos.position_id,
+                    p_action,
+                    norm_status,
+                    target_qty,
+                    delta_qty,
+                    target_price,
+                    target_comm,
+                    delta_cash,
+                    delta_pnl,
+                    parent_fill_id,
+                    new_seq,
+                    broker_event_ts,
+                    now.date().isoformat(),
+                    now.isoformat(),
+                ),
+            )
+
+            totals = self.get_position_ledger_summary(pos.position_id)
+            net_sold = totals["net_sold_qty"]
+            recomputed_qty = int(pos.initial_quantity) - net_sold
+            if recomputed_qty < 0 or recomputed_qty > int(pos.initial_quantity):
+                raise ValueError(
+                    f"ADJUSTMENT_POSITION_QTY_OUT_OF_BOUNDS: initial={pos.initial_quantity}, net_sold={net_sold}"
+                )
+
+            staged = copy.deepcopy(pos)
+            staged.current_quantity = recomputed_qty
+            staged.realized_pnl = round(totals["total_pnl_delta"], 6)
+            avg_cost = float(staged.avg_entry_cost if staged.avg_entry_cost is not None else staged.entry_price)
+            staged.cost_basis_usd = round(avg_cost * staged.current_quantity, 6)
+
+            # Hayatta kalan (superseded olmayan) aktif dolumlara göre status ve trim_level atomik yeniden hesaplanır
+            superseded_rows = self.conn.execute(
+                "SELECT parent_fill_id FROM fill_ledger WHERE position_id = ? AND parent_fill_id IS NOT NULL AND fill_status IN ('BUSTED', 'CORRECTED')",
+                (staged.position_id,),
+            ).fetchall()
+            superseded_ids = {str(r[0]) for r in superseded_rows}
+            active_rows = self.conn.execute(
+                """
+                SELECT fill_id, action, gross_filled_qty
+                FROM fill_ledger
+                WHERE position_id = ? AND fill_status IN ('PARTIAL', 'FILLED', 'CORRECTED') AND gross_filled_qty > 0
+                """,
+                (staged.position_id,),
+            ).fetchall()
+            surviving = [(str(r[0]), str(r[1]), int(r[2])) for r in active_rows if str(r[0]) not in superseded_ids]
+            surviving_ids = {r[0] for r in surviving}
+            surviving_actions = {r[1] for r in surviving}
+
+            trim_level = 0
+            if "TRIM_25" in surviving_actions:
+                trim_level = max(trim_level, 1)
+            if "TRIM_50" in surviving_actions:
+                trim_level = max(trim_level, 2)
+            if "TRIM_75" in surviving_actions:
+                trim_level = max(trim_level, 3)
+            staged.trim_level = trim_level
+
+            if staged.current_quantity < 1:
+                staged.current_quantity = 0
+                staged.status = "CLOSED"
+            elif "EXIT" in surviving_actions:
+                staged.status = "PENDING_EXIT"
+            elif trim_level == 3:
+                staged.status = "ACTIVE_TRIMMED_75"
+            elif trim_level == 2:
+                staged.status = "ACTIVE_TRIMMED_50"
+            elif trim_level == 1:
+                staged.status = "ACTIVE_TRIMMED_25"
+            else:
+                staged.status = "HOLD"
+
+            staged.front_run_tp_executed = any(
+                bool(e.get("front_run_tp_executed")) and str(e.get("fill_id")) in surviving_ids
+                for e in staged.exit_reasons_log
+            )
+            staged.exit_reasons_log.append(
+                {
+                    "ts": now.isoformat(),
+                    "fill_id": fill_id,
+                    "parent_fill_id": parent_fill_id,
+                    "order_intent_id": order_intent_id,
+                    "action": p_action,
+                    "fill_status": norm_status,
+                    "delta_qty": delta_qty,
+                    "delta_cash": delta_cash,
+                    "delta_pnl": delta_pnl,
+                    "broker_event_seq": new_seq,
+                    "reasons": list(reasons or []),
+                }
+            )
+            self._upsert_in_tx(staged)
+
+        self._sync_position_state(pos, staged)
+        return ExecutionApplyResult(
+            status="ADJUSTMENT_APPLIED",
+            position=pos,
+            applied_qty=delta_qty,
+            cash_delta=delta_cash,
+            pnl_delta=delta_pnl,
+            reconciliation_required=delta_cash < 0,
+        )
 
     def apply_execution(
         self,
@@ -8284,7 +8816,7 @@ class PortfolioStateStore:
         broker_event_seq: Optional[int] = None,
         broker_event_ts: Optional[str] = None,
     ) -> ExecutionApplyResult:
-        """Yalnızca zorunlu fill_id, order_intent_id, position_id, açık PARTIAL/FILLED statüsü, zorunlu pozitif broker_event_seq ve izinli OrderIntent durum geçişi ile doğrulanan FillEvent sonrası atomik muhasebeyi uygular (P0-01 / P1-02)."""
+        """Yalnızca zorunlu fill_id, order_intent_id, position_id, açık PARTIAL/FILLED statüsü, zorunlu ORDER_INTENT kapsamlı pozitif broker_event_seq ve izinli OrderIntent durum geçişi ile doğrulanan FillEvent sonrası atomik muhasebeyi uygular (P0-01 / P1-02)."""
         if not isinstance(fill_id, str) or not fill_id.strip():
             raise ValueError("MISSING_REQUIRED_FILL_ID: fill_id zorunludur")
         if not isinstance(order_intent_id, str) or not order_intent_id.strip():
@@ -8341,14 +8873,20 @@ class PortfolioStateStore:
             staged = copy.deepcopy(pos)
             actual_sell = sell_qty
             comm_val = max(0.0, float(commission))
-            staged.realized_pnl += (exec_price - staged.entry_price) * actual_sell - comm_val
+            cash_delta = round(float(exec_price) * actual_sell - comm_val, 6)
+            pnl_delta = round((float(exec_price) - staged.entry_price) * actual_sell - comm_val, 6)
+            staged.realized_pnl = round(staged.realized_pnl + pnl_delta, 6)
             staged.current_quantity -= actual_sell
+            avg_cost = float(staged.avg_entry_cost if staged.avg_entry_cost is not None else staged.entry_price)
+            staged.cost_basis_usd = round(avg_cost * max(0, staged.current_quantity), 6)
+            staged.last_action_date = now
             if front_run_tp_executed:
                 staged.front_run_tp_executed = True
 
             # Pozisyon yalnızca gerçek dolum sonrasında current_quantity < 1 olduğunda kapanır; kısmi EXIT açık kalır (PENDING_EXIT)
             if staged.current_quantity < 1:
                 staged.current_quantity = 0
+                staged.cost_basis_usd = 0.0
                 staged.status = "CLOSED"
             elif action == "EXIT":
                 staged.status = "PENDING_EXIT"
@@ -8374,6 +8912,9 @@ class PortfolioStateStore:
                     "sell_qty": actual_sell,
                     "exec_price": exec_price,
                     "commission": comm_val,
+                    "cash_delta": cash_delta,
+                    "pnl_delta": pnl_delta,
+                    "front_run_tp_executed": bool(front_run_tp_executed),
                     "fill_status": norm_fill_status,
                     "broker_event_seq": int(broker_event_seq),
                     "reasons": reasons,
@@ -8389,9 +8930,9 @@ class PortfolioStateStore:
                 """
                 INSERT INTO fill_ledger (
                     fill_id, order_intent_id, position_id, action, fill_status,
-                    gross_filled_qty, net_filled_qty, fill_price, commission,
+                    gross_filled_qty, net_filled_qty, fill_price, commission, cash_delta, pnl_delta,
                     parent_fill_id, broker_event_seq, broker_event_ts, eval_nyse_date, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     fill_id,
@@ -8403,6 +8944,8 @@ class PortfolioStateStore:
                     actual_sell,
                     float(exec_price),
                     comm_val,
+                    cash_delta,
+                    pnl_delta,
                     parent_fill_id,
                     new_seq,
                     broker_event_ts,
@@ -8414,10 +8957,10 @@ class PortfolioStateStore:
 
         # Yalnızca DB commit hatasız tamamlandıktan sonra bellek içi pos nesnesi güncellenir (rollback olursa pos dokunulmaz)
         self._sync_position_state(pos, staged)
-        return ExecutionApplyResult(status="APPLIED", position=pos, applied_qty=actual_sell)
+        return ExecutionApplyResult(status="APPLIED", position=pos, applied_qty=actual_sell, cash_delta=cash_delta, pnl_delta=pnl_delta)
 ```
 
-> **`EK-G.2` Prototip Sınırı (`P1-02 / AK-08 / PROJECT_OWNER`):** Bu SQLite prototipi zorunlu `fill_status` (`PARTIAL`/`FILLED`), zorunlu `broker_event_seq` (>= 1; eksik/geçersiz olaylarda `RECONCILIATION_REQUIRED`), açık `ALLOWED_ORDER_INTENT_TRANSITIONS` durum makinesi (`REJECTED -> CANCELLED` reddedilir), DB rollback durumunda bellek içi `PositionState` bütünlüğünü koruyan staged-copy commit mantığı, `CANCELLED` sonrası kalan emir iptali (`filled_qty` korunur), kısmi `EXIT` sonrası `PENDING_EXIT` koruması ve `fill_ledger` yaşam alanlarını uygular. Ancak *(a)* `broker_event_seq` alanının tüm broker/feed katmanlarında normatif zorunluluk olarak kilitlenmesi **`PROJECT_OWNER` onayını** gerektirir ve *(b)* `CORRECTED`/`BUSTED` olaylarında önceki dolumları tersleyen, net miktarı atomik yeniden hesaplayan ve nakit/pozisyon bakiyesini düzelten tam üretim `FillProcessor` motoru ile PostgreSQL DDL migrasyonları **henüz uygulanmamıştır** ve Faz-1 `AK-08` teslimatı olarak açık beklemektedir (`SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED`).
+> **`EK-G.2` Prototip Kapsam ve Sınırı (`P1-02 / AK-08 / PROJECT_OWNER`):** Bu SQLite prototipi `PositionState` (`36` alan), `ON CONFLICT(position_id) DO UPDATE` yazımı (sıfır `INSERT OR REPLACE`), `INITIAL_ORDER_INTENT_STATUSES` başlangıç statü kilidi, `reject_order_intent()` geçişi, `BROKER_EVENT_SEQ_SCOPE="ORDER_INTENT"` zorunlu `broker_event_seq >= 1`, `ALLOWED_ORDER_INTENT_TRANSITIONS` (`REJECTED -> CANCELLED` reddedilir), staged-copy commit bellek koruması, `CANCELLED` kalan iptali, kısmi `EXIT` (`PENDING_EXIT`) koruması, `audit_trail` append-only hash-zincir kaydı ve `AK-08` `apply_fill_adjustment()` (`BUSTED`/`CORRECTED` ters kayıt, çift-bust koruması, pozisyon/nakit/PnL atomik yeniden toplamı ve kapanmış pozisyonu yeniden açma) mantığını uygular. Canlı broker akışı, HSM ve gerçek PostgreSQL `SKIP LOCKED` DDL migrasyonları ise **henüz çalıştırılmamıştır** (`SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED`; normatif `broker_event_seq` kapsamı `PROJECT_OWNER` onayını bekler).
 
 ---
 
@@ -8461,6 +9004,18 @@ class SatDecision:
     liquidity_confidence_level: str = "UNKNOWN"
     decision_hash: str = ""
     confidence_score: Optional[float] = None
+    # 77A & AK-05 kanonik alanlar (EK-O.1.4: 31 kök alan [Seçenek A] veya 33 kök alan [Seçenek B — ODR-06])
+    decision_id: str = ""
+    timestamp_utc: Optional[datetime] = None
+    market_regime: str = "NEUTRAL"
+    r_gain: float = 0.0
+    invalidation_conditions: str = ""
+    next_evaluation_trigger: str = ""
+    cooldown_state: Dict[str, Any] = field(default_factory=dict)
+    capital_rotation_candidate: Dict[str, Any] = field(default_factory=dict)
+    active_score_band: Optional[str] = None
+    last_exit_risk_score: Optional[float] = None
+    # Karar-dışı geçiş yardımcı alanları (apply_decision_state_transition / run_sat_step)
     next_status: Optional[str] = None
     intraday_breach_count: int = 0
     intraday_breach_timestamps: List[str] = field(default_factory=list)
@@ -9565,6 +10120,14 @@ class SellEngine:
 
         # REJECTED (P0-05 / AK-05): 100.0 - (exit_risk * 0.5) ters/kalibrasyonsuz formülü kaldırıldı
         confidence_score = None
+        active_band_val = (
+            "EXIT" if exit_risk >= 92.0
+            else "TRIM_75" if exit_risk >= 85.0
+            else "TRIM_50" if exit_risk >= 75.0
+            else "TRIM_25" if exit_risk >= float(reg_cfg["trim_score"])
+            else "WATCH" if exit_risk >= 50.0
+            else "HOLD"
+        )
 
         return SatDecision(
             symbol=pos.symbol,
@@ -9590,6 +10153,24 @@ class SellEngine:
             liquidity_confidence_level=liq_conf,
             decision_hash=d_hash,
             confidence_score=confidence_score,
+            decision_id=f"sat-{now.strftime('%Y%m%d%H%M%S')}-{pos.symbol}-{d_hash[:8]}",
+            timestamp_utc=now,
+            market_regime=regime,
+            r_gain=round(r_gain, 4),
+            invalidation_conditions=f"Hold/invalidate trigger if close recovers above {round(max(new_stop, close_t) * 1.03, 2)} with quality_status=VALID",
+            next_evaluation_trigger=f"Next EOD close OR intraday check vs active stop at {new_stop}",
+            cooldown_state={
+                "in_cooldown": in_cooldown,
+                "cooldown_until": pos.cooldown_until.isoformat() if pos.cooldown_until else None,
+                "active_score_band": active_band_val,
+                "last_exit_risk_score": exit_risk,
+            },
+            capital_rotation_candidate={
+                "active": bool(action in {"TRIM_25", "TRIM_50", "TRIM_75", "EXIT"} and sell_qty > 0),
+                "suggested_destination": "T-BILL_4W",
+            },
+            active_score_band=active_band_val,
+            last_exit_risk_score=exit_risk,
             next_status=locals().get("next_status_val"),
             intraday_breach_count=locals().get("b_count", pos.intraday_breach_count),
             intraday_breach_timestamps=locals().get("b_ts", list(pos.intraday_breach_timestamps)),
@@ -9794,14 +10375,118 @@ class PaperTradingGate:
 ```python
 from dataclasses import dataclass, field
 from datetime import datetime
+import hashlib
+import json
 from math import isfinite
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 import uuid
 
 from arfez.core.gates import PaperTradingGate
-from arfez.core.portfolio_state_store import ExecutionApplyResult, PortfolioStateStore
+from arfez.core.portfolio_state_store import ExecutionApplyResult, PortfolioStateStore, PositionState
 from arfez.core.rotation_engine import RotationCandidate, RotationEngine
 from arfez.core.sell_engine import SatDecision, SellEngine
+
+
+SAT_AUDIT_REQUIRED_PAYLOAD_FIELDS = (
+    "decision_id",
+    "symbol",
+    "position_id",
+    "timestamp_utc",
+    "input_snapshot_hash",
+    "config_version",
+    "weight_set_id",
+    "model_version",
+    "execution_mode",
+    "calibration_mode",
+    "kill_switch_state",
+    "market_regime",
+    "exit_risk_score",
+    "confidence_score",
+    "sat_subscores",
+    "profit_floor_state",
+    "chandelier_exit_state",
+    "cooldown_state",
+    "reason_codes",
+    "final_action",
+    "sell_percentage",
+    "invalidation_conditions",
+    "next_evaluation_trigger",
+    "capital_rotation_candidate",
+    "asymmetric_tpsl_active",
+    "front_run_tp_executed",
+    "liquidity_confidence_level",
+    "stop_buffer_applied",
+    "tp_front_run_offset",
+    "effective_rr_net",
+    "recommended_order_type",
+    "intraday_breach_count",
+    "risk_pct_applied",
+    "single_trade_risk_pct_preserved",
+)
+
+
+def build_sat_audit_event(
+    pos: PositionState,
+    decision: SatDecision,
+    md: Dict,
+    cfg: Dict,
+    kill_switch_state: str,
+    now: datetime,
+    prev_hash: str,
+) -> Dict[str, Any]:
+    """EK-O.1.4 34 zorunlu payload alanı + 2 SHA-256 hash-zinciri alanı = 36 alanlı SatAuditEvent oluşturur."""
+    snap_raw = json.dumps(
+        {
+            "symbol": pos.symbol,
+            "close": md.get("close"),
+            "high": md.get("high"),
+            "atr14": md.get("atr14"),
+            "regime": md.get("regime"),
+            "quality_status": md.get("quality_status"),
+        },
+        sort_keys=True,
+        default=str,
+    )
+    input_snapshot_hash = hashlib.sha256(snap_raw.encode("utf-8")).hexdigest()
+    payload: Dict[str, Any] = {
+        "decision_id": decision.decision_id or f"sat-{now.strftime('%Y%m%d%H%M%S')}-{pos.symbol}-{decision.decision_hash[:8]}",
+        "symbol": pos.symbol,
+        "position_id": pos.position_id,
+        "timestamp_utc": (decision.timestamp_utc or now).isoformat(),
+        "input_snapshot_hash": input_snapshot_hash,
+        "config_version": str(cfg.get("schema_version", "7.0")),
+        "weight_set_id": str(cfg.get("weight_set_id", "SAT-W-2026-12-A")),
+        "model_version": str(cfg.get("model_version", "v6.2.1-REV-D")),
+        "execution_mode": "LIVE" if cfg.get("governance", {}).get("LIVE_EXECUTION_ALLOWED") else "MANUAL_PORTFOLIO",
+        "calibration_mode": str(cfg.get("calibration_mode", "CALIBRATED")),
+        "kill_switch_state": kill_switch_state,
+        "market_regime": decision.market_regime,
+        "exit_risk_score": decision.exit_risk_score,
+        "confidence_score": decision.confidence_score,
+        "sat_subscores": dict(decision.subscores),
+        "profit_floor_state": {"profit_floor_price": decision.profit_floor},
+        "chandelier_exit_state": {"chandelier_exit_long": decision.chandelier_stop, "effective_m": decision.effective_m},
+        "cooldown_state": dict(decision.cooldown_state),
+        "reason_codes": list(decision.reason_codes),
+        "final_action": decision.action,
+        "sell_percentage": int(round(decision.sell_fraction * 100)),
+        "invalidation_conditions": decision.invalidation_conditions,
+        "next_evaluation_trigger": decision.next_evaluation_trigger,
+        "capital_rotation_candidate": dict(decision.capital_rotation_candidate),
+        "asymmetric_tpsl_active": decision.asymmetric_tpsl_active,
+        "front_run_tp_executed": pos.front_run_tp_executed,
+        "liquidity_confidence_level": decision.liquidity_confidence_level,
+        "stop_buffer_applied": decision.stop_buffer_applied,
+        "tp_front_run_offset": decision.tp_front_run_offset,
+        "effective_rr_net": decision.effective_rr_net,
+        "recommended_order_type": decision.recommended_order_type,
+        "intraday_breach_count": decision.intraday_breach_count,
+        "risk_pct_applied": decision.risk_pct_applied,
+        "single_trade_risk_pct_preserved": decision.single_trade_risk_pct_preserved,
+    }
+    canonical_body = f"{prev_hash}|{json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)}"
+    record_hash = hashlib.sha256(canonical_body.encode("utf-8")).hexdigest()
+    return {**payload, "prev_hash": prev_hash, "record_hash": record_hash}
 
 
 @dataclass
@@ -10043,6 +10728,17 @@ def run_sat_step(
     decision: SatDecision = sell_engine.evaluate(pos, md, kill_switch_state, now)
     store.apply_decision_state_transition(pos, decision)
 
+    audit_event = build_sat_audit_event(
+        pos=pos,
+        decision=decision,
+        md=md,
+        cfg=sell_engine.cfg,
+        kill_switch_state=kill_switch_state,
+        now=now,
+        prev_hash=store.get_last_audit_hash(),
+    )
+    store.append_audit_event(audit_event)
+
     order_intent = None
     if decision.action in {"TRIM_25", "TRIM_50", "TRIM_75", "EXIT"} and decision.sell_quantity > 0:
         # P0-01: Karar aşamasında apply_execution() ve gerçekleşmemiş nakit rotasyonu YASAKTIR.
@@ -10074,6 +10770,7 @@ def run_sat_step(
     )
     return {
         "decision": decision,
+        "audit_event": audit_event,
         "order_intent": order_intent,
         "allocation": None,
         "execution_status": "PENDING_FILL_CONFIRMATION" if order_intent else "NO_ORDER_INTENT",
@@ -10093,7 +10790,7 @@ def process_fill_event(
     now: datetime,
     candidates: Optional[List[RotationCandidate]] = None,
 ) -> Dict:
-    """Kayıtlı OrderIntent eşleşmesi ile doğrulanan FillEvent sonrası muhasebeyi uygular; duplicate dolumda rotasyonu tetiklemez (P0-01 / P1-02)."""
+    """Kayıtlı OrderIntent eşleşmesi ile doğrulanan FillEvent sonrası muhasebeyi ve AK-08 CORRECTED/BUSTED düzeltmelerini uygular; duplicate dolumda rotasyonu tetiklemez (P0-01 / P1-02)."""
     fill_id = fill_event.get("fill_id")
     order_intent_id = fill_event.get("order_intent_id")
     position_id = fill_event.get("position_id")
@@ -10117,15 +10814,12 @@ def process_fill_event(
     if not isinstance(raw_fill_status, str) or not raw_fill_status.strip():
         return {"status": "INVALID_FILL_STATUS", "allocation": None}
     fill_status = raw_fill_status.strip().upper()
-    if fill_status in {"BUSTED", "CORRECTED"}:
-        # BUSTED / CORRECTED olayları normal satış düşümü olarak uygulanamaz; üretim FillProcessor (AK-08) ters kayıt / net yeniden toplam hattına yönlendirilir
-        return {"status": f"REVERSAL_OR_CORRECTION_REQUIRED_{fill_status}", "reconciliation_required": True, "allocation": None}
-    if fill_status not in {"PARTIAL", "FILLED", "CANCELLED"}:
+    if fill_status not in {"PARTIAL", "FILLED", "CANCELLED", "BUSTED", "CORRECTED"}:
         return {"status": "INVALID_FILL_STATUS", "allocation": None}
 
     # Çift dolum kontrolü: aynı fill_id tekrar geldiyse pozisyonu ve nakit rotasyonunu yeniden tetiklemez
     if store.conn.execute("SELECT 1 FROM fill_ledger WHERE fill_id = ?", (fill_id,)).fetchone() is not None:
-        return {"status": "DUPLICATE_NOOP", "position": store.get_open_by_symbol(symbol), "allocation": None}
+        return {"status": "DUPLICATE_NOOP", "position": store.get_by_position_id(position_id), "allocation": None}
 
     intent = store.get_order_intent(order_intent_id)
     if intent is None:
@@ -10135,7 +10829,6 @@ def process_fill_event(
 
     raw_seq = fill_event.get("broker_event_seq")
     if raw_seq is None:
-        # P1: Broker kaynaklı olaylarda broker_event_seq eksikse otomatik işlenmez, RECONCILIATION_REQUIRED durumuna düşer (normatif kural PROJECT_OWNER onayı bekler)
         return {"status": "BROKER_EVENT_SEQ_MISSING_RECONCILIATION_REQUIRED", "reconciliation_required": True, "allocation": None}
     if isinstance(raw_seq, bool) or not isinstance(raw_seq, int) or raw_seq < 1:
         return {"status": "INVALID_BROKER_EVENT_SEQ_RECONCILIATION_REQUIRED", "reconciliation_required": True, "allocation": None}
@@ -10157,8 +10850,62 @@ def process_fill_event(
         )
         return {**canc_res, "allocation": None}
 
+    if fill_status in {"BUSTED", "CORRECTED"}:
+        parent_fill_id = fill_event.get("parent_fill_id")
+        if not isinstance(parent_fill_id, str) or not parent_fill_id.strip():
+            return {"status": "PARENT_FILL_REQUIRED_RECONCILIATION_REQUIRED", "reconciliation_required": True, "allocation": None}
+        pos_adj = store.get_by_position_id(position_id)
+        if pos_adj is None:
+            return {"status": "POSITION_NOT_FOUND", "allocation": None}
+        if pos_adj.symbol != symbol:
+            return {"status": "POSITION_ID_MISMATCH", "allocation": None}
+
+        corr_qty: Optional[int] = None
+        corr_price: Optional[float] = None
+        corr_comm: Optional[float] = None
+        if fill_status == "CORRECTED":
+            raw_qty = fill_event.get("fill_qty")
+            raw_price = fill_event.get("fill_price")
+            if isinstance(raw_qty, bool) or not isinstance(raw_qty, int) or raw_qty <= 0:
+                return {"status": "INVALID_FILL_QUANTITY", "allocation": None}
+            try:
+                corr_price = float(raw_price)
+            except (TypeError, ValueError):
+                return {"status": "INVALID_FILL_PRICE", "allocation": None}
+            if not isfinite(corr_price) or corr_price <= 0:
+                return {"status": "INVALID_FILL_PRICE", "allocation": None}
+            corr_qty = raw_qty
+            corr_comm = float(fill_event.get("commission", 0.0))
+
+        try:
+            adj_res = store.apply_fill_adjustment(
+                pos=pos_adj,
+                order_intent_id=order_intent_id,
+                fill_id=fill_id,
+                parent_fill_id=parent_fill_id.strip(),
+                fill_status=fill_status,
+                now=now,
+                corrected_qty=corr_qty,
+                corrected_price=corr_price,
+                corrected_commission=corr_comm,
+                broker_event_seq=broker_seq,
+                broker_event_ts=str(broker_ts) if broker_ts is not None else None,
+                reasons=fill_event.get("reason_codes", []),
+            )
+        except ValueError as exc:
+            err_code = str(exc).split(":", 1)[0].strip()
+            return {"status": f"{err_code}_RECONCILIATION_REQUIRED", "reconciliation_required": True, "allocation": None}
+        return {
+            "status": "FILL_ADJUSTMENT_APPLIED",
+            "position": adj_res.position,
+            "applied_qty": adj_res.applied_qty,
+            "cash_delta": adj_res.cash_delta,
+            "pnl_delta": adj_res.pnl_delta,
+            "reconciliation_required": adj_res.reconciliation_required,
+            "allocation": None,
+        }
+
     if intent["status"] == "CANCELLED":
-        # İptal sonrası geç gelen gerçek dolum (PARTIAL/FILLED) sessizce işlenmez; broker olay sırası / mutabakata düşürülür
         return {"status": "LATE_FILL_ON_CANCELLED_INTENT_RECONCILIATION_REQUIRED", "reconciliation_required": True, "allocation": None}
     if intent["status"] in {"REJECTED", "FILLED"}:
         return {"status": f"ORDER_INTENT_{intent['status']}", "reconciliation_required": intent["status"] == "REJECTED", "allocation": None}
@@ -10210,7 +10957,7 @@ def process_fill_event(
     if exec_res.status != "APPLIED":
         return {"status": exec_res.status, "position": exec_res.position, "allocation": None}
 
-    freed_cash = exec_res.applied_qty * fill_price
+    freed_cash = exec_res.cash_delta
     allocation = rot_engine.optimize(
         freed_cash=freed_cash,
         regime=md["regime"],
@@ -10245,9 +10992,9 @@ import hashlib
 import pytest
 
 from arfez.core.gates import PaperTradingGate
-from arfez.core.pipeline import PortfolioCoordinator, process_fill_event, run_sat_step
+from arfez.core.pipeline import PortfolioCoordinator, SAT_AUDIT_REQUIRED_PAYLOAD_FIELDS, build_sat_audit_event, process_fill_event, run_sat_step
 from arfez.core.pit_guard import filter_pit_records
-from arfez.core.portfolio_state_store import ExecutionApplyResult, PortfolioStateStore, PositionState, add_business_days
+from arfez.core.portfolio_state_store import BROKER_EVENT_SEQ_SCOPE, ExecutionApplyResult, INITIAL_ORDER_INTENT_STATUSES, PortfolioStateStore, PositionState, add_business_days
 from arfez.core.rotation_engine import RotationCandidate, RotationEngine
 from arfez.core.sell_engine import (
     SellEngine,
@@ -10911,12 +11658,12 @@ def test_partial_exit_fill_keeps_position_open_and_non_executable_fill_status_re
     with pytest.raises(ValueError):
         store.apply_execution(pos, "EXIT", 20, 94.0, now, 5, [], fill_id="f-exec-missing-seq", order_intent_id="intent-exit-100", fill_status="PARTIAL", broker_event_seq=None)
 
-    # 3) BUSTED/CORRECTED normal satış olarak işlenemez (AK-08 ters kayıt bekler)
+    # 3) parent_fill_id olmadan BUSTED/CORRECTED reddedilir ve normal apply_execution BUSTED kabul etmez
     assert process_fill_event(
         store, sell_engine, rot_engine,
-        {"fill_id": "f-bust", "order_intent_id": "intent-exit-100", "position_id": "p19", "symbol": "NVDA", "action": "EXIT", "fill_status": "BUSTED", "broker_event_seq": 1, "fill_qty": 20, "fill_price": 94.0},
+        {"fill_id": "f-bust-noparent", "order_intent_id": "intent-exit-100", "position_id": "p19", "symbol": "NVDA", "action": "EXIT", "fill_status": "BUSTED", "broker_event_seq": 1, "fill_qty": 20, "fill_price": 94.0},
         md, now,
-    )["status"] == "REVERSAL_OR_CORRECTION_REQUIRED_BUSTED"
+    )["status"] == "PARENT_FILL_REQUIRED_RECONCILIATION_REQUIRED"
     with pytest.raises(ValueError):
         store.apply_execution(pos, "EXIT", 20, 94.0, now, 5, [], fill_id="f-bust-direct", order_intent_id="intent-exit-100", fill_status="BUSTED", broker_event_seq=1)
     assert pos.current_quantity == 100
@@ -10954,7 +11701,7 @@ def test_partial_exit_fill_keeps_position_open_and_non_executable_fill_status_re
     )
     assert r_late["status"] == "LATE_FILL_ON_CANCELLED_INTENT_RECONCILIATION_REQUIRED" and r_late["reconciliation_required"] is True
 
-    # 7) REJECTED durumundaki OrderIntent asla CANCELLED durumuna geçemez (allowlist koruması)
+    # 7) Başlangıç OrderIntent sadece PENDING_FILL_CONFIRMATION olabilir; kontrollü REJECTED geçişi sonrası REJECTED->CANCELLED reddedilir
     store.register_order_intent(
         {
             "order_intent_id": "intent-rejected-10",
@@ -10962,13 +11709,13 @@ def test_partial_exit_fill_keeps_position_open_and_non_executable_fill_status_re
             "symbol": "NVDA",
             "action": "TRIM_25",
             "intended_qty": 10,
-            "status": "REJECTED",
             "created_at": now.isoformat(),
         }
     )
+    assert store.reject_order_intent("intent-rejected-10", broker_event_seq=1)["status"] == "ORDER_INTENT_REJECTED"
     r_rej_canc = process_fill_event(
         store, sell_engine, rot_engine,
-        {"fill_id": "f-rej-canc", "order_intent_id": "intent-rejected-10", "position_id": "p19", "symbol": "NVDA", "action": "TRIM_25", "fill_status": "CANCELLED", "fill_qty": 0, "fill_price": 0.0, "broker_event_seq": 1},
+        {"fill_id": "f-rej-canc", "order_intent_id": "intent-rejected-10", "position_id": "p19", "symbol": "NVDA", "action": "TRIM_25", "fill_status": "CANCELLED", "fill_qty": 0, "fill_price": 0.0, "broker_event_seq": 2},
         md, now,
     )
     assert r_rej_canc["status"] == "INVALID_STATE_TRANSITION_REJECTED_TO_CANCELLED_RECONCILIATION_REQUIRED" and r_rej_canc["reconciliation_required"] is True
@@ -11026,6 +11773,164 @@ def test_apply_execution_db_rollback_preserves_in_memory_position_state():
     db_pos = store.get_open_by_symbol("AAPL")
     assert db_pos is not None and db_pos.current_quantity == 100 and db_pos.status == "HOLD"
     assert store.get_order_intent("intent-rb-1")["filled_qty"] == 0
+
+
+def test_order_intent_initial_status_and_on_conflict_and_schema_parity():
+    """Öncelik-1: OrderIntent başlangıç kısıtı, ORDER_INTENT seq kapsamı, ON CONFLICT DO UPDATE (INSERT OR REPLACE yok) ve 36/31(33)/36 şema bütünlüğü."""
+    from dataclasses import fields
+    assert len(fields(PositionState)) == 36
+    assert BROKER_EVENT_SEQ_SCOPE == "ORDER_INTENT"
+    assert INITIAL_ORDER_INTENT_STATUSES == frozenset({"PENDING_FILL_CONFIRMATION"})
+
+    store = PortfolioStateStore()
+    now = datetime(2026, 12, 4, 17, 0)
+    pos_cols = [r[1] for r in store.conn.execute("PRAGMA table_info(positions)").fetchall()]
+    assert len(pos_cols) == 36
+
+    for forbidden_init in ("REJECTED", "FILLED", "CANCELLED", "PARTIALLY_FILLED"):
+        with pytest.raises(ValueError):
+            store.register_order_intent(
+                {
+                    "order_intent_id": f"bad-init-{forbidden_init}",
+                    "position_id": "p21",
+                    "symbol": "AAPL",
+                    "action": "TRIM_25",
+                    "intended_qty": 10,
+                    "status": forbidden_init,
+                    "created_at": now.isoformat(),
+                }
+            )
+
+    pos = PositionState("p21", "AAPL", 100.0, now - timedelta(days=5), 100, 100, 95.0, 95.0, 120.0)
+    store.upsert(pos)
+    pos.current_stop = 99.5
+    store.upsert(pos)
+    reloaded = store.get_by_position_id("p21")
+    assert reloaded is not None and reloaded.current_stop == 99.5
+
+    sell_engine = SellEngine(copy.deepcopy(BASE_CFG))
+    rot_engine = RotationEngine(copy.deepcopy(BASE_CFG))
+    md = _make_market_data(close=120.0, high=121.0, s_trend=90.0, s_momentum=90.0, s_regime=80.0)
+    step1 = run_sat_step("AAPL", md, now, store, sell_engine, rot_engine, PaperTradingGate())
+    step2 = run_sat_step("AAPL", md, now + timedelta(minutes=1), store, sell_engine, rot_engine, PaperTradingGate())
+
+    d1, a1, a2 = step1["decision"], step1["audit_event"], step2["audit_event"]
+    assert d1.decision_id and d1.market_regime == md["regime"] and isinstance(d1.cooldown_state, dict)
+    assert len(SAT_AUDIT_REQUIRED_PAYLOAD_FIELDS) == 34
+    assert len(a1) == 36 and set(SAT_AUDIT_REQUIRED_PAYLOAD_FIELDS).issubset(a1.keys())
+    assert a1["prev_hash"] == ("0" * 64) and a2["prev_hash"] == a1["record_hash"]
+    assert store.get_order_intent(step1["order_intent"]["order_intent_id"])["broker_seq_scope"] == "ORDER_INTENT"
+
+
+def test_ak08_fill_processor_busted_and_corrected_recomputation():
+    """Öncelik-1 (AK-08): CORRECTED/BUSTED zincirli düzeltmeleri, kapanmış pozisyonun yeniden açılması, çift-bust engeli ve SQLite rollback koruması."""
+    import sqlite3
+    store = PortfolioStateStore()
+    now = datetime(2026, 12, 4, 18, 0)
+    pos = PositionState("p22", "AMD", 100.0, now - timedelta(days=5), 100, 100, 95.0, 95.0, 120.0)
+    store.upsert(pos)
+    sell_engine = SellEngine(copy.deepcopy(BASE_CFG))
+    rot_engine = RotationEngine(copy.deepcopy(BASE_CFG))
+    md = _make_market_data(close=120.0, high=122.0)
+
+    store.register_order_intent(
+        {
+            "order_intent_id": "intent-ak08-trim",
+            "position_id": "p22",
+            "symbol": "AMD",
+            "action": "TRIM_25",
+            "intended_qty": 25,
+            "created_at": now.isoformat(),
+        }
+    )
+
+    # 1) İlk kısmi dolum: 20 @ 120, comm=1.0 -> cash=+2399, pnl=+399
+    r1 = process_fill_event(
+        store, sell_engine, rot_engine,
+        {"fill_id": "f-ak08-1", "order_intent_id": "intent-ak08-trim", "position_id": "p22", "symbol": "AMD", "action": "TRIM_25", "fill_status": "PARTIAL", "broker_event_seq": 1, "fill_qty": 20, "fill_price": 120.0, "commission": 1.0},
+        md, now,
+    )
+    assert r1["status"] == "FILL_APPLIED" and r1["position"].current_quantity == 80 and r1["position"].realized_pnl == pytest.approx(399.0, abs=1e-6)
+
+    # 2) CORRECTED: 20 @ 120 (comm 1.0) -> 15 @ 122 (comm 0.5) => target cash=1829.5, target pnl=329.5, remaining qty=85
+    c1 = process_fill_event(
+        store, sell_engine, rot_engine,
+        {"fill_id": "f-ak08-c1", "parent_fill_id": "f-ak08-1", "order_intent_id": "intent-ak08-trim", "position_id": "p22", "symbol": "AMD", "action": "TRIM_25", "fill_status": "CORRECTED", "broker_event_seq": 2, "fill_qty": 15, "fill_price": 122.0, "commission": 0.5},
+        md, now + timedelta(minutes=1),
+    )
+    assert c1["status"] == "FILL_ADJUSTMENT_APPLIED"
+    assert c1["position"].current_quantity == 85 and c1["position"].realized_pnl == pytest.approx(329.5, abs=1e-6)
+    assert store.get_order_intent("intent-ak08-trim")["filled_qty"] == 15
+
+    # 3) Zincirli CORRECTED: f-ak08-c1 -> 25 @ 125 (comm 1.0) => target pnl=624.0, remaining qty=75, intent=FILLED
+    c2 = process_fill_event(
+        store, sell_engine, rot_engine,
+        {"fill_id": "f-ak08-c2", "parent_fill_id": "f-ak08-c1", "order_intent_id": "intent-ak08-trim", "position_id": "p22", "symbol": "AMD", "action": "TRIM_25", "fill_status": "CORRECTED", "broker_event_seq": 3, "fill_qty": 25, "fill_price": 125.0, "commission": 1.0},
+        md, now + timedelta(minutes=2),
+    )
+    assert c2["status"] == "FILL_ADJUSTMENT_APPLIED"
+    assert c2["position"].current_quantity == 75 and c2["position"].realized_pnl == pytest.approx(624.0, abs=1e-6)
+    assert store.get_order_intent("intent-ak08-trim")["status"] == "FILLED"
+
+    # 4) Kalan 75 lot EXIT dolumu pozisyonu CLOSED yapar, ardından EXIT dolumu BUSTED edilince pozisyon ACTIVE_TRIMMED_25 / qty=75 olarak yeniden açılır
+    store.register_order_intent(
+        {
+            "order_intent_id": "intent-ak08-exit",
+            "position_id": "p22",
+            "symbol": "AMD",
+            "action": "EXIT",
+            "intended_qty": 75,
+            "created_at": now.isoformat(),
+        }
+    )
+    r_exit = process_fill_event(
+        store, sell_engine, rot_engine,
+        {"fill_id": "f-ak08-exit", "order_intent_id": "intent-ak08-exit", "position_id": "p22", "symbol": "AMD", "action": "EXIT", "fill_status": "FILLED", "broker_event_seq": 1, "fill_qty": 75, "fill_price": 130.0},
+        md, now + timedelta(minutes=3),
+    )
+    assert r_exit["status"] == "FILL_APPLIED" and r_exit["position"].status == "CLOSED" and r_exit["position"].current_quantity == 0
+
+    b1 = process_fill_event(
+        store, sell_engine, rot_engine,
+        {"fill_id": "f-ak08-bust", "parent_fill_id": "f-ak08-exit", "order_intent_id": "intent-ak08-exit", "position_id": "p22", "symbol": "AMD", "action": "EXIT", "fill_status": "BUSTED", "broker_event_seq": 2},
+        md, now + timedelta(minutes=4),
+    )
+    assert b1["status"] == "FILL_ADJUSTMENT_APPLIED"
+    reopened = store.get_open_by_symbol("AMD")
+    assert reopened is not None and reopened.status == "ACTIVE_TRIMMED_25" and reopened.current_quantity == 75
+    assert reopened.realized_pnl == pytest.approx(624.0, abs=1e-6)
+    assert store.get_order_intent("intent-ak08-exit")["filled_qty"] == 0 and store.get_order_intent("intent-ak08-exit")["status"] == "PENDING_FILL_CONFIRMATION"
+    summary = store.get_position_ledger_summary("p22")
+    assert summary["net_sold_qty"] == 25 and summary["total_pnl_delta"] == pytest.approx(624.0, abs=1e-6)
+
+    # 5) Aynı parent_fill_id ikinci kez BUSTED edilemez (çift-bust engeli)
+    b2 = process_fill_event(
+        store, sell_engine, rot_engine,
+        {"fill_id": "f-ak08-bust-2", "parent_fill_id": "f-ak08-exit", "order_intent_id": "intent-ak08-exit", "position_id": "p22", "symbol": "AMD", "action": "EXIT", "fill_status": "BUSTED", "broker_event_seq": 3},
+        md, now + timedelta(minutes=5),
+    )
+    assert b2["status"] == "PARENT_FILL_ALREADY_SUPERSEDED_RECONCILIATION_REQUIRED" and b2["reconciliation_required"] is True
+
+    # 6) Düzeltme sırasında DB UPDATE rollback olursa bellek içi pozisyon da değişmez
+    store.conn.execute(
+        """
+        CREATE TRIGGER fail_positions_update BEFORE UPDATE ON positions
+        BEGIN
+            SELECT RAISE(ABORT, 'SIMULATED_ADJ_ROLLBACK');
+        END;
+        """
+    )
+    with pytest.raises(sqlite3.IntegrityError):
+        store.apply_fill_adjustment(
+            reopened,
+            order_intent_id="intent-ak08-trim",
+            fill_id="f-ak08-rb-bust",
+            parent_fill_id="f-ak08-c2",
+            fill_status="BUSTED",
+            now=now + timedelta(minutes=6),
+            broker_event_seq=4,
+        )
+    assert reopened.current_quantity == 75 and reopened.realized_pnl == pytest.approx(624.0, abs=1e-6)
 
 
 def test_regression_v621_decision_id_stable():
@@ -11964,7 +12869,7 @@ Aşağıdaki matris `ARFEZ AI v7.1` kapsamında güncellenen ve eklenen tüm ana
 
 | ID | Konu | Statik Denetim Özeti & Prototip Uyum Durumu | Sınıf |
 |---|---|---|---|
-| **`P0-01`** | Karar / Emir Niyeti / Dolum Ayrımı | `80A.2` yaşam döngüsü (`SatDecision → OrderIntent → FillEvent`), `EK-G.2` (`order_intents` kalıcı kaydı + `ALLOWED_ORDER_INTENT_TRANSITIONS` + staged-copy DB commit atomikliği + `record_cancelled_fill` + `ExecutionApplyResult` + kısmi `EXIT`'te `PENDING_EXIT` + zorunlu `PARTIAL/FILLED`), `EK-G.4c` (varsayılan `FILLED` kaldırıldı, zorunlu `broker_event_seq >= 1` / eksikse `RECONCILIATION_REQUIRED`, `REJECTED → CANCELLED` bloklu) yamalandı; `broker_event_seq` normatif zorunluluğu `PROJECT_OWNER` onayını, `CORRECTED/BUSTED` motoru `AK-08` ve test kanıtları `EK-O.2`/`EK-G.6` koşumunu bekler. | `HATA` (`80A.2` & `EK-G` Yamalı / `AK-08` & `OWNER` Onayı Açık) |
+| **`P0-01`** | Karar / Emir Niyeti / Dolum Ayrımı | `80A.2` yaşam döngüsü (`SatDecision → OrderIntent → FillEvent`), `EK-G.2` (`INITIAL_ORDER_INTENT_STATUSES`, `reject_order_intent()`, `BROKER_EVENT_SEQ_SCOPE="ORDER_INTENT"`, `ON CONFLICT DO UPDATE` [sıfır `INSERT OR REPLACE`], staged-copy DB rollback bellek koruması, `record_cancelled_fill`, `AK-08 apply_fill_adjustment` `CORRECTED`/`BUSTED` ters kayıt & atomik yeniden toplam + kapanmış pozisyon yeniden açma) ve `EK-G.4c` yamalandı ve SQLite/mock simülasyonunda doğrulandı; canlı broker / gerçek PG `SKIP LOCKED` / normatif `OWNER` onayı açıktır. | `EK-G Yamalı (SQLite Mock OK) / Canlı & OWNER Açık` |
 | **`P0-02`** | Canlı İşlem Güvenliği | `LIVE_EXECUTION_ALLOWED=false`, `AUTO_EXECUTE_DEFAULT=false`, `Ed25519 + RFC 8785 JCS`, `2/3` quorum, `nonce` ve `config_hash` tasarımı mevcut; çalışan `AuthorizationService` kodu yok, `HSM_ED25519_CAPABILITY_VERIFIED=false` ve `ODR-01` açık. | `HATA` / `EKSİK` (`ODR-01`) |
 | **`P0-03`** | PIT Veri Güvenliği | `EK-G.1` `filter_pit_records` (`strict=True`), `EK-G.3` `compute_spread_avg()` (`strict=True` fail-closed) ve `SellEngine.evaluate()` `available_at` zorunluluğu yamalandı; merkezi saat dilimi/sıralama doğrulaması gerçek veri katmanında tamamlanmalıdır. | `HATA` (`EK-G` Yamalı / Repo Yok) |
 | **`P0-04`** | Tek Doğruluk Kaynağı (`SSOT`) | `EK-F` eşik tanımları ve `null == LOCKED` mevcut; ancak ayrı `config/thresholds.yaml` dosyası, kod-YAML eşitlik testi ve `ODR` kapanışları henüz uygulanmamış. | `EKSİK` |
@@ -11972,11 +12877,11 @@ Aşağıdaki matris `ARFEZ AI v7.1` kapsamında güncellenen ve eklenen tüm ana
 | **`P0-06`** | Temel Analiz ve Değerleme | Sektör adaptörleri, negatif EPS/FCF, borç/nakit pisti, EV→Equity, DCF, WACC ve terminal büyüme tanımlı; çalışan Python paketi olmadığı için doğrulanamadı. | `DOĞRULANAMADI` |
 | **`P0-07`** | Çoklu Ajan Bağımsızlığı | Aynı sağlayıcıdaki oturumların bağımsız sayılmaması kuralı eklendi (`Bölüm 88.4`); farklı sağlayıcı zorunluluğu, bütçe kesim sırası ve hakemlik `ODR-12`'de açık. | `KARAR BEKLİYOR` (`ODR-12`) |
 | **`P0-08`** | Stop Hesaplama ve Yaşam Döngüsü | ATR, yapısal stop, Chandelier, Profit Floor ve ratchet tanımlı; smoothing, split-adjusted/ham OHLC, Higher Low pivot teyidi ve geçersiz ATR kuralları `ODR-13`'te açık. | `KARAR BEKLİYOR` (`ODR-13`) |
-| **`P0-09`** | Veri Şemaları (`36 / 31–33 / 36`) | `PositionState (36)`, `SatDecision (31/33)` ve `SatAuditEvent (34+2=36)` tanımlı; `EK-G` prototipleri tam alan üretmiyor ve `SatDecision` yerleşimi `ODR-06`'da açık. | `EKSİK` (`ODR-06`) |
+| **`P0-09`** | Veri Şemaları (`36 / 31–33 / 36`) | `EK-G.2` `PositionState` (`36` alan + `36` SQLite sütunu), `EK-G.3` `SatDecision` (`31/33` `77A+AK-05` alanı) ve `EK-G.4c` `build_sat_audit_event()` (`34+2=36` SHA-256 hash-zinciri) prototip seviyesinde hizalandı; `SatDecision` yerleşimi (`ODR-06`) ve PG DDL uygulaması açıktır. | `EK-G Hizalı (SQLite Mock OK) / ODR-06 & PG DDL Açık` |
 | **`P0-10`** | İstatistiksel Kabul (`12m OOS` vs `t > 2`) | `81.5.1` uyarınca 1 yıllık Lo Sharpe yaklaşımında üst sınır `sqrt(2) ≈ 1.414` olduğundan `t > 2.0` ulaşılamaz kalabilir; `ODR-11` kararı beklenir. | `HATA` / `KARAR BEKLİYOR` (`ODR-11`) |
 | **`P1-01`** | Spread ve Likidite | `EK-G.3` `compute_spread_avg()` içindeki NBBO + OHLC proxy karıştırma hatası kaldırıldı; `allow_range_proxy=False` kilidi ve ayrı aile kuralı eklendi (`ODR-16` açık). | `HATA` (`EK-G` Yamalı / `ODR-16`) |
-| **`P1-02`** | TRIM, Kesirli Lot Dalı ve Dolum Muhasebesi | `EK-O.1.3-C` sözleşmesi, zorunlu `fill_status`, zorunlu `broker_event_seq` (`RECONCILIATION_REQUIRED`), `ALLOWED_ORDER_INTENT_TRANSITIONS` (`REJECTED → CANCELLED` bloklu), staged-copy DB commit atomikliği, `CANCELLED` kalan iptali ve kısmi `EXIT` koruması yamalandı; ancak `broker_event_seq` normatif kuralı `PROJECT_OWNER` onayını, **`CORRECTED`/`BUSTED` ters kayıt + net yeniden toplam motoru `AK-08`'i** (`ODR-04`, `P7-T05/T05b` `TEST_NOT_RUN`) ve gerçek `EK-O.2`/`EK-G.6` koşum kanıtı bekler. | `EKSİK` / `KARAR BEKLİYOR` (`ODR-04`, `AK-08`, `OWNER`) |
-| **`P1-03`** | Şema Bütünlüğü & Migration | `SatDecision` yerleşimi (`31` vs `33`), DDL/migration dosyaları ve şema parity testi eksik (`ODR-06`, `AK-08`). | `EKSİK` (`ODR-06`) |
+| **`P1-02`** | TRIM, Kesirli Lot Dalı ve Dolum Muhasebesi | `EK-O.1.3-C` sözleşmesi, `BROKER_EVENT_SEQ_SCOPE="ORDER_INTENT"`, `INITIAL_ORDER_INTENT_STATUSES`, `ON CONFLICT DO UPDATE`, `AK-08` `CORRECTED`/`BUSTED` ters kayıt + atomik net yeniden toplam (`apply_fill_adjustment`), `CANCELLED` kalan iptali ve kısmi `EXIT` koruması yamalandı ve SQLite mock testinde doğrulandı; `ODR-04` (`P7-T05b`), canlı broker / PG DDL ve `OWNER` onayı açıktır. | `EK-G & AK-08 SQLite Mock OK / ODR-04 & Canlı Açık` |
+| **`P1-03`** | Şema Bütünlüğü & Migration | `EK-G.2` (`36`), `EK-G.3` (`31/33`) ve `EK-G.4c` (`34+2=36` SHA-256 `audit_trail`) SQLite prototip yazıcısı tamamlandı; `ODR-06` (`31` vs `33`) kararı ve gerçek PostgreSQL DDL/migration paketi beklenir. | `EK-G 36-Alan OK / ODR-06 & PG DDL Açık` |
 | **`P1-04`** | Paper Trading Kapısı (`null == LOCKED`) | `EK-G.4b` `PaperTradingGate.can_unlock_live()` `null` eşikleri (`LCB95`, `EF`, vb.) kontrol edip `OWNER_APPROVAL_PENDING_LOCKED` döndürecek şekilde yamalandı; kalıcı `PaperSignalStore` DB uygulaması `AK-08`'de beklenir (`ODR-02` açık). | `HATA` (`EK-G` Yamalı / `ODR-02`) |
 
 ### N.5.2. Genel Uygulama Durumu Matrisi (Çapraz Kontrol Özeti)
@@ -11984,16 +12889,16 @@ Aşağıdaki matris `ARFEZ AI v7.1` kapsamında güncellenen ve eklenen tüm ana
 | Katman | Belge Durumu | Gerçek Uygulama Durumu |
 |---|---|---|
 | Teknik ve temel analiz | Tanımlı (`Bölüm 77, 78`) | Doğrulanamadı (`SPECIFIED_NOT_IMPLEMENTED`) |
-| SAT motoru | Prototip mevcut (`EK-G.3`, `P0-01/03/05` yamalı) | Gerçek uygulama doğrulanmadı (`RUNTIME_UNVERIFIED`) |
+| SAT motoru | Prototip mevcut (`EK-G.3`, `P0-01/03/05` + `31/33` alan yamalı) | SQLite/mock simülasyon geçti (`ODR-03` hariç); canlı paket yok (`RUNTIME_UNVERIFIED`) |
 | PIT veri kontrolü | Tanımlı (`Bölüm 89`), `EK-G.1/G.3` yamalı | Merkezi saat dilimi/sıralama deposu eksik |
 | Stop ve TP/SL | Tanımlı (`Bölüm 79.1, 79B`) | Parametre kararları açık (`ODR-13, ODR-15, ODR-16`) |
 | VaR / ES | Tanımlı (`Bölüm 76.4`) | Alt metodoloji kararları açık (`ODR-14`) |
 | Paper Trading | Tanımlı (`Bölüm 85.1, EK-J.2`), `EK-G.4b` `null == LOCKED` yamalı | Kalıcı DB (`PaperSignalStore`) yok (`ODR-02`) |
-| Fill Ledger | Sözleşme tanımlı (`EK-O.1.3-C`); SQLite prototipi zorunlu `fill_status`, zorunlu `broker_event_seq` (`RECONCILIATION_REQUIRED`), `ALLOWED_ORDER_INTENT_TRANSITIONS` (`REJECTED → CANCELLED` bloklu), staged-copy DB rollback koruması ve `CANCELLED` kalan iptali ile yamalı | **Eksik / Açık:** `broker_event_seq` normatif `PROJECT_OWNER` onayı + üretim `FillProcessor` (`CORRECTED`/`BUSTED` ters kayıt, net yeniden toplam, nakit düzeltme + PG DDL) uygulanmamış (`AK-08`, `ODR-04`) |
+| Fill Ledger | `BROKER_EVENT_SEQ_SCOPE="ORDER_INTENT"`, `INITIAL_ORDER_INTENT_STATUSES`, `ON CONFLICT DO UPDATE` (sıfır `INSERT OR REPLACE`) ve `AK-08` `apply_fill_adjustment` (`CORRECTED`/`BUSTED`) SQLite/mock testinde doğrulandı | **Açık:** Canlı broker akışı, normatif `PROJECT_OWNER` onayı (`ODR-04`) ve PostgreSQL `SKIP LOCKED` DDL uygulanmamış |
 | Canlı işlem yetkilendirme | Tasarım tanımlı (`EK-J.1`, `Ed25519 + JCS`) | Uygulanmamış, `HSM=false` (`ODR-01`) |
-| PostgreSQL / DDL | Tasarım tanımlı (`EK-O.1`, `SKIP LOCKED`) | Uygulanmamış (`AK-08`) |
-| Audit Trail | `34 + 2 = 36` alan hedefi (`EK-O.1.4`) | `EK-G.4c` tam `36` alan yazıcı henüz yok |
-| CI / `pytest` | `40` + `13` test senaryosu tanımlı (`EK-G.6`, `EK-O.2`) | Çalıştırma kanıtı yok (`0/40`, `TEST_NOT_RUN`) |
+| PostgreSQL / DDL | Tasarım tanımlı (`EK-O.1`, `SKIP LOCKED`) | SQLite prototipi `36` kolon + `ON CONFLICT`; PostgreSQL DDL uygulanmamış |
+| Audit Trail | `34 + 2 = 36` alanlı `build_sat_audit_event()` & append-only SHA-256 `audit_trail` (`EK-G.4c`) SQLite prototipinde eklendi | `ODR-06` (`31` vs `33`) ve PostgreSQL kalıcı denetim zinciri uygulanmamış |
+| CI / `pytest` | `EK-G.5` SQLite/mock suite Python 3.11 simülasyonuyla çalıştırıldı (`ODR-03` bekleyen fark hariç); `40 + 13` tam paket tanımlı (`EK-G.6`, `EK-O.2`) | Gerçek depo / PG / broker `CI pytest` kanıtı yok (`0/40`, `TEST_NOT_RUN`) |
 | Çoklu ajan yönetişimi | Roller ve 6 operasyonel kural tanımlı (`Bölüm 88–90`) | Sağlayıcı bağımsızlığı ve bütçe sırası açık (`ODR-12`) |
 
 ---
