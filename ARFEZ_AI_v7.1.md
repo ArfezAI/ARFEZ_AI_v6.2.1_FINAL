@@ -5992,7 +5992,8 @@ class PortfolioStateStore:
         #   - yalnız current_quantity < 1 ise status = 'CLOSED'; kısmi EXIT (current_quantity >= 1) iken status = 'PENDING_EXIT'
         #   - trim_level = max(trim_level, 1/2/3), status = ACTIVE_TRIMMED_25/50/75
         #   - cooldown_until = add_business_days(now, cooldown_days, holidays=holidays)
-        #   - fill_ledger + order_intents + positions güncellemelerini tek atomik transaction'da yazar
+        #   - fill_ledger + order_intents + positions güncellemeleri kopya (staged) nesne üzerinde hazırlanıp tek atomik transaction'da yazılır;
+        #     bellekteki `pos` nesnesi yalnızca DB commit başarıyla tamamlandıktan sonra güncellenir (rollback olursa `pos` değişmez)
         #     ve ExecutionApplyResult("APPLIED", pos, actual_sell) döndürür.
         #   - Not: CORRECTED/BUSTED olaylarında önceki dolumu tersleyen ve net miktarı atomik yeniden hesaplayan motor üretim FillProcessor (AK-08) teslimatıdır (henüz açık).
 ```
@@ -7764,7 +7765,8 @@ def extract_pit_series(
 ## `EK-G.2` — `arfez/core/portfolio_state_store.py`
 
 ```python
-from dataclasses import dataclass, field
+import copy
+from dataclasses import dataclass, field, fields
 from datetime import date, datetime, timedelta
 from typing import Dict, List, Optional, Set
 import json
@@ -7953,7 +7955,12 @@ class PortfolioStateStore:
         )
         self.conn.commit()
 
-    def upsert(self, pos: PositionState) -> None:
+    @staticmethod
+    def _sync_position_state(target: PositionState, source: PositionState) -> None:
+        for f in fields(PositionState):
+            setattr(target, f.name, copy.deepcopy(getattr(source, f.name)))
+
+    def _upsert_in_tx(self, pos: PositionState) -> None:
         if pos.status == "OPEN":
             pos.status = "HOLD"
         if pos.status not in STATUS_ENUM:
@@ -7989,7 +7996,10 @@ class PortfolioStateStore:
                 json.dumps(pos.intraday_breach_timestamps),
             ),
         )
-        self.conn.commit()
+
+    def upsert(self, pos: PositionState) -> None:
+        with self.conn:
+            self._upsert_in_tx(pos)
 
     def _row_to_state(self, row: tuple) -> PositionState:
         return PositionState(
@@ -8043,25 +8053,27 @@ class PortfolioStateStore:
         return False
 
     def apply_decision_state_transition(self, pos: PositionState, decision: "SatDecision") -> PositionState:
-        """Yalnızca karar-dışı koruyucu stop/telemetri güncellemelerini uygular; pozisyon adedini ve front_run kilidini DEĞİŞTİRMEZ (P0-01 / P0-05)."""
+        """Yalnızca karar-dışı koruyucu stop/telemetri güncellemelerini kopya üzerinde uygular; DB commit sonrası bellek nesnesini eşitler (P0-01 / P0-05)."""
+        staged = copy.deepcopy(pos)
         if getattr(decision, "new_highest_high", None) is not None:
-            pos.highest_high_since_entry = max(pos.highest_high_since_entry, float(decision.new_highest_high))
-        pos.current_stop = max(pos.current_stop, decision.new_stop)
-        pos.profit_floor = max(pos.profit_floor, decision.profit_floor)
-        pos.asymmetric_tpsl_active = decision.asymmetric_tpsl_active
-        pos.stop_buffer_applied = decision.stop_buffer_applied
-        pos.tp_front_run_offset = decision.tp_front_run_offset
-        pos.liquidity_confidence_level = decision.liquidity_confidence_level
-        pos.recommended_order_type = decision.recommended_order_type
+            staged.highest_high_since_entry = max(staged.highest_high_since_entry, float(decision.new_highest_high))
+        staged.current_stop = max(staged.current_stop, decision.new_stop)
+        staged.profit_floor = max(staged.profit_floor, decision.profit_floor)
+        staged.asymmetric_tpsl_active = decision.asymmetric_tpsl_active
+        staged.stop_buffer_applied = decision.stop_buffer_applied
+        staged.tp_front_run_offset = decision.tp_front_run_offset
+        staged.liquidity_confidence_level = decision.liquidity_confidence_level
+        staged.recommended_order_type = decision.recommended_order_type
         if decision.effective_rr_net is not None:
-            pos.effective_rr_net = decision.effective_rr_net
+            staged.effective_rr_net = decision.effective_rr_net
         if getattr(decision, "intraday_breach_count", None) is not None:
-            pos.intraday_breach_count = decision.intraday_breach_count
+            staged.intraday_breach_count = decision.intraday_breach_count
         if getattr(decision, "intraday_breach_timestamps", None) is not None:
-            pos.intraday_breach_timestamps = list(decision.intraday_breach_timestamps)
-        if getattr(decision, "next_status", None) and pos.status == "HOLD":
-            pos.status = decision.next_status
-        self.upsert(pos)
+            staged.intraday_breach_timestamps = list(decision.intraday_breach_timestamps)
+        if getattr(decision, "next_status", None) and staged.status == "HOLD":
+            staged.status = decision.next_status
+        self.upsert(staged)
+        self._sync_position_state(pos, staged)
         return pos
 
     def register_order_intent(self, intent: Dict) -> Dict:
@@ -8326,33 +8338,34 @@ class PortfolioStateStore:
             if sell_qty > pos.current_quantity:
                 raise ValueError(f"OVER_SELL_REJECTED: sell_qty={sell_qty} > current_quantity={pos.current_quantity}")
 
+            staged = copy.deepcopy(pos)
             actual_sell = sell_qty
             comm_val = max(0.0, float(commission))
-            pos.realized_pnl += (exec_price - pos.entry_price) * actual_sell - comm_val
-            pos.current_quantity -= actual_sell
+            staged.realized_pnl += (exec_price - staged.entry_price) * actual_sell - comm_val
+            staged.current_quantity -= actual_sell
             if front_run_tp_executed:
-                pos.front_run_tp_executed = True
+                staged.front_run_tp_executed = True
 
             # Pozisyon yalnızca gerçek dolum sonrasında current_quantity < 1 olduğunda kapanır; kısmi EXIT açık kalır (PENDING_EXIT)
-            if pos.current_quantity < 1:
-                pos.current_quantity = 0
-                pos.status = "CLOSED"
+            if staged.current_quantity < 1:
+                staged.current_quantity = 0
+                staged.status = "CLOSED"
             elif action == "EXIT":
-                pos.status = "PENDING_EXIT"
+                staged.status = "PENDING_EXIT"
             elif action == "TRIM_25":
-                pos.status = "ACTIVE_TRIMMED_25"
-                pos.trim_level = max(pos.trim_level, 1)
+                staged.status = "ACTIVE_TRIMMED_25"
+                staged.trim_level = max(staged.trim_level, 1)
             elif action == "TRIM_50":
-                pos.status = "ACTIVE_TRIMMED_50"
-                pos.trim_level = max(pos.trim_level, 2)
+                staged.status = "ACTIVE_TRIMMED_50"
+                staged.trim_level = max(staged.trim_level, 2)
             elif action == "TRIM_75":
-                pos.status = "ACTIVE_TRIMMED_75"
-                pos.trim_level = max(pos.trim_level, 3)
+                staged.status = "ACTIVE_TRIMMED_75"
+                staged.trim_level = max(staged.trim_level, 3)
 
             if cooldown_days > 0:
-                pos.cooldown_until = add_business_days(now, cooldown_days, holidays=holidays)
+                staged.cooldown_until = add_business_days(now, cooldown_days, holidays=holidays)
 
-            pos.exit_reasons_log.append(
+            staged.exit_reasons_log.append(
                 {
                     "ts": now.isoformat(),
                     "fill_id": fill_id,
@@ -8383,7 +8396,7 @@ class PortfolioStateStore:
                 (
                     fill_id,
                     order_intent_id,
-                    pos.position_id,
+                    staged.position_id,
                     action,
                     norm_fill_status,
                     actual_sell,
@@ -8397,11 +8410,14 @@ class PortfolioStateStore:
                     now.isoformat(),
                 ),
             )
-            self.upsert(pos)
+            self._upsert_in_tx(staged)
+
+        # Yalnızca DB commit hatasız tamamlandıktan sonra bellek içi pos nesnesi güncellenir (rollback olursa pos dokunulmaz)
+        self._sync_position_state(pos, staged)
         return ExecutionApplyResult(status="APPLIED", position=pos, applied_qty=actual_sell)
 ```
 
-> **`EK-G.2` Prototip Sınırı (`P1-02 / AK-08 / PROJECT_OWNER`):** Bu SQLite prototipi zorunlu `fill_status` (`PARTIAL`/`FILLED`), zorunlu `broker_event_seq` (>= 1; eksik/geçersiz olaylarda `RECONCILIATION_REQUIRED`), açık `ALLOWED_ORDER_INTENT_TRANSITIONS` durum makinesi (`REJECTED -> CANCELLED` reddedilir), `CANCELLED` sonrası kalan emir iptali (`filled_qty` korunur), kısmi `EXIT` sonrası `PENDING_EXIT` koruması ve `fill_ledger` yaşam alanlarını uygular. Ancak *(a)* `broker_event_seq` alanının tüm broker/feed katmanlarında normatif zorunluluk olarak kilitlenmesi **`PROJECT_OWNER` onayını** gerektirir ve *(b)* `CORRECTED`/`BUSTED` olaylarında önceki dolumları tersleyen, net miktarı atomik yeniden hesaplayan ve nakit/pozisyon bakiyesini düzelten tam üretim `FillProcessor` motoru ile PostgreSQL DDL migrasyonları **henüz uygulanmamıştır** ve Faz-1 `AK-08` teslimatı olarak açık beklemektedir (`SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED`).
+> **`EK-G.2` Prototip Sınırı (`P1-02 / AK-08 / PROJECT_OWNER`):** Bu SQLite prototipi zorunlu `fill_status` (`PARTIAL`/`FILLED`), zorunlu `broker_event_seq` (>= 1; eksik/geçersiz olaylarda `RECONCILIATION_REQUIRED`), açık `ALLOWED_ORDER_INTENT_TRANSITIONS` durum makinesi (`REJECTED -> CANCELLED` reddedilir), DB rollback durumunda bellek içi `PositionState` bütünlüğünü koruyan staged-copy commit mantığı, `CANCELLED` sonrası kalan emir iptali (`filled_qty` korunur), kısmi `EXIT` sonrası `PENDING_EXIT` koruması ve `fill_ledger` yaşam alanlarını uygular. Ancak *(a)* `broker_event_seq` alanının tüm broker/feed katmanlarında normatif zorunluluk olarak kilitlenmesi **`PROJECT_OWNER` onayını** gerektirir ve *(b)* `CORRECTED`/`BUSTED` olaylarında önceki dolumları tersleyen, net miktarı atomik yeniden hesaplayan ve nakit/pozisyon bakiyesini düzelten tam üretim `FillProcessor` motoru ile PostgreSQL DDL migrasyonları **henüz uygulanmamıştır** ve Faz-1 `AK-08` teslimatı olarak açık beklemektedir (`SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED`).
 
 ---
 
@@ -10959,6 +10975,59 @@ def test_partial_exit_fill_keeps_position_open_and_non_executable_fill_status_re
     assert store.get_order_intent("intent-rejected-10")["status"] == "REJECTED"
 
 
+def test_apply_execution_db_rollback_preserves_in_memory_position_state():
+    """P1: Veritabanı işlemi rollback olduğunda bellekteki PositionState nesnesi eski hâlini birebir korur."""
+    import sqlite3
+    store = PortfolioStateStore()
+    now = datetime(2026, 12, 4, 16, 0)
+    pos = PositionState("p20", "AAPL", 200.0, now - timedelta(days=5), 100, 100, 185.0, 185.0, 220.0)
+    store.upsert(pos)
+    store.register_order_intent(
+        {
+            "order_intent_id": "intent-rb-1",
+            "position_id": "p20",
+            "symbol": "AAPL",
+            "action": "TRIM_25",
+            "intended_qty": 25,
+            "created_at": now.isoformat(),
+        }
+    )
+    # positions yazımında SQL hatası simüle ederek order_intents/fill_ledger dahil tüm transaction'ı rollback ettir
+    store.conn.execute(
+        """
+        CREATE TRIGGER fail_positions_write BEFORE INSERT ON positions
+        BEGIN
+            SELECT RAISE(ABORT, 'SIMULATED_DB_ROLLBACK');
+        END;
+        """
+    )
+    with pytest.raises(sqlite3.IntegrityError):
+        store.apply_execution(
+            pos,
+            "TRIM_25",
+            25,
+            220.0,
+            now,
+            1,
+            ["TEST_ROLLBACK"],
+            fill_id="fill-rb-1",
+            order_intent_id="intent-rb-1",
+            front_run_tp_executed=True,
+            fill_status="FILLED",
+            broker_event_seq=1,
+        )
+    # Bellek içi nesne ve DB tamamen tutarlı şekilde eski değerde kalmalıdır
+    assert pos.current_quantity == 100
+    assert pos.realized_pnl == 0.0
+    assert pos.status == "HOLD"
+    assert pos.trim_level == 0
+    assert pos.front_run_tp_executed is False
+    assert pos.exit_reasons_log == []
+    db_pos = store.get_open_by_symbol("AAPL")
+    assert db_pos is not None and db_pos.current_quantity == 100 and db_pos.status == "HOLD"
+    assert store.get_order_intent("intent-rb-1")["filled_qty"] == 0
+
+
 def test_regression_v621_decision_id_stable():
     cfg = copy.deepcopy(BASE_CFG)
     cfg["feature_flags"]["ENABLE_ASYMMETRIC_TPSL"] = False
@@ -11895,7 +11964,7 @@ Aşağıdaki matris `ARFEZ AI v7.1` kapsamında güncellenen ve eklenen tüm ana
 
 | ID | Konu | Statik Denetim Özeti & Prototip Uyum Durumu | Sınıf |
 |---|---|---|---|
-| **`P0-01`** | Karar / Emir Niyeti / Dolum Ayrımı | `80A.2` yaşam döngüsü (`SatDecision → OrderIntent → FillEvent`), `EK-G.2` (`order_intents` kalıcı kaydı + `ALLOWED_ORDER_INTENT_TRANSITIONS` + `record_cancelled_fill` + `ExecutionApplyResult` + kısmi `EXIT`'te `PENDING_EXIT` + zorunlu `PARTIAL/FILLED`), `EK-G.4c` (varsayılan `FILLED` kaldırıldı, zorunlu `broker_event_seq >= 1` / eksikse `RECONCILIATION_REQUIRED`, `REJECTED → CANCELLED` bloklu) yamalandı; `broker_event_seq` normatif zorunluluğu `PROJECT_OWNER` onayını, `CORRECTED/BUSTED` motoru `AK-08` ve test kanıtları `EK-O.2`/`EK-G.6` koşumunu bekler. | `HATA` (`80A.2` & `EK-G` Yamalı / `AK-08` & `OWNER` Onayı Açık) |
+| **`P0-01`** | Karar / Emir Niyeti / Dolum Ayrımı | `80A.2` yaşam döngüsü (`SatDecision → OrderIntent → FillEvent`), `EK-G.2` (`order_intents` kalıcı kaydı + `ALLOWED_ORDER_INTENT_TRANSITIONS` + staged-copy DB commit atomikliği + `record_cancelled_fill` + `ExecutionApplyResult` + kısmi `EXIT`'te `PENDING_EXIT` + zorunlu `PARTIAL/FILLED`), `EK-G.4c` (varsayılan `FILLED` kaldırıldı, zorunlu `broker_event_seq >= 1` / eksikse `RECONCILIATION_REQUIRED`, `REJECTED → CANCELLED` bloklu) yamalandı; `broker_event_seq` normatif zorunluluğu `PROJECT_OWNER` onayını, `CORRECTED/BUSTED` motoru `AK-08` ve test kanıtları `EK-O.2`/`EK-G.6` koşumunu bekler. | `HATA` (`80A.2` & `EK-G` Yamalı / `AK-08` & `OWNER` Onayı Açık) |
 | **`P0-02`** | Canlı İşlem Güvenliği | `LIVE_EXECUTION_ALLOWED=false`, `AUTO_EXECUTE_DEFAULT=false`, `Ed25519 + RFC 8785 JCS`, `2/3` quorum, `nonce` ve `config_hash` tasarımı mevcut; çalışan `AuthorizationService` kodu yok, `HSM_ED25519_CAPABILITY_VERIFIED=false` ve `ODR-01` açık. | `HATA` / `EKSİK` (`ODR-01`) |
 | **`P0-03`** | PIT Veri Güvenliği | `EK-G.1` `filter_pit_records` (`strict=True`), `EK-G.3` `compute_spread_avg()` (`strict=True` fail-closed) ve `SellEngine.evaluate()` `available_at` zorunluluğu yamalandı; merkezi saat dilimi/sıralama doğrulaması gerçek veri katmanında tamamlanmalıdır. | `HATA` (`EK-G` Yamalı / Repo Yok) |
 | **`P0-04`** | Tek Doğruluk Kaynağı (`SSOT`) | `EK-F` eşik tanımları ve `null == LOCKED` mevcut; ancak ayrı `config/thresholds.yaml` dosyası, kod-YAML eşitlik testi ve `ODR` kapanışları henüz uygulanmamış. | `EKSİK` |
@@ -11906,7 +11975,7 @@ Aşağıdaki matris `ARFEZ AI v7.1` kapsamında güncellenen ve eklenen tüm ana
 | **`P0-09`** | Veri Şemaları (`36 / 31–33 / 36`) | `PositionState (36)`, `SatDecision (31/33)` ve `SatAuditEvent (34+2=36)` tanımlı; `EK-G` prototipleri tam alan üretmiyor ve `SatDecision` yerleşimi `ODR-06`'da açık. | `EKSİK` (`ODR-06`) |
 | **`P0-10`** | İstatistiksel Kabul (`12m OOS` vs `t > 2`) | `81.5.1` uyarınca 1 yıllık Lo Sharpe yaklaşımında üst sınır `sqrt(2) ≈ 1.414` olduğundan `t > 2.0` ulaşılamaz kalabilir; `ODR-11` kararı beklenir. | `HATA` / `KARAR BEKLİYOR` (`ODR-11`) |
 | **`P1-01`** | Spread ve Likidite | `EK-G.3` `compute_spread_avg()` içindeki NBBO + OHLC proxy karıştırma hatası kaldırıldı; `allow_range_proxy=False` kilidi ve ayrı aile kuralı eklendi (`ODR-16` açık). | `HATA` (`EK-G` Yamalı / `ODR-16`) |
-| **`P1-02`** | TRIM, Kesirli Lot Dalı ve Dolum Muhasebesi | `EK-O.1.3-C` sözleşmesi, zorunlu `fill_status`, zorunlu `broker_event_seq` (`RECONCILIATION_REQUIRED`), `ALLOWED_ORDER_INTENT_TRANSITIONS` (`REJECTED → CANCELLED` bloklu), `CANCELLED` kalan iptali ve kısmi `EXIT` koruması yamalandı; ancak `broker_event_seq` normatif kuralı `PROJECT_OWNER` onayını, **`CORRECTED`/`BUSTED` ters kayıt + net yeniden toplam motoru `AK-08`'i** (`ODR-04`, `P7-T05/T05b` `TEST_NOT_RUN`) ve gerçek `EK-O.2`/`EK-G.6` koşum kanıtı bekler. | `EKSİK` / `KARAR BEKLİYOR` (`ODR-04`, `AK-08`, `OWNER`) |
+| **`P1-02`** | TRIM, Kesirli Lot Dalı ve Dolum Muhasebesi | `EK-O.1.3-C` sözleşmesi, zorunlu `fill_status`, zorunlu `broker_event_seq` (`RECONCILIATION_REQUIRED`), `ALLOWED_ORDER_INTENT_TRANSITIONS` (`REJECTED → CANCELLED` bloklu), staged-copy DB commit atomikliği, `CANCELLED` kalan iptali ve kısmi `EXIT` koruması yamalandı; ancak `broker_event_seq` normatif kuralı `PROJECT_OWNER` onayını, **`CORRECTED`/`BUSTED` ters kayıt + net yeniden toplam motoru `AK-08`'i** (`ODR-04`, `P7-T05/T05b` `TEST_NOT_RUN`) ve gerçek `EK-O.2`/`EK-G.6` koşum kanıtı bekler. | `EKSİK` / `KARAR BEKLİYOR` (`ODR-04`, `AK-08`, `OWNER`) |
 | **`P1-03`** | Şema Bütünlüğü & Migration | `SatDecision` yerleşimi (`31` vs `33`), DDL/migration dosyaları ve şema parity testi eksik (`ODR-06`, `AK-08`). | `EKSİK` (`ODR-06`) |
 | **`P1-04`** | Paper Trading Kapısı (`null == LOCKED`) | `EK-G.4b` `PaperTradingGate.can_unlock_live()` `null` eşikleri (`LCB95`, `EF`, vb.) kontrol edip `OWNER_APPROVAL_PENDING_LOCKED` döndürecek şekilde yamalandı; kalıcı `PaperSignalStore` DB uygulaması `AK-08`'de beklenir (`ODR-02` açık). | `HATA` (`EK-G` Yamalı / `ODR-02`) |
 
@@ -11920,7 +11989,7 @@ Aşağıdaki matris `ARFEZ AI v7.1` kapsamında güncellenen ve eklenen tüm ana
 | Stop ve TP/SL | Tanımlı (`Bölüm 79.1, 79B`) | Parametre kararları açık (`ODR-13, ODR-15, ODR-16`) |
 | VaR / ES | Tanımlı (`Bölüm 76.4`) | Alt metodoloji kararları açık (`ODR-14`) |
 | Paper Trading | Tanımlı (`Bölüm 85.1, EK-J.2`), `EK-G.4b` `null == LOCKED` yamalı | Kalıcı DB (`PaperSignalStore`) yok (`ODR-02`) |
-| Fill Ledger | Sözleşme tanımlı (`EK-O.1.3-C`); SQLite prototipi zorunlu `fill_status`, zorunlu `broker_event_seq` (`RECONCILIATION_REQUIRED`), `ALLOWED_ORDER_INTENT_TRANSITIONS` (`REJECTED → CANCELLED` bloklu) ve `CANCELLED` kalan iptali ile yamalı | **Eksik / Açık:** `broker_event_seq` normatif `PROJECT_OWNER` onayı + üretim `FillProcessor` (`CORRECTED`/`BUSTED` ters kayıt, net yeniden toplam, nakit düzeltme + PG DDL) uygulanmamış (`AK-08`, `ODR-04`) |
+| Fill Ledger | Sözleşme tanımlı (`EK-O.1.3-C`); SQLite prototipi zorunlu `fill_status`, zorunlu `broker_event_seq` (`RECONCILIATION_REQUIRED`), `ALLOWED_ORDER_INTENT_TRANSITIONS` (`REJECTED → CANCELLED` bloklu), staged-copy DB rollback koruması ve `CANCELLED` kalan iptali ile yamalı | **Eksik / Açık:** `broker_event_seq` normatif `PROJECT_OWNER` onayı + üretim `FillProcessor` (`CORRECTED`/`BUSTED` ters kayıt, net yeniden toplam, nakit düzeltme + PG DDL) uygulanmamış (`AK-08`, `ODR-04`) |
 | Canlı işlem yetkilendirme | Tasarım tanımlı (`EK-J.1`, `Ed25519 + JCS`) | Uygulanmamış, `HSM=false` (`ODR-01`) |
 | PostgreSQL / DDL | Tasarım tanımlı (`EK-O.1`, `SKIP LOCKED`) | Uygulanmamış (`AK-08`) |
 | Audit Trail | `34 + 2 = 36` alan hedefi (`EK-O.1.4`) | `EK-G.4c` tam `36` alan yazıcı henüz yok |
