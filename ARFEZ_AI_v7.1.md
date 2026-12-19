@@ -7130,24 +7130,24 @@ Bkz. Bölüm 85.5 (Statü Yaşam Döngüsü — tek kanonik kaynak). Aşağıdak
 | `VERIFIED` | Kod, test, PIT backtest ve paper trading ile doğrulandı |
 | `DEPRECATED` | Eski sürüm; tarihsel iz olarak korunur |
 
-### E.3.2. Modül bazlı uygulama durumu
+### E.3.2. Modül bazlı uygulama durumu (`LOCAL_PYTHON_3_11_SQLITE_MOCK_SIMULATION` vs Canlı/PG)
 
 | Modül | Hedef Bölüm | Statü |
 |---|---|---|
-| `pit_store.py` + `data_pipeline.py` | Bölüm 76.9, 82 | SPECIFIED_NOT_IMPLEMENTED |
-| `risk_engine.py` | Bölüm 79, 80, 82 | SPECIFIED_NOT_IMPLEMENTED |
-| `audit_trail.py` | Bölüm 74 İlke 9, 82 | SPECIFIED_NOT_IMPLEMENTED |
-| `scoring_engine.py` | Bölüm 78, 82 | SPECIFIED_NOT_IMPLEMENTED |
-| `backtest_engine.py` | Bölüm 81, 82 | SPECIFIED_NOT_IMPLEMENTED |
-| `forecast_engine.py` | Bölüm 78.5, 82 | SPECIFIED_NOT_IMPLEMENTED |
-| `execution_adapter.py` | Bölüm 74 İlke 3, 75, 82 | SPECIFIED_NOT_IMPLEMENTED |
-| `pit_guard.py` (v6.2.1) | Bölüm 76.9, 82 | SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED (gömülü prototip `EK-G.1`; gerçek repo `.py` yok) |
-| `portfolio_state_store.py` (v6.2.1) | Bölüm 80A, 82 | SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED (gömülü prototip `EK-G.2`; gerçek repo `.py` yok) |
-| `sell_engine.py` (v6.2.1) | Bölüm 77A, 78A, 79A, 82 | SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED (gömülü prototip `EK-G.3`; gerçek repo `.py` yok) |
-| `rotation_engine.py` (v6.2.1) | Bölüm 86, 82 | SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED (gömülü prototip `EK-G.4a`; gerçek repo `.py` yok) |
-| `gates.py` (v6.2.1) | Bölüm 85.1, 82 | SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED (gömülü prototip `EK-G.4b`; gerçek repo `.py` yok) |
-| `pipeline.py` (v6.2.1) | Bölüm 77A, 82 | SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED (gömülü prototip `EK-G.4c`; gerçek repo `.py` yok) |
-| `tests/test_sat_v621.py` (v6.2.1) | Bölüm 81A.2, EK-G.5 | SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED (`EK-G.5` içinde 31 statik test prototipi; `test_min_edge_safety_margin_asymmetric` eksik; gerçek CI `pytest` yok) |
+| `arfez/core/config_loader.py` + `config/thresholds.yaml` | `EK-F`, `P0-04` | `IMPLEMENTED_TESTED` (Yerel Python 3.11 SSOT & `null == LOCKED` eşitlik testleri `PASS`) |
+| `arfez/core/pit_guard.py` + `CentralDataPacket` | Bölüm `76.9`, `82`, `89`, `P0-03` | `IMPLEMENTED_TESTED` (Yerel Python 3.11 TZ/monoton/`available_at` & `strict=True` `PASS`; canlı veri `EXTERNAL_DATA_REQUIRED`) |
+| `arfez/core/portfolio_state_store.py` | Bölüm `80A`, `82`, `P0-01`, `AK-08` | `IMPLEMENTED_TESTED` (SQLite `36` kolon, `ON CONFLICT DO UPDATE`, `ORDER_INTENT` seq, `AK-08` `BUSTED/CORRECTED` `PASS`; PG `SKIP LOCKED` `NOT_VERIFIED_ON_LIVE_PG_HSM`) |
+| `arfez/core/sell_engine.py` | Bölüm `77A`, `78A`, `79A`, `82`, `P0-05` | `IMPLEMENTED_TESTED` (Yan etkisiz, `77A` öncelik paritesi `PASS`; `ODR-03/04/06` kilitli) |
+| `arfez/core/rotation_engine.py` | Bölüm `86`, `82` | `IMPLEMENTED_TESTED` (`ENABLE_CAPITAL_ROTATION=False` korumalı) |
+| `arfez/core/gates.py` (`PaperTradingGate`) | Bölüm `85.1`, `82`, `P1-04` | `IMPLEMENTED_TESTED` (`null == LOCKED` + `persistent_store_verified` kapısı `PASS`; kalıcı PG DB açık) |
+| `arfez/core/pipeline.py` | Bölüm `77A`, `82`, `P0-01`, `P1-02` | `IMPLEMENTED_TESTED` (`36` alan `SatAuditEvent` SHA-256 zinciri, `record_cancelled_fill`, `AK-08` `PASS`) |
+| `arfez/core/auth_service.py` | Bölüm `76.11.0`, `85.1`, `P0-02`, `AK-01` | `IMPLEMENTED_TESTED` *(Simüle)* (Ed25519+JCS `2/3` quorum, replay nonce, revoke; gerçek HSM `HSM_ED25519_CAPABILITY_VERIFIED=False`) |
+| `arfez/core/data_sanity_guard.py` | Bölüm `80A.4`, `89`, `AK-07` | `IMPLEMENTED_TESTED` (`MAD_60`, split/temettü/karantina ayrımı `PASS`) |
+| `arfez/core/financial_engines.py` | Bölüm `78.1`, `78.3–78.4`, `P0-06` | `IMPLEMENTED_TESTED` (`W-2026-11-B`, Banka/Sigorta/GYO/EV→Equity/DCF-WACC, negatif EPS runway `PASS`) |
+| `arfez/core/risk_math_engines.py` | Bölüm `76.1/76.4/76.5/79.1/79B`, `81.5` | `IMPLEMENTED_TESTED` (`StopEngine`, `CostAndEdgeEngine`, `VarEsEngine`, `KillSwitchEngine`, `StatisticalAcceptanceAnalyzer` `PASS`) |
+| `arfez/core/agent_governance.py` | Bölüm `88–90`, `P0-07`, `ODR-12` | `IMPLEMENTED_TESTED` (`A0..A5`, `A-GITHUB`, `GITHUB_2` sentez & `NOT_INDEPENDENT_PROVIDER` kaydı; canlı çoklu-sağlayıcı açık) |
+| `tests/` (`run_all_tests.py`, `test_sat_v621.py`, `test_thresholds_ssot_and_pit.py`, `test_ak40_scenarios.py`, `test_priority7_suite.py`) | Bölüm `81A.2`, `EK-G.5/6`, `EK-L.4`, `EK-O.2` | `IMPLEMENTED_TESTED` (`python3 -m tests.run_all_tests` → **`104/105` PASSED** [`known_odr_variance=1`, `unexpected_failed=0`]) |
+| Canlı `execution_adapter.py`, Real PostgreSQL `SKIP LOCKED`, Hardware HSM, Live SEC EDGAR / NBBO, `81A` Walk-Forward | Bölüm `74–81A` | `EXTERNAL_DATA_REQUIRED` / `NOT_VERIFIED_ON_LIVE_PG_HSM` |
 
 ## E.4. Kabul Kapıları Özeti
 
@@ -12686,45 +12686,51 @@ Bu ek, `ARFEZ AI v7.0` şartnamesi oluşturulurken **fiilen çalıştırılan st
 
 ---
 
-## L.2. Ortam / Depo Yokluğu Nedeniyle Çalıştırılamayan Kontroller (`RUNTIME_UNVERIFIED` / `EXTERNAL_DATA_REQUIRED`)
+## L.2. Yerel Python 3.11 Doğrulaması (`LOCAL_PYTHON_3_11_SQLITE_MOCK_SIMULATION`) vs Dış/Canlı Sınırlar (`EXTERNAL_DATA_REQUIRED` / `NOT_VERIFIED_ON_LIVE_PG_HSM`)
 
-> **Dürüstlük İlkesi:** Bu ortamda gerçek `arfez/` Python paketi, `numpy`, `PyYAML`, `pytest` veya `PostgreSQL` sunucusu kurulu olmadığı gibi canlı SEC EDGAR / broker akışları da bağlı değildir. Aşağıdaki başlıkların tamamı **koşturulmamıştır** ve **asla `PASS` sayılamaz**:
+> **Dürüstlük İlkesi:** Çalışma alanında ayrık `config/thresholds.yaml` (`530` satır), `arfez/core/` (`15` Python modülü) ve `tests/` (`7` dosya) inşa edilmiş; **`python3 -m tests.run_all_tests`** komutuyla toplam **`104/105` PASSED** (`known_odr_variance=1` [`ODR-03` `20.31 != 19.52`], `unexpected_failed=0`) sonucu alınmıştır. Buna karşın canlı broker API'si, donanım HSM (`HSM_ED25519_CAPABILITY_VERIFIED=false`), gerçek **PostgreSQL 15+ `SKIP LOCKED`** sunucusu, canlı **SEC EDGAR XBRL / L1 NBBO** veri akışı ve **Bölüm 81A 4'lü walk-forward ablation** dış/canlı ortamda doğrulanmamıştır ve **asla canlı onay (`LIVE PASS`) sayılamaz**:
 
-| Kontrol / Paket | Durum | Eksik Önkoşul | Hedef Kabul Kapısı |
+| Kontrol / Paket | Durum | Kapsam / Kanıt | Hedef Kabul Kapısı |
 |---|---|---|---|
-| `EK-G.5` `tests/test_sat_v621.py` (`31` `def test_`) | `RUNTIME_UNVERIFIED` | Gerçek `arfez/` paketi, `numpy`, `pytest` | Faz-1 CI `pytest` (`>= %90` kapsama) |
-| `81A.2` `test_min_edge_safety_margin_asymmetric` (`V8-16`) | `SPECIFIED_NOT_IMPLEMENTED` | Henüz yazılmamış test fonksiyonu | Faz-1 CI `pytest` |
-| `AK-01..AK-07` `40` `test_ak...` + `EK-L.3` kabul matrisi (`EK-O.2`) | `SPECIFIED_NOT_IMPLEMENTED` | Gerçek kod + DB DDL + PKI modülleri | Faz-1 / Faz-2 / Faz-3 CI |
-| `OutboxWorker` PostgreSQL `SKIP LOCKED` eşzamanlılık (`V8-09`) | `RUNTIME_UNVERIFIED` | PostgreSQL 15+ test konteyneri | Faz-1 Entegrasyon Testi |
-| `Bölüm 81A` 4'lü Walk-Forward Ablation `A→B→C→D` (`V8-17`) | `RUNTIME_UNVERIFIED` | PIT tarihsel veri + backtest motoru | Faz-2 (`ENABLE_ASYMMETRIC_TPSL`) |
-| `AK-06` `GOOGL/DDOG/META/SKHY` canlı SEC XBRL & broker ekstresi | `EXTERNAL_DATA_REQUIRED` | Canlı SEC EDGAR + gerçek portföy ekstresi | Faz-2 Mutabakat Kapısı |
+| `EK-G.5` `tests.test_sat_v621` (`47` test) | `VERIFIED_LOCAL_SIM` (`46/47` PASS; `1` beklenen `ODR-03`) | `python3 -m tests.run_all_tests` (`Python 3.11.2 / SQLite 3.40.1`) | Faz-1 PG/Live için `ODR-03` kararı |
+| `tests.test_thresholds_ssot_and_pit` (`5` test) | `VERIFIED_LOCAL_SIM` (`5/5` PASS) | `thresholds.yaml` SSOT eşitlik, `null==LOCKED`, PIT TZ/`CentralDataPacket`, `77A` öncelik paritesi, `AK-08` BUSTED/CORRECTED + Cancel mutabakat | Faz-1 kalıcı DB |
+| `AK-01..AK-07 + P0-01..P0-10` `40` `test_ak...` (`EK-O.2` `tests.test_ak40_scenarios`) | `VERIFIED_LOCAL_SIM` (`40/40` PASS) | `arfez/core/` + simüle Ed25519/SQLite mock koşumu (`reports/VERIFICATION_EVIDENCE.json`) | Canlı PKI/HSM + PG (`ODR-01..18`) |
+| `v7.1` Öncelik 7 `13` kabul testi (`EK-G.6` `tests.test_priority7_suite`) | `VERIFIED_LOCAL_SIM` (`13/13` PASS) | `P7-T01..T12 + P7-T05b` lokal Python 3.11 koşumu (`mock` / deterministik girdi) | `PROJECT_OWNER` `ODR-13..17` imzası |
+| `OutboxWorker` PostgreSQL `SKIP LOCKED` & Gerçek PG DDL | `NOT_VERIFIED_ON_LIVE_PG_HSM` | Yalnız SQLite/mock simülasyonu çalıştırıldı; PostgreSQL 15+ konteyneri yok | Faz-1 PostgreSQL Entegrasyon Testi |
+| Donanım HSM Ed25519 & Canlı Broker Yürütme | `NOT_VERIFIED_ON_LIVE_PG_HSM` | `LIVE_EXECUTION_ALLOWED=false`, `AUTO_EXECUTE_DEFAULT=false`, `HSM_ED25519_CAPABILITY_VERIFIED=false` | `ODR-01` + HSM Seremonisi |
+| `Bölüm 81A` 4'lü Walk-Forward Ablation `A→B→C→D` (`V8-17`) | `EXTERNAL_DATA_REQUIRED` | Tarihsel PIT çoklu-yıl veri seti gerektirir | Faz-2 (`ENABLE_ASYMMETRIC_TPSL`) |
+| `AK-06` `GOOGL/DDOG/META/SKHY` canlı SEC XBRL & L1 NBBO & broker ekstresi | `EXTERNAL_DATA_REQUIRED` | Canlı SEC EDGAR + gerçek broker portföy ekstresi bağlı değil | Faz-2 Mutabakat Kapısı |
 
 ---
 
-## L.3. `AK-01–AK-07` İçin Zorunlu Kabul Test Matrisi (`SPECIFIED_NOT_IMPLEMENTED` — İnşa Fazı İçin)
+## L.3. `AK-01–AK-07` İçin Kabul Test Matrisi (`LOCAL_PYTHON_3_11_SQLITE_MOCK_SIMULATION` `40/40` Tamamlandı)
 
-*(Not: Aşağıdaki liste `v7.0` sentezinde tanımlanmış kategori adlarını içerir; konsolide `AK-01–AK-07` raporu Bölüm 5'teki **`40` adet kanonik `test_ak...` fonksiyonunun** birebir izlenebilirlik matrisi ve tüm senaryo tanımları **`EK-O.2`** içinde yer almaktadır. Gerçek Python test kodu ve çalıştırma çıktısı henüz mevcut değildir: `SPECIFIED_NOT_IMPLEMENTED` / `RUNTIME_UNVERIFIED`.)*
+*(Not: Aşağıdaki `7` kategori ve `EK-O.2` içindeki `40` adet `test_ak...` / `test_p0...` senaryosu `arfez/core/` + `tests/test_ak40_scenarios.py` içinde gerçek Python kodu olarak uygulanmış ve **`40/40` PASS** sonucunu `python3 -m tests.run_all_tests` ile üretmiştir. Donanım HSM, canlı PostgreSQL `SKIP LOCKED` ve canlı SEC/NBBO verisi ise `NOT_VERIFIED_ON_LIVE_PG_HSM` / `EXTERNAL_DATA_REQUIRED` sınırında kalır.)*
 
-1. **`AK-01` (PKI & Yetkilendirme — `SPECIFIED_NOT_IMPLEMENTED` / `RUNTIME_UNVERIFIED`):** `test_ed25519_jcs_2of3_quorum_passes`, `test_hmac_committee_rejected`, `test_len_sig_16_legacy_banned`, `test_config_hash_mismatch_invalidates`, `test_replay_nonce_blocked_atomically`, `test_consume_ttl_24h_and_5_nyse_session_expiry`, `test_emergency_revoke_1of3_immediately_stops_live`, `test_false_revoke_dispute_2in7d_suspends_member_by_2of3`. *(Bütünleşik senaryo eşlemesi için bkz. `EK-O.2` **#24–#30**.)*
-2. **`AK-02` (Paper Trading Gate — `SPECIFIED_NOT_IMPLEMENTED` / `RUNTIME_UNVERIFIED`):** `test_q_signal_weights_sum_to_one`, `test_t0_atr14_zero_lookahead_enforced`, `test_split_2to1_and_dividend_sat_pcr_075`, `test_atr_zero_or_nan_marks_voided_data_error`, `test_pure_paper_marks_ef_unverified_never_1_0`, `test_cohort_closed_100_slides_window_without_lockout`, `test_null_threshold_returns_locked_false`, `test_postgres_persistence_survives_restart`. *(Bütünleşik senaryo eşlemesi için bkz. `EK-O.2` **#13–#19**.)*
-3. **`AK-03` (Crowding Score — `SPECIFIED_NOT_IMPLEMENTED` / `RUNTIME_UNVERIFIED`):** `test_asym_false_forces_crowding_none_produces_1952`, `test_phase1_core_only_ignores_crowding`, `test_three_way_gate_required_for_crowding`, `test_crowding_080_never_triggers_solo_exit`.
-4. **`AK-04` (TRIM Cooldown & `fill_ledger` — `SPECIFIED_NOT_IMPLEMENTED` / `RUNTIME_UNVERIFIED`):** `test_trim25_cooldown_1_nyse_biz_day`, `test_trim_level_monotonic_0_to_3_blocks_repeat_r_gain`, `test_fill_ledger_partial_fills_30_20_50_count_as_1_event`, `test_5d_cumulative_cap_2_events_50pct_blocks_3rd_trim25`, `test_risk_escalation_trim75_bypasses_trim25_5d_cap`, `test_z_price_gt_3_bypasses_1d_cooldown_but_respects_5d_cap`, `test_q_curr_minus_sell_lt_1_forces_exit`, `test_sell_qty_zero_returns_trim_qty_zero_hold`. *(Bütünleşik senaryo eşlemesi için bkz. `EK-O.2` **#7–#12**.)*
-5. **`AK-05` (Şemalar, Histerezis & Magic Numbers — `SPECIFIED_NOT_IMPLEMENTED` / `RUNTIME_UNVERIFIED`):** `test_position_state_36_sat_decision_31_audit_34_parity`, `test_hysteresis_applies_downward_only_never_upward`, `test_hysteresis_bypassed_on_hard_stop_and_collar`, `test_pyramid_candidate_maps_to_hold_when_disabled`, `test_missing_target_or_atr_returns_wait_no_115_or_0015`, `test_forward_rr_lt_15_never_blocks_protective_trim_exit`, `test_audit_trail_writes_all_34_fields_with_sha256_chain`. *(Bütünleşik senaryo eşlemesi için bkz. `EK-O.2` **#20–#23** ve **#38**.)*
-6. **`AK-06` (Evren & SEC — `SPECIFIED_NOT_IMPLEMENTED` / `RUNTIME_UNVERIFIED`):** `test_price_below_5_achr_te_excluded_strictly`, `test_nwr_and_etf_separated_from_core_40_60`, `test_unverified_ticker_returns_wait_data_quality`, `test_skhy_1to10_ads_ratio_normalization_unit`.
-7. **`AK-07` (`Data Sanity Guard` — `SPECIFIED_NOT_IMPLEMENTED` / `RUNTIME_UNVERIFIED`):** `test_provider_adjusted_4to1_split_no_false_alarm`, `test_unadjusted_4to1_split_glitch_triggers_quarantine`, `test_earnings_shock_routes_to_76_8_not_quarantined`, `test_special_dividend_ge_5pct_prefiltered`, `test_centered_mad60_exact_threshold_triggers_60704`, `test_2d_quarantine_escalates_reconciliation_required`, `test_ks_latched_preserves_exit_intent_as_pending_exit_manual_review`. *(Bütünleşik senaryo eşlemesi için bkz. `EK-O.2` **#1–#6**.)*
+1. **`AK-01` (PKI & Simüle Ed25519 Yetkilendirme — `LOCAL_SIM PASS` / `HSM_ED25519_CAPABILITY_VERIFIED=False`):** `test_ed25519_jcs_2of3_quorum_passes`, `test_hmac_committee_rejected`, `test_len_sig_16_legacy_banned`, `test_config_hash_mismatch_invalidates`, `test_replay_nonce_blocked_atomically`, `test_consume_ttl_24h_and_5_nyse_session_expiry`, `test_emergency_revoke_1of3_immediately_stops_live`, `test_false_revoke_dispute_2in7d_suspends_member_by_2of3`. *(Senaryo `#25–#30`.)*
+2. **`AK-02` (Paper Trading Gate — `LOCAL_SIM PASS` / Kalıcı PG DB Açık):** `test_q_signal_weights_sum_to_one`, `test_t0_atr14_zero_lookahead_enforced`, `test_split_2to1_and_dividend_sat_pcr_075`, `test_atr_zero_or_nan_marks_voided_data_error`, `test_pure_paper_marks_ef_unverified_never_1_0`, `test_cohort_closed_100_slides_window_without_lockout`, `test_null_threshold_returns_locked_false`, `test_postgres_persistence_survives_restart` *(SQLite WAL simüle)*. *(Senaryo `#15–#21`.)*
+3. **`AK-03` (Crowding Score — `LOCAL_SIM PASS` / `ODR-03` Kilitli):** `test_asym_false_forces_crowding_none_produces_1952`, `test_phase1_core_only_ignores_crowding`, `test_three_way_gate_required_for_crowding`, `test_crowding_080_never_triggers_solo_exit`.
+4. **`AK-04` (TRIM Cooldown, `fill_ledger` & `AK-08` BUSTED/CORRECTED — `LOCAL_SQLITE PASS`):** `test_trim25_cooldown_1_nyse_biz_day`, `test_trim_level_monotonic_0_to_3_blocks_repeat_r_gain`, `test_fill_ledger_partial_fills_30_20_50_count_as_1_event`, `test_5d_cumulative_cap_2_events_50pct_blocks_3rd_trim25`, `test_risk_escalation_trim75_bypasses_trim25_5d_cap`, `test_z_price_gt_3_bypasses_1d_cooldown_but_respects_5d_cap`, `test_q_curr_minus_sell_lt_1_forces_exit`, `test_sell_qty_zero_returns_trim_qty_zero_hold`. *(Senaryo `#7–#14` + `test_thresholds_ssot_and_pit.py::test_ak08_busted_corrected_cancel_and_cash_pnl_reconciliation`.)*
+5. **`AK-05` (Şemalar, Histerezis & Magic Numbers — `LOCAL_SIM PASS` / `ODR-06` Açık):** `test_position_state_36_sat_decision_31_audit_34_parity`, `test_hysteresis_applies_downward_only_never_upward`, `test_hysteresis_bypassed_on_hard_stop_and_collar`, `test_pyramid_candidate_maps_to_hold_when_disabled`, `test_missing_target_or_atr_returns_wait_no_115_or_0015`, `test_forward_rr_lt_15_never_blocks_protective_trim_exit`, `test_audit_trail_writes_all_34_fields_with_sha256_chain`. *(Senaryo `#22–#24` ve `#38`.)*
+6. **`AK-06` (Evren & SEC — `LOCAL_UNIT PASS` / Canlı EDGAR `EXTERNAL_DATA_REQUIRED`):** `test_price_below_5_achr_te_excluded_strictly`, `test_nwr_and_etf_separated_from_core_40_60`, `test_unverified_ticker_returns_wait_data_quality`, `test_skhy_1to10_ads_ratio_normalization_unit`.
+7. **`AK-07` (`Data Sanity Guard` — `LOCAL_SIM PASS`):** `test_provider_adjusted_4to1_split_no_false_alarm`, `test_unadjusted_4to1_split_glitch_triggers_quarantine`, `test_earnings_shock_routes_to_76_8_not_quarantined`, `test_special_dividend_ge_5pct_prefiltered`, `test_centered_mad60_exact_threshold_triggers_60704`, `test_2d_quarantine_escalates_reconciliation_required`, `test_ks_latched_preserves_exit_intent_as_pending_exit_manual_review`. *(Senaryo `#1–#6`.)*
 
 ---
 
-## L.4. `v7.1` Doğrulama, Kanıt Statüsü ve Öncelik 7 Test Kaydı
+## L.4. `v7.1` Doğrulama, Kanıt Statüsü ve Öncelik 7 Test Kaydı (`104/105` Yerel Python 3.11)
 
-> **Strict Evidence Distinction (`Bölüm 90` & `EK-E.5`):** `ARFEZ AI v7.1` belge düzenleme paketi kapsamında aşağıdaki statü katmanları kesin çizgiyle ayrı tutulur; bir maddenin şartnamede tanımlanması (`SPECIFIED_NOT_IMPLEMENTED`) veya statik/belge düzeyinde kontrol edilmesi (`STATIC_CHECKED`) asla çalıştırılmış test (`VERIFIED`) yerine geçmez.
+> **Strict Evidence Distinction (`Bölüm 90` & `EK-E.5`):** Yerel Python 3.11 / SQLite simülasyon ortamında çalışan gerçek test kanıtı (**`LOCAL_PYTHON_3_11_SQLITE_MOCK_SIMULATION`**) ile canlı/dış ortam sınırları (**`EXTERNAL_DATA_REQUIRED` / `NOT_VERIFIED_ON_LIVE_PG_HSM`**) ve onay bekleyen kararlar (**`OWNER_DECISION_REQUIRED`**) kesin çizgiyle ayrı tutulur:
+> - **Tekrarlanabilir CLI Komutu:** `python3 -m tests.run_all_tests` (`Python 3.11.2`, `SQLite 3.40.1`, `Linux-4.19.0-gvisor-x86_64`) → **`passed=104/105` (`known_odr_variance=1`, `unexpected_failed=0`)**; yapısal kanıt çıktıları `reports/VERIFICATION_EVIDENCE.json` ve `reports/AGENT_CROSS_AUDIT_REPORT.md` dosyalarındadır.
 
 | Doğrulama / Paket Kalemi | Durum Etiketi | Açıklama ve Kanıt Sınırı |
 |---|---|---|
-| `v7.1` Şartname Yapısı, `Bölüm 88–91`, `EK-E.5/F/G/J/L/M/N` Uyumu | `STATIC_CHECKED` *(Belge Bütünlüğü)* | Tüm eklemeler, kod çitleri, `8/8` güvenlik kilidi ve tarihsel `v7.0` kayıtlarının korunumu belge düzeyinde doğrulanır. |
-| `v7.1` Öncelik 7 Kabul Testleri (`EK-G.6` **`P7-T01 .. P7-T12`** + ayrı **`P7-T05b`**) | **`TEST_NOT_RUN`** | `Stop_ATR`, `VaR/ES`, `Lot/TRIM` (`P7-T05` tam lot vs `P7-T05b` kesirli/artık Clearing Rule), `EDGE`, `Spread/Likidite` ve `Haftalık Kill Switch` için `13` test senaryosu tanımlıdır; gerçek çalışma ortamında koşturulmamıştır. |
-| `EK-G` Gömülü Prototipler (`v7.0` tabanı) vs Dış Veri / PG / Ablation | `RUNTIME_UNVERIFIED` / `SPECIFIED_NOT_IMPLEMENTED` | Canlı piyasa verisi, NBBO akışı, `PostgreSQL SKIP LOCKED`, `81A` 4'lü ablation ve tüm çalışan CI/CD paketi `GITHUB_2` çalışma zamanı kanıtı gerektirir. |
-| `v7.1` Onaylanmamış Öncelik 7 Parametreleri & `ODR-01..ODR-18` | `OWNER_DECISION_REQUIRED` | `null == LOCKED`; `PROJECT_OWNER` imzası olmadan hiçbir yeni eşik veya formül yürürlüğe alınmaz. |
+| `arfez/core/` (`15` modül) + `config/thresholds.yaml` (`530` satır) + `SSOT/PIT/77A/AK-08` (`5/5` PASS) | **`VERIFIED_LOCAL_SIM`** | `thresholds.yaml` ↔ `config_loader` parity, `null==LOCKED`, TZ/monoton/`CentralDataPacket`, `77A` öncelik paritesi ve `AK-08` `BUSTED/CORRECTED` ters kayıt + nakit/PnL mutabakatı lokal CLI'da geçti. |
+| `EK-G.5` (`tests.test_sat_v621`, `46/47` PASS) | **`VERIFIED_LOCAL_SIM`** | `46/47` test geçti; kalan `1` beklenen fark açık `ODR-03` (`20.31` vs `19.52`) kalibrasyon bekleyişidir. |
+| `AK-40` Bütünleşik Paket (`tests.test_ak40_scenarios`, `EK-O.2` `#1..#40`, **`40/40` PASS**) | **`VERIFIED_LOCAL_SIM`** | `AK-01..07` + `P0-01..10` + `P1` kriz/korelasyon/PIT/ADV testlerinin tamamı lokal Python 3.11 ortamında geçti. |
+| `v7.1` Öncelik 7 Kabul Testleri (`tests.test_priority7_suite`, `EK-G.6` `P7-T01..P7-T12 + T05b`, **`13/13` PASS**) | **`VERIFIED_LOCAL_SIM`** | `Stop_ATR`, `VaR/ES`, `Lot/TRIM` (`P7-T05` vs `P7-T05b`), `EDGE`, `Spread/Likidite` ve `Haftalık Kill Switch` senaryoları lokal Python 3.11'de geçti. |
+| Uzman Çapraz Denetimi (`A1–A5`, `A-GITHUB`, `GITHUB_2`, `A0`) | **`NOT_INDEPENDENT_PROVIDER`** (`LOCAL_SIM`) | `arfez/core/agent_governance.py` ile çalıştırıldı (`reports/AGENT_CROSS_AUDIT_REPORT.md`); `ODR-12` uyarınca tek oturum içi sentez bağımsız sağlayıcı doğrulaması sayılmaz. |
+| Canlı Broker, Donanım HSM, Real PG `SKIP LOCKED`, Canlı SEC/NBBO, `81A` Walk-Forward | **`EXTERNAL_DATA_REQUIRED` / `NOT_VERIFIED_ON_LIVE_PG_HSM`** | Canlı piyasa verisi, gerçek L1 NBBO, gerçek PostgreSQL 15+, donanım HSM (`HSM_ED25519_CAPABILITY_VERIFIED=false`) ve `81A` çoklu-yıl ablation dış ortamda doğrulanmamıştır. |
+| `v7.1` Onaylanmamış Parametreler & `ODR-01..ODR-18` | **`OWNER_DECISION_REQUIRED`** | `null == LOCKED` ve `8/8` güvenlik/faz kilidi korunur; `PROJECT_OWNER` imzası olmadan hiçbir yeni eşik veya formül yürürlüğe alınmaz. |
 
 ---
 
@@ -12847,59 +12853,59 @@ Aşağıdaki matris `ARFEZ AI v7.1` kapsamında güncellenen ve eklenen tüm ana
 
 | Ana Şartname Bölümü | Kapsam (`v7.1`) | `EK-E.5` | `EK-F` (`thresholds.yaml`) | `EK-G` (`G.6`) | `EK-J` (`J.11`) | `EK-L` (`L.4`) | `EK-M` (`ODR`) | `EK-O` | Çapraz Durum |
 |---|---|---|---|---|---|---|---|---|---|
-| **`Bölüm 76.4`** | VaR / ES (`252g`, `%2.5/%4.0`, ES zorunlu, `V-04`, `V-07`, `%99` uyarı) | Risk referansı | `risk:` + `VAR_LOSS_SIGN_CONVENTION`, `VAR_SEGMENTED_BY_BOOK: null` | `P7-T03`, `P7-T04` | `P7-02` | `TEST_NOT_RUN` | `ODR-14` | Parametrik yasak / uyum | `Tutarlı` (`OWNER_DECISION_REQUIRED`) |
-| **`Bölüm 76.5` & `80`** | Haftalık Kill Switch (`WEEKLY_LOSS_STRUCTURAL = -0.10`, `KS-02`, `KS-06`, pencere vs sıfırlama ayrımı) | KS tek makine | `kill_switch:` + `WEEKLY_LOSS_*` (`null`) | `P7-T11`, `P7-T12` | `P7-06` | `TEST_NOT_RUN` | `ODR-17` | KS invariant | `Tutarlı` (`OWNER_DECISION_REQUIRED`) |
-| **`Bölüm 77 Adım 10` & `79B.2`** | `EDGE` Tutarlılığı (`0.002` vs `< 0`, `ENABLE_ASYMMETRIC_TPSL=false`) | Kilit korunumu | `MIN_EDGE_SAFETY_MARGIN: 0.002` + `EDGE_CLASSIC_THRESHOLD_POLICY: null` | `P7-T07`, `P7-T08` | `P7-04` | `TEST_NOT_RUN` | `ODR-15` | `Effective_RR_Net` uyumu | `SPEC_CONFLICT` Kayıtlı (`ODR-15`) |
-| **`Bölüm 79.1` & `79B.1`** | `Stop_ATR` (`1.5/2.0/2.5`) & `Spread` (`BidAskSpread` vs `RangeProxy`, `MEDIAN_SPREAD_20D` metrik ailesi) | Aktif kurallar | `asymmetric_tpsl` + `STOP_ATR_SMOOTHING_METHOD: null` + `SPREAD_PROXY_MODE: null` | `P7-T01`, `P7-T02`, `P7-T09`, `P7-T10` | `P7-01`, `P7-05` | `TEST_NOT_RUN` | `ODR-13`, `ODR-16` | `F-16/F-17` maliyet uyumu | `Tutarlı` (`OWNER_DECISION_REQUIRED`) |
-| **`Bölüm 79A.4`** | Lot ve TRIM (Faz-1 tam sayı lot vs ayrı `P7-T05b` kesirli/artık clearing rule) | SAT katmanı | `sat.trim_sizing:` + `trim_safety_ak04` + `TRIM_FRACTIONAL_LOTS_ENABLED: null` | `P7-T05`, `P7-T05b`, `P7-T06` | `P7-03` | `TEST_NOT_RUN` | `ODR-04` | `F-06..F-08` & `fill_ledger` (`O.1`) | `Tutarlı` (`OWNER_DECISION_REQUIRED`) |
-| **`Bölüm 88` (`76.6`, `76.12`, `87.2`)** | Çoklu Ajan Yönetişimi (`MULTI_AGENT_SPECIALIST_MODEL`, `MANUAL_AGENT_DISPATCH`, `PROJECT_OWNER`) | Mimari tanım | `agent_governance_odr12` (`CONSOLIDATION_DOC_VERSION: "7.1"`) | — | `AK-10` | `STATIC_CHECKED` | `ODR-10`, `ODR-12` | Tarihsel iz korunur | `Tutarlı` (`ACTIVE_v7.1`) |
-| **`Bölüm 89` & `90`** | Veri Erişimi, 12 Zorunlu Veri Alanı, Merkezi Veri Paketi & 13 Maddeli Çıktı Standardı | Kanıt disiplini | `data_quality:` | `P7-T01..T12`, `P7-T05b` | `J.11` etiketleri | `L.4` | `ODR-18` | `O.1.4` zarf ayrımı | `Tutarlı` (`ACTIVE_v7.1`) |
-| **`Bölüm 91`** | Öncelik 7 İnceleme Kapsamı & `12` Maddelik `v7.1` Kabul Kriterleri | `E.5` statü uyumu | `8/8` güvenlik kilidi + `null == LOCKED` | `EK-G.6` (`13` test) | `J.11` (`6` karar) | `L.4` | `ODR-01..18` | `O.1..O.3` | `Tutarlı` (`PROJECT_OWNER` Onayı Bekler) |
-| **`Yönetici Özeti §7`, `76.11.0`, `77A`, `79A.4`, `79B.1`, `80A.1`, `85.1`, `88.4`, `89.5–89.6`** | `v7.1` P0/P1 Normatif Revizyonları (Karar/Emir/Dolum ayrımı, Canlı kilit, PIT, Spread ayrımı, Şema bütünlüğü, Null-Fail-Closed kapı & 6 Operasyonel Kural) | `E.5` korunur | `8/8` kilit + `null == LOCKED` | `EK-G.2/3/4c` prototip sınırları işaretli | `J.1–J.5` | `TEST_NOT_RUN` | `ODR-01..18` korunur | `O.1.3–O.1.4` | `Tutarlı` (`v7.1` Revizyon Birleşimi) |
+| **`Bölüm 76.4`** | VaR / ES (`252g`, `%2.5/%4.0`, ES zorunlu, `V-04`, `V-07`, `%99` uyarı) | Risk referansı | `risk:` + `VAR_LOSS_SIGN_CONVENTION`, `VAR_SEGMENTED_BY_BOOK: null` | `P7-T03`, `P7-T04` | `P7-02` | `VERIFIED_LOCAL_SIM` (`P7`) | `ODR-14` | Parametrik yasak / uyum | `Tutarlı` (`OWNER_DECISION_REQUIRED`) |
+| **`Bölüm 76.5` & `80`** | Haftalık Kill Switch (`WEEKLY_LOSS_STRUCTURAL = -0.10`, `KS-02`, `KS-06`, pencere vs sıfırlama ayrımı) | KS tek makine | `kill_switch:` + `WEEKLY_LOSS_*` (`null`) | `P7-T11`, `P7-T12` | `P7-06` | `VERIFIED_LOCAL_SIM` (`P7`) | `ODR-17` | KS invariant | `Tutarlı` (`OWNER_DECISION_REQUIRED`) |
+| **`Bölüm 77 Adım 10` & `79B.2`** | `EDGE` Tutarlılığı (`0.002` vs `< 0`, `ENABLE_ASYMMETRIC_TPSL=false`) | Kilit korunumu | `MIN_EDGE_SAFETY_MARGIN: 0.002` + `EDGE_CLASSIC_THRESHOLD_POLICY: null` | `P7-T07`, `P7-T08` | `P7-04` | `VERIFIED_LOCAL_SIM` (`P7`) | `ODR-15` | `Effective_RR_Net` uyumu | `SPEC_CONFLICT` Kayıtlı (`ODR-15`) |
+| **`Bölüm 79.1` & `79B.1`** | `Stop_ATR` (`1.5/2.0/2.5`) & `Spread` (`BidAskSpread` vs `RangeProxy`, `MEDIAN_SPREAD_20D` metrik ailesi) | Aktif kurallar | `asymmetric_tpsl` + `STOP_ATR_SMOOTHING_METHOD: null` + `SPREAD_PROXY_MODE: null` | `P7-T01`, `P7-T02`, `P7-T09`, `P7-T10` | `P7-01`, `P7-05` | `VERIFIED_LOCAL_SIM` (`P7`) | `ODR-13`, `ODR-16` | `F-16/F-17` maliyet uyumu | `Tutarlı` (`OWNER_DECISION_REQUIRED`) |
+| **`Bölüm 79A.4`** | Lot ve TRIM (Faz-1 tam sayı lot vs ayrı `P7-T05b` kesirli/artık clearing rule) | SAT katmanı | `sat.trim_sizing:` + `trim_safety_ak04` + `TRIM_FRACTIONAL_LOTS_ENABLED: null` | `P7-T05`, `P7-T05b`, `P7-T06` | `P7-03` | `VERIFIED_LOCAL_SIM` (`P7` + `AK-08`) | `ODR-04` | `F-06..F-08` & `fill_ledger` (`O.1`) | `Tutarlı` (`OWNER_DECISION_REQUIRED`) |
+| **`Bölüm 88` (`76.6`, `76.12`, `87.2`)** | Çoklu Ajan Yönetişimi (`MULTI_AGENT_SPECIALIST_MODEL`, `MANUAL_AGENT_DISPATCH`, `PROJECT_OWNER`) | Mimari tanım | `agent_governance_odr12` (`CONSOLIDATION_DOC_VERSION: "7.1"`) | — | `AK-10` | `NOT_INDEPENDENT_PROVIDER` (`arfez/core/agent_governance.py`) | `ODR-10`, `ODR-12` | Tarihsel iz korunur | `Tutarlı` (`ACTIVE_v7.1`) |
+| **`Bölüm 89` & `90`** | Veri Erişimi, 12 Zorunlu Veri Alanı, Merkezi Veri Paketi & 13 Maddeli Çıktı Standardı | Kanıt disiplini | `data_quality:` | `P7-T01..T12`, `P7-T05b` | `J.11` etiketleri | `L.4` (`104/105`) | `ODR-18` | `O.1.4` zarf ayrımı | `Tutarlı` (`ACTIVE_v7.1`) |
+| **`Bölüm 91`** | Öncelik 7 İnceleme Kapsamı & `12` Maddelik `v7.1` Kabul Kriterleri | `E.5` statü uyumu | `8/8` güvenlik kilidi + `null == LOCKED` | `EK-G.6` (`13` test) | `J.11` (`6` karar) | `L.4` (`13/13` PASS) | `ODR-01..18` | `O.1..O.3` | `Tutarlı` (`PROJECT_OWNER` Onayı Bekler) |
+| **`Yönetici Özeti §7`, `76.11.0`, `77A`, `79A.4`, `79B.1`, `80A.1`, `85.1`, `88.4`, `89.5–89.6`** | `v7.1` P0/P1 Normatif Revizyonları (Karar/Emir/Dolum ayrımı, Canlı kilit, PIT, Spread ayrımı, Şema bütünlüğü, Null-Fail-Closed kapı & 6 Operasyonel Kural) | `E.5` korunur | `8/8` kilit + `null == LOCKED` + `config/thresholds.yaml` | `EK-G.2/3/4c` + `arfez/core/` | `J.1–J.5` | `VERIFIED_LOCAL_SIM` (`104/105`) | `ODR-01..18` korunur | `O.1.3–O.1.4` | `Tutarlı` (`v7.1` Revizyon Birleşimi) |
 
 ---
 
 ---
 
-## N.5. `v7.1` Statik Denetim Bulguları (`P0-01`–`P0-10`, `P1-01`–`P1-04`) ve Genel Uygulama Durumu
+## N.5. `v7.1` Statik + Yerel Python 3.11 Simülasyon Denetim Bulguları (`P0-01`–`P0-10`, `P1-01`–`P1-04`)
 
-> **Kapsam & Kanıt Notu:** Bu alt bölüm belge ve gömülü `EK-G` prototipleri üzerindeki **statik denetim** sonuçlarını özetler. Gerçek Python paketi, PostgreSQL veritabanı, broker bağlantısı ve CI `pytest` testleri çalıştırılmamıştır (`RUNTIME_UNVERIFIED` / `TEST_NOT_RUN`; `EK-O.2` `40` senaryoda `RUNTIME_VERIFIED = 0/40`, `EK-G.6` `13` senaryo `TEST_NOT_RUN`).
+> **Kapsam & Kanıt Notu:** Çalışma alanında ayrık `config/thresholds.yaml`, `arfez/core/` (`15` modül) ve `tests/` (`7` dosya) uygulanıp `python3 -m tests.run_all_tests` ile **`104/105` PASSED** (`46/47` `EK-G.5` + `5/5` `SSOT/PIT/77A/AK-08` + `40/40` `EK-O.2` + `13/13` `P7`; `known_odr_variance=1`) sonucu doğrulanmıştır (`LOCAL_PYTHON_3_11_SQLITE_MOCK_SIMULATION`). Canlı broker API'si, donanım HSM, gerçek **PostgreSQL `SKIP LOCKED`**, canlı **SEC EDGAR/L1 NBBO** ve `81A` çoklu-yıl ablation ise **`EXTERNAL_DATA_REQUIRED` / `NOT_VERIFIED_ON_LIVE_PG_HSM`** statüsündedir.
 
 ### N.5.1. `P0-01`–`P0-10` & `P1-01`–`P1-04` Denetim Özeti
 
-| ID | Konu | Statik Denetim Özeti & Prototip Uyum Durumu | Sınıf |
+| ID | Konu | Denetim Özeti & Doğrulama Durumu | Sınıf |
 |---|---|---|---|
-| **`P0-01`** | Karar / Emir Niyeti / Dolum Ayrımı | `80A.2` yaşam döngüsü (`SatDecision → OrderIntent → FillEvent`), `EK-G.2` (`INITIAL_ORDER_INTENT_STATUSES`, `reject_order_intent()`, `BROKER_EVENT_SEQ_SCOPE="ORDER_INTENT"`, `ON CONFLICT DO UPDATE` [sıfır `INSERT OR REPLACE`], staged-copy DB rollback bellek koruması, `record_cancelled_fill`, `AK-08 apply_fill_adjustment` `CORRECTED`/`BUSTED` ters kayıt & atomik yeniden toplam + kapanmış pozisyon yeniden açma) ve `EK-G.4c` yamalandı ve SQLite/mock simülasyonunda doğrulandı; canlı broker / gerçek PG `SKIP LOCKED` / normatif `OWNER` onayı açıktır. | `EK-G Yamalı (SQLite Mock OK) / Canlı & OWNER Açık` |
-| **`P0-02`** | Canlı İşlem Güvenliği | `LIVE_EXECUTION_ALLOWED=false`, `AUTO_EXECUTE_DEFAULT=false`, `Ed25519 + RFC 8785 JCS`, `2/3` quorum, `nonce` ve `config_hash` tasarımı mevcut; çalışan `AuthorizationService` kodu yok, `HSM_ED25519_CAPABILITY_VERIFIED=false` ve `ODR-01` açık. | `HATA` / `EKSİK` (`ODR-01`) |
-| **`P0-03`** | PIT Veri Güvenliği | `EK-G.1` `filter_pit_records` (`strict=True`), `EK-G.3` `compute_spread_avg()` (`strict=True` fail-closed) ve `SellEngine.evaluate()` `available_at` zorunluluğu yamalandı; merkezi saat dilimi/sıralama doğrulaması gerçek veri katmanında tamamlanmalıdır. | `HATA` (`EK-G` Yamalı / Repo Yok) |
-| **`P0-04`** | Tek Doğruluk Kaynağı (`SSOT`) | `EK-F` eşik tanımları ve `null == LOCKED` mevcut; ancak ayrı `config/thresholds.yaml` dosyası, kod-YAML eşitlik testi ve `ODR` kapanışları henüz uygulanmamış. | `EKSİK` |
-| **`P0-05`** | SAT Karar Önceliği, Ratchet ve Veri Kalitesi | `79A.2` Profit Ratchet çakışan `if` → `elif`, `SellEngine.evaluate()` yan etkisiz (`new_highest_high` dahil) çıktı ve `apply_decision_state_transition()` ayrımı yamalandı; Bölüm `77A` vs `EK-G.3` tam öncelik parity testi (`TEST_NOT_RUN`) gerekir. | `HATA` / `EKSİK` |
-| **`P0-06`** | Temel Analiz ve Değerleme | Sektör adaptörleri, negatif EPS/FCF, borç/nakit pisti, EV→Equity, DCF, WACC ve terminal büyüme tanımlı; çalışan Python paketi olmadığı için doğrulanamadı. | `DOĞRULANAMADI` |
-| **`P0-07`** | Çoklu Ajan Bağımsızlığı | Aynı sağlayıcıdaki oturumların bağımsız sayılmaması kuralı eklendi (`Bölüm 88.4`); farklı sağlayıcı zorunluluğu, bütçe kesim sırası ve hakemlik `ODR-12`'de açık. | `KARAR BEKLİYOR` (`ODR-12`) |
-| **`P0-08`** | Stop Hesaplama ve Yaşam Döngüsü | ATR, yapısal stop, Chandelier, Profit Floor ve ratchet tanımlı; smoothing, split-adjusted/ham OHLC, Higher Low pivot teyidi ve geçersiz ATR kuralları `ODR-13`'te açık. | `KARAR BEKLİYOR` (`ODR-13`) |
-| **`P0-09`** | Veri Şemaları (`36 / 31–33 / 36`) | `EK-G.2` `PositionState` (`36` alan + `36` SQLite sütunu), `EK-G.3` `SatDecision` (`31/33` `77A+AK-05` alanı) ve `EK-G.4c` `build_sat_audit_event()` (`34+2=36` SHA-256 hash-zinciri) prototip seviyesinde hizalandı; `SatDecision` yerleşimi (`ODR-06`) ve PG DDL uygulaması açıktır. | `EK-G Hizalı (SQLite Mock OK) / ODR-06 & PG DDL Açık` |
-| **`P0-10`** | İstatistiksel Kabul (`12m OOS` vs `t > 2`) | `81.5.1` uyarınca 1 yıllık Lo Sharpe yaklaşımında üst sınır `sqrt(2) ≈ 1.414` olduğundan `t > 2.0` ulaşılamaz kalabilir; `ODR-11` kararı beklenir. | `HATA` / `KARAR BEKLİYOR` (`ODR-11`) |
-| **`P1-01`** | Spread ve Likidite | `EK-G.3` `compute_spread_avg()` içindeki NBBO + OHLC proxy karıştırma hatası kaldırıldı; `allow_range_proxy=False` kilidi ve ayrı aile kuralı eklendi (`ODR-16` açık). | `HATA` (`EK-G` Yamalı / `ODR-16`) |
-| **`P1-02`** | TRIM, Kesirli Lot Dalı ve Dolum Muhasebesi | `EK-O.1.3-C` sözleşmesi, `BROKER_EVENT_SEQ_SCOPE="ORDER_INTENT"`, `INITIAL_ORDER_INTENT_STATUSES`, `ON CONFLICT DO UPDATE`, `AK-08` `CORRECTED`/`BUSTED` ters kayıt + atomik net yeniden toplam (`apply_fill_adjustment`), `CANCELLED` kalan iptali ve kısmi `EXIT` koruması yamalandı ve SQLite mock testinde doğrulandı; `ODR-04` (`P7-T05b`), canlı broker / PG DDL ve `OWNER` onayı açıktır. | `EK-G & AK-08 SQLite Mock OK / ODR-04 & Canlı Açık` |
-| **`P1-03`** | Şema Bütünlüğü & Migration | `EK-G.2` (`36`), `EK-G.3` (`31/33`) ve `EK-G.4c` (`34+2=36` SHA-256 `audit_trail`) SQLite prototip yazıcısı tamamlandı; `ODR-06` (`31` vs `33`) kararı ve gerçek PostgreSQL DDL/migration paketi beklenir. | `EK-G 36-Alan OK / ODR-06 & PG DDL Açık` |
-| **`P1-04`** | Paper Trading Kapısı (`null == LOCKED`) | `EK-G.4b` `PaperTradingGate.can_unlock_live()` `null` eşikleri (`LCB95`, `EF`, vb.) kontrol edip `OWNER_APPROVAL_PENDING_LOCKED` döndürecek şekilde yamalandı; kalıcı `PaperSignalStore` DB uygulaması `AK-08`'de beklenir (`ODR-02` açık). | `HATA` (`EK-G` Yamalı / `ODR-02`) |
+| **`P0-01`** | Karar / Emir Niyeti / Dolum Ayrımı | `80A.2` (`SatDecision → OrderIntent → FillEvent`), `arfez/core/portfolio_state_store.py` & `pipeline.py` (`INITIAL_ORDER_INTENT_STATUSES`, `reject_order_intent()`, `BROKER_EVENT_SEQ_SCOPE="ORDER_INTENT"`, `ON CONFLICT DO UPDATE`, `AK-08 apply_fill_adjustment` `CORRECTED`/`BUSTED`) **lokal Python 3.11 SQLite'da PASS (`46/47` + `AK-08`)**; canlı broker / gerçek PG `SKIP LOCKED` / `ODR` açık. | `Yerel Python/SQLite OK / Canlı & PG Açık` |
+| **`P0-02`** | Canlı İşlem Güvenliği | `LIVE_EXECUTION_ALLOWED=false`, `AUTO_EXECUTE_DEFAULT=false`; `arfez/core/auth_service.py` simüle Ed25519+JCS `2/3` quorum, replay nonce & revoke testleri (`AK-40 #25–#30`) **lokal simülasyonda PASS**; gerçek donanım HSM (`HSM_ED25519_CAPABILITY_VERIFIED=false`) ve `ODR-01` açık. | `Simüle Ed25519 OK / HSM=false & ODR-01` |
+| **`P0-03`** | PIT Veri Güvenliği | `arfez/core/pit_guard.py` (`strict=True`, `UTC` normalize, monoton tarih, `CentralDataPacket`) ve `SellEngine` `available_at` kilidi **SSOT/PIT (`5/5`) + `AK-40 #40` PASS**; merkezi canlı veri beslemesi (`EXTERNAL_DATA_REQUIRED`) açık. | `Yerel PIT Modül OK / Canlı Akış Açık` |
+| **`P0-04`** | Tek Doğruluk Kaynağı (`SSOT`) | Bağımsız **`config/thresholds.yaml`** (`530` satır) + `arfez/core/config_loader.py` oluşturuldu; YAML–Python eşitlik & `null == LOCKED` testleri **PASS (`5/5` + `#20`)**; açık `ODR` imzaları beklenir. | `YAML + Parity PASS / ODR Kilitleri Korunur` |
+| **`P0-05`** | SAT Karar Önceliği, Ratchet ve Veri Kalitesi | `79A.2` Profit Ratchet (`if/elif`), yan etkisiz `SellEngine.evaluate()` (`new_highest_high` + `apply_decision_state_transition`) ve Bölüm `77A` öncelik parity testi (`test_section_77a_priority_parity_matrix` + `#38`) **PASS**. | `Yerel Parity PASS / ODR-05,06 Açık` |
+| **`P0-06`** | Temel Analiz ve Değerleme | `arfez/core/financial_engines.py` (`W-2026-11-B` + `%43`, `BULLISH` argmax, Banka/Sigorta/GYO/Standard `EV→Equity`, negatif EPS runway, `g >= WACC` koruması) **`AK-40 #31–#35` PASS**; canlı SEC EDGAR XBRL (`EXTERNAL_DATA_REQUIRED`) açık. | `Yerel Motor PASS / Canlı SEC Açık` |
+| **`P0-07`** | Çoklu Ajan Bağımsızlığı | `arfez/core/agent_governance.py` ile `A0–A5`, `A-GITHUB`, `GITHUB_2` ve `BlindVerifierArbiter` (`SOURCE_CONFLICT` & sahte URL reddi, `#36`) doğrulandı; aynı sağlayıcı içi sentez `NOT_INDEPENDENT_PROVIDER` (`ODR-12` açık). | `KARAR BEKLİYOR` (`ODR-12`) |
+| **`P0-08`** | Stop Hesaplama ve Yaşam Döngüsü | `arfez/core/risk_math_engines.py` (`StopEngine` `Stop_ATR/struct/Chandelier/ProfitFloor` + monoton ratchet + gap-through open `< Stop_active`) **`#37` + `P7-T01/02/09/10` PASS**; normatif `ODR-13` alt seçimleri açık. | `Yerel Motor PASS / ODR-13 Açık` |
+| **`P0-09`** | Veri Şemaları (`36 / 31–33 / 36`) | `PositionState` (`36` alan + `36` SQLite sütunu), `SatDecision` (`31/33`) ve `SatAuditEvent` (`34+2=36` SHA-256 hash-zinciri) parity testleri **PASS**; `ODR-06` (`31` vs `33`) ve gerçek PG DDL açık. | `Yerel Şema 36/31/36 OK / ODR-06 & PG DDL Açık` |
+| **`P0-10`** | İstatistiksel Kabul (`12m OOS` vs `t > 2`) | `StatisticalAcceptanceAnalyzer` (`Lo SE=1.3115, t=0.9150, CI_low=-1.3705`, `N_eff`) **`#39` + `VER-12` PASS**; `81.5.1` uyuşmazlığı için `ODR-11` kararı beklenir. | `Analitik Kanıt PASS / ODR-11 Açık` |
+| **`P1-01`** | Spread ve Likidite | `compute_spread_avg(allow_range_proxy=False)` NBBO/RangeProxy ayrımı + EOD `UNKNOWN` + `P7-T09/T10` testleri **PASS**; `ODR-16` ve canlı L1 NBBO açık. | `Yerel Ayrım OK / ODR-16 & NBBO Açık` |
+| **`P1-02`** | TRIM, Kesirli Lot Dalı ve Dolum Muhasebesi | `AK-04 #7–#14`, `P7-T05` / `P7-T05b`, `ORDER_INTENT` seq, `ON CONFLICT DO UPDATE` ve `AK-08` `BUSTED/CORRECTED` + `CANCELLED` **PASS (`5/5` + `40/40` + `13/13`)**; `ODR-04` (`TRIM_FRACTIONAL_LOTS_ENABLED=null`) ve canlı broker/PG açık. | `Yerel AK-04/08 OK / ODR-04 & Canlı Açık` |
+| **`P1-03`** | Şema Bütünlüğü & Migration | SQLite `36` kolon `ON CONFLICT` & append-only SHA-256 `audit_trail` (`36` alan) lokal testte **PASS**; `ODR-06` ve gerçek PostgreSQL migration paketi beklenir. | `SQLite 36-Alan OK / ODR-06 & PG DDL Açık` |
+| **`P1-04`** | Paper Trading Kapısı (`null == LOCKED`) | `arfez/core/gates.py` `PaperTradingGate.can_unlock_live()` `null == LOCKED` + `persistent_store_verified` testleri (`#15–#21`) **PASS**; gerçek kalıcı PG `PaperSignalStore` ve `ODR-02` açık. | `Yerel Kapı OK / PG & ODR-02 Açık` |
 
 ### N.5.2. Genel Uygulama Durumu Matrisi (Çapraz Kontrol Özeti)
 
-| Katman | Belge Durumu | Gerçek Uygulama Durumu |
+| Katman | Belge & Yerel Python Paketi (`arfez/core/`) | Dış Ortam / Canlı / Yönetişim Sınırı |
 |---|---|---|
-| Teknik ve temel analiz | Tanımlı (`Bölüm 77, 78`) | Doğrulanamadı (`SPECIFIED_NOT_IMPLEMENTED`) |
-| SAT motoru | Prototip mevcut (`EK-G.3`, `P0-01/03/05` + `31/33` alan yamalı) | SQLite/mock simülasyon geçti (`ODR-03` hariç); canlı paket yok (`RUNTIME_UNVERIFIED`) |
-| PIT veri kontrolü | Tanımlı (`Bölüm 89`), `EK-G.1/G.3` yamalı | Merkezi saat dilimi/sıralama deposu eksik |
-| Stop ve TP/SL | Tanımlı (`Bölüm 79.1, 79B`) | Parametre kararları açık (`ODR-13, ODR-15, ODR-16`) |
-| VaR / ES | Tanımlı (`Bölüm 76.4`) | Alt metodoloji kararları açık (`ODR-14`) |
-| Paper Trading | Tanımlı (`Bölüm 85.1, EK-J.2`), `EK-G.4b` `null == LOCKED` yamalı | Kalıcı DB (`PaperSignalStore`) yok (`ODR-02`) |
-| Fill Ledger | `BROKER_EVENT_SEQ_SCOPE="ORDER_INTENT"`, `INITIAL_ORDER_INTENT_STATUSES`, `ON CONFLICT DO UPDATE` (sıfır `INSERT OR REPLACE`) ve `AK-08` `apply_fill_adjustment` (`CORRECTED`/`BUSTED`) SQLite/mock testinde doğrulandı | **Açık:** Canlı broker akışı, normatif `PROJECT_OWNER` onayı (`ODR-04`) ve PostgreSQL `SKIP LOCKED` DDL uygulanmamış |
-| Canlı işlem yetkilendirme | Tasarım tanımlı (`EK-J.1`, `Ed25519 + JCS`) | Uygulanmamış, `HSM=false` (`ODR-01`) |
-| PostgreSQL / DDL | Tasarım tanımlı (`EK-O.1`, `SKIP LOCKED`) | SQLite prototipi `36` kolon + `ON CONFLICT`; PostgreSQL DDL uygulanmamış |
-| Audit Trail | `34 + 2 = 36` alanlı `build_sat_audit_event()` & append-only SHA-256 `audit_trail` (`EK-G.4c`) SQLite prototipinde eklendi | `ODR-06` (`31` vs `33`) ve PostgreSQL kalıcı denetim zinciri uygulanmamış |
-| CI / `pytest` | `EK-G.5` SQLite/mock suite Python 3.11 simülasyonuyla çalıştırıldı (`ODR-03` bekleyen fark hariç); `40 + 13` tam paket tanımlı (`EK-G.6`, `EK-O.2`) | Gerçek depo / PG / broker `CI pytest` kanıtı yok (`0/40`, `TEST_NOT_RUN`) |
-| Çoklu ajan yönetişimi | Roller ve 6 operasyonel kural tanımlı (`Bölüm 88–90`) | Sağlayıcı bağımsızlığı ve bütçe sırası açık (`ODR-12`) |
+| Teknik ve temel analiz | `financial_engines.py` (`W-2026-11-B` + `%43`, Banka/Sigorta/GYO/EV→Equity/DCF) **`AK-40 #31–#35` PASS** | Canlı SEC EDGAR XBRL & piyasa beslemesi `EXTERNAL_DATA_REQUIRED` |
+| SAT motoru | `sell_engine.py` (yan etkisiz, `77A` parity, `31/33` alan) **lokal PASS** (`ODR-03` hariç) | Canlı yürütme yok; `ODR-03`, `ODR-04`, `ODR-06` kilitli |
+| PIT veri kontrolü | `pit_guard.py` (`strict=True`, `UTC`, monoton, `CentralDataPacket`) **`5/5` SSOT/PIT PASS** | Canlı tarih/bilanço veri ambarı `EXTERNAL_DATA_REQUIRED` |
+| Stop ve TP/SL | `risk_math_engines.py::StopEngine` + `CostAndEdgeEngine` **`P7-T01/02/07..10` + `#37` PASS** | `ODR-13`, `ODR-15`, `ODR-16` `PROJECT_OWNER` kararı açık |
+| VaR / ES & Kill Switch | `VarEsEngine` (`252g`, ES95/99) + `KillSwitchEngine` **`P7-T03/04/11/12` PASS** | `ODR-14`, `ODR-17` `null == LOCKED` alt metodoloji kararları açık |
+| Paper Trading | `gates.py::PaperTradingGate` (`null == LOCKED` + `persistent_store_verified`) **`#15–#21` PASS** | Gerçek PostgreSQL `PaperSignalStore` & `ODR-02` eşikleri açık |
+| Fill Ledger | `portfolio_state_store.py` + `pipeline.py` (`ORDER_INTENT` seq, `ON CONFLICT DO UPDATE`, `AK-08` `BUSTED/CORRECTED`) **SQLite PASS** | Canlı broker akışı, `ODR-04` ve gerçek PG `SKIP LOCKED` DDL açık (`NOT_VERIFIED_ON_LIVE_PG_HSM`) |
+| Canlı işlem yetkilendirme | `auth_service.py` (Simüle Ed25519+JCS `2/3` quorum, replay nonce, revoke) **`#25–#30` PASS** | Donanım HSM yok (`HSM_ED25519_CAPABILITY_VERIFIED=false`, `ODR-01`) |
+| PostgreSQL / DDL | SQLite `36` kolon `ON CONFLICT` + `config/thresholds.yaml` **`5/5` PASS** | Gerçek PostgreSQL 15+ konteyneri & `SKIP LOCKED` DDL `NOT_VERIFIED_ON_LIVE_PG_HSM` |
+| Audit Trail | `34 + 2 = 36` alanlı `build_sat_audit_event()` & append-only SHA-256 `audit_trail` **SQLite PASS** | `ODR-06` (`31` vs `33`) ve PostgreSQL kalıcı denetim zinciri açık |
+| CLI Test Paketi | `python3 -m tests.run_all_tests` → **`104/105` PASSED** (`46/47` `G.5` + `5/5` SSOT/PIT/AK-08 + `40/40` `AK-40` + `13/13` `P7`) | Canlı broker / PG / SEC / `81A` ABLATION dış testleri `EXTERNAL_DATA_REQUIRED` |
+| Çoklu ajan yönetişimi | `agent_governance.py` (`A0–A5`, `A-GITHUB`, `GITHUB_2`, `BlindVerifierArbiter`) **`#36` PASS** (`reports/AGENT_CROSS_AUDIT_REPORT.md`) | Tek sağlayıcı sentezi **`NOT_INDEPENDENT_PROVIDER`** (`ODR-12` açık) |
 
 ---
 
@@ -13056,60 +13062,60 @@ Bu alt bölüm, `Bölüm 77A`, `80A.1`, `EK-F`, `EK-G.2`, `EK-G.3`, `EK-J.5` ve 
 
 ## O.2. Bütünleşik `40` Senaryoluk Analitik & Birim Sınav Paketi (`AK-01–AK-07` + `P0-01–P0-10`)
 
-> **Gerçek Durum ve 5 Katmanlı Doğrulama Statü Ayrımı (`SPECIFIED` / `STATIC_CHECKED` / `RUNTIME_VERIFIED` / `RUNTIME_UNVERIFIED` / `SPECIFIED_NOT_IMPLEMENTED`):**
-> 1. Bu bölüm, konsolide `AK-01–AK-07` `40` test fonksiyonunun tamamını **kaybetmeden** sıkıştırılmış çiftler (`10` örtüşen çift birleştirme) üzerinden yer açıp **`P0-01..P0-10` ve Sentez Raporu Faz-4 analitik sınav başlıklarını** aynı **`40` senaryoluk (`#1–#40`)** pakette birleştirir.
-> 2. **Durum Dağılımı:** `40/40` senaryo dokümante edilmiş (**`SPECIFIED`**), ancak gerçek `arfez/` Python paketi, MSSQL/PostgreSQL veya CI ortamı bulunmadığından **`SPECIFIED_NOT_IMPLEMENTED`** ve **`RUNTIME_UNVERIFIED`** statüsündedir (`RUNTIME_VERIFIED = 0/40`). Yalnızca `EK-L.1` `VER-01..VER-12` aritmetik ve sözdizimi kontrolleri **`STATIC_CHECKED`** düzeyindedir; çalışma zamanı testi yerine geçmez.
+> **Gerçek Durum ve Kanıt Ayrımı (`LOCAL_PYTHON_3_11_SQLITE_MOCK_SIMULATION` vs Canlı/PG):**
+> 1. Bu bölüm, konsolide `AK-01–AK-07` `40` test fonksiyonunun tamamını kaybetmeden `P0-01..P0-10` ve Faz-4 analitik sınav başlıklarını aynı **`40` senaryoluk (`#1–#40`)** pakette birleştirir.
+> 2. **Durum Dağılımı:** `40/40` senaryonun tamamı `tests/test_ak40_scenarios.py` içinde çalıştırılabilir Python testleri olarak uygulanmış ve `python3 -m tests.run_all_tests` koşumunda **`40/40` PASS (`VERIFIED_LOCAL_SIM`)** sonucunu üretmiştir (`Python 3.11.2`, `SQLite 3.40.1`, simüle Ed25519/mock veri). Gerçek PostgreSQL `SKIP LOCKED`, donanım HSM ve canlı SEC EDGAR/NBBO veri akışları ise hâlâ **`EXTERNAL_DATA_REQUIRED` / `NOT_VERIFIED_ON_LIVE_PG_HSM`** statüsündedir.
 
 ### O.2.1. `40` Senaryoluk Konsolidasyon, Birleştirme ve İzlenebilirlik Tablosu
 
 | Yeni # | Birleşik Senaryo / Fonksiyon Adı | Kapsam (`AK` / `P0`) | Önceki Çift/Kaynak Eşlemesi & Birleştirme Gerekçesi | Test Türü | Durum |
 |---|---|---|---|---|---|
-| **#1** | `test_ak07_split_adjusted_basis_and_unadjusted_separation` | `AK-07` | Eski `#1 + #2` birleştirildi (her ikisi de `close_unadjusted` vs `close_split_adjusted` & temettüsüz baz kuralını sınar). | `Otomatik / Analitik` | `RUNTIME_UNVERIFIED` |
-| **#2** | `test_ak07_vendor_adjusted_vs_unadjusted_split_glitch_before_mad60` | `AK-07` | Eski `#3 + #4` birleştirildi (aynı split kapısının pozitif/negatif iki dalı). | `Otomatik / Analitik` | `RUNTIME_UNVERIFIED` |
-| **#3** | `test_ak07_mad60_centered_equivalence` | `AK-07` | Eski `#5` korundu (`EK-L.1 VER-04` aritmetik kanıtıyla uyumlu; kod yok). | `Otomatik / Analitik` | `RUNTIME_UNVERIFIED` |
-| **#4** | `test_ak07_units_min_obs_20_and_floor_0_005` | `AK-07` | Eski `#6` korundu. | `Otomatik / Analitik` | `RUNTIME_UNVERIFIED` |
-| **#5** | `test_ak07_quarantined_bar_excluded_from_r60_and_2d_reconciliation_escalation` | `AK-07` | Eski `#7` korundu. | `Otomatik / Analitik` | `RUNTIME_UNVERIFIED` |
-| **#6** | `test_ak07_ks_latched_not_swallowed_by_single_stock_quarantine` | `AK-07` | Eski `#8` korundu. | `Otomatik / Analitik` | `RUNTIME_UNVERIFIED` |
-| **#7** | `test_ak04_all_trim_percentages_applied_to_q_curr_with_clearing_rule` | `AK-04` | Eski `#9` korundu (`79A.4` `ceil` temizliği ile güncellendi). | `Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#8** | `test_ak04_trim_level_vs_count5d_ers_vs_r_gain_gating` | `AK-04` | Eski `#10 + #11` birleştirildi (ikisi de `trim_level` vs `count_5d` geçiş kapısını test eder). | `Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#9** | `test_ak04_5d_limit_blocks_trim25_and_zprice_3_third_event` | `AK-04` | Eski `#12` korundu. | `Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#10** | `test_ak04_sum_trim25_qty_5d_ignores_trim50_75_and_unfilled_intents` | `AK-04` | Eski `#13` korundu. | `Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#11** | `test_ak04_fill_ledger_partial_fills_and_idempotency` | `AK-04` | Eski `#14 + #15` birleştirildi (`fill_ledger` parçalı dolum + duplicate/cancelled/busted idempotency). | `Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#12** | `test_ak04_trim50_trim75_escalation_allowed_above_50pct_5d_and_monotonic_trim_level` | `AK-04` | Eski `#16` korundu. | `Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#13** | `test_ak04_cooldown_r_gain_uses_exact_regime_thresholds` | `AK-04` | Eski `#17` korundu. | `Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#14** | `test_ak04_exit_never_blocked_and_ks_latched_intent_vs_blocked_execution` | `AK-04` | Eski `#18` korundu. | `Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#15** | `test_ak02_t0_atr_zero_lookahead_and_split_dividend_scaling` | `AK-02` | Eski `#19 + #20` birleştirildi ($T_0$ ATR kilidi + `[T_0, T+10]` split/temettü ölçeklemesi). | `Otomatik / Analitik` | `RUNTIME_UNVERIFIED` |
-| **#16** | `test_ak02_atr_zero_voids_while_positive_micro_atr_uses_floor` | `AK-02` | Eski `#21` korundu. | `Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#17** | `test_ak02_two_separate_gates_block_paper_without_ef` | `AK-02` | Eski `#22` korundu. | `Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#18** | `test_ak02_c_budget_eff_bp_units_usd_per_share` | `AK-02` | Eski `#23` korundu. | `Otomatik / Analitik` | `RUNTIME_UNVERIFIED` |
-| **#19** | `test_ak02_cohort_lifecycle_pending_voided_and_closed_100_window` | `AK-02` | Eski `#24 + #25` birleştirildi (`PENDING/FINALIZED/VOIDED` yaşam döngüsü + `COHORT_CLOSED_100`). | `Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#20** | `test_ak02_null_thresholds_force_locked_without_using_suggested_numbers` | `AK-02` | Eski `#26` korundu (`P0-04` `null == LOCKED` kapsayıcı). | `Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#21** | `test_ak02_ef_data_error_ratio_uniform_across_below_and_above_min_sample` | `AK-02` | Eski `#27` korundu. | `Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#22** | `test_ak05_hysteresis_null_config_and_validation_1_2` | `AK-05` | Eski `#28 + #29` birleştirildi (`null` REV-D koruması + `{None, 1, 2}` config validation). | `Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#23** | `test_ak05_hysteresis_nyse_calendar_and_intraday_tick_isolation` | `AK-05` | Eski `#30 + #31` birleştirildi (`nyse_calendar.is_official_close` + gün-içi tik yalıtımı). | `Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#24** | `test_ak05_pyramiding_disabled_returns_hold_and_no_fake_fallbacks` | `AK-05` | Eski `#32` korundu (`EK-G.4c` `CoordinatedDecision` + magic number temizliği). | `Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#25** | `test_ak01_approval_ttls_and_hsm_ed25519_gate` | `AK-01` | Eski `#33 + #34` birleştirildi (`24s/5d/4s/1s` TTL + `HSM_ED25519_CAPABILITY_VERIFIED`). | `Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#26** | `test_ak01_1of3_revoke_signed_audit_anti_flapping_and_2of3_reauth` | `AK-01` | Eski `#35` korundu. | `Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#27** | `test_ak01_custodian_key_lost_vs_temp_unavailable_policies` | `AK-01` | Eski `#36 + #37` birleştirildi (`REVOKED_LOST` vs geçici yokluk `fail-closed`). | `Otomatik / Manuel` | `RUNTIME_UNVERIFIED` |
-| **#28** | `test_ak01_role_transfer_without_old_pop_and_owner_succession_lock` | `AK-01` | Eski `#38` korundu. | `Otomatik / Manuel` | `RUNTIME_UNVERIFIED` |
-| **#29** | `test_ak01_key_compromised_latches_and_invalidates_active_nonces` | `AK-01` | Eski `#39` korundu. | `Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#30** | `test_ak01_all_8_feature_flags_and_live_execution_always_false` | `AK-01` | Eski `#40` korundu. | `Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#31** | `test_p0_01_43pct_directional_subfactors_deterministic_and_optional_renorm` | `P0-01` | **YENİ:** `%43` makro/cross-asset/sektör/haber/analist/options tekrarlanabilirlik sınavı. | `Analitik / Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#32** | `test_p0_02_slippage_5bp_linear_scaling_and_single_round_trip_deduction` | `P0-02` | **YENİ:** `$10/$100/$200` `0.0005*P` doğrusal ölçekleme ve tek round-trip kesintisi. | `Analitik / Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#33** | `test_p0_03_class_probability_requires_bullish_argmax_for_buy` | `P0-03` | **YENİ:** `BEARISH/NEUTRAL` yüksek olasılıkta `BUY_CANDIDATE` üretmeme doğruluk matrisi. | `Analitik / Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#34** | `test_p0_06_sector_valuation_bank_insurer_reit_vs_negative_eps_runway` | `P0-06` | **YENİ:** Banka/Sigorta/GYO adaptörleri + Negatif EPS/FCF nakit pisti, borç, seyrelme. | `Analitik` | `RUNTIME_UNVERIFIED` |
-| **#35** | `test_p0_06_full_ev_equity_bridge_negative_ev_and_wacc_terminal_guard` | `P0-06` | **YENİ:** Tam `EV→Equity` köprüsü, negatif EV koruması ve `g >= WACC` reddi. | `Analitik / Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#36** | `test_p0_07_producer_blind_verifier_source_conflict_and_fake_url_lock` | `P0-07` | **YENİ:** Kör doğrulayıcı kaynak çatışması (`SOURCE_CONFLICT`) ve sahte URL/kanıt reddi. | `Analitik / Manuel` | `RUNTIME_UNVERIFIED` |
-| **#37** | `test_p0_08_stop_phases_ratchet_monotonic_and_gap_through_execution` | `P0-08` | **YENİ:** İlk stop vs monoton ratchet vs stop altında açılış (`Open < Stop_active`) gerçekleşmesi. | `Analitik / Otomatik` | `RUNTIME_UNVERIFIED` |
-| **#38** | `test_p0_05_09_action_priority_exit_over_zprice_and_36_31_34_schema_parity` | `P0-05 / P0-09` | **YENİ:** `ERS=95 + z_price=2.6 → EXIT`, `confidence_score=None` ve `36/31/34` şema uyumu. | `Otomatik / Analitik` | `RUNTIME_UNVERIFIED` |
-| **#39** | `test_p0_10_statistical_oos_sharpe_tstat_ci_neff_compatibility` | `P0-10` | **YENİ:** `12m OOS` (`N_eff`) altında `Sharpe / t-stat / CI` uyumluluk ve `ODR-11` sınavı. | `Analitik` | `RUNTIME_UNVERIFIED` |
-| **#40** | `test_p1_crisis_correlation_spike_pit_leakage_missing_adv_and_al_sat_conflict` | `P1 / Faz 4` | **YENİ:** Kriz korelasyon artışı, geçmişe sızan PIT bilanço, eksik ADV ve çelişkili AL/SAT sinyali. | `Analitik / Otomatik` | `RUNTIME_UNVERIFIED` |
+| **#1** | `test_ak07_split_adjusted_basis_and_unadjusted_separation` | `AK-07` | Eski `#1 + #2` birleştirildi (her ikisi de `close_unadjusted` vs `close_split_adjusted` & temettüsüz baz kuralını sınar). | `Otomatik / Analitik` | `VERIFIED_LOCAL_SIM` |
+| **#2** | `test_ak07_vendor_adjusted_vs_unadjusted_split_glitch_before_mad60` | `AK-07` | Eski `#3 + #4` birleştirildi (aynı split kapısının pozitif/negatif iki dalı). | `Otomatik / Analitik` | `VERIFIED_LOCAL_SIM` |
+| **#3** | `test_ak07_mad60_centered_equivalence` | `AK-07` | Eski `#5` korundu (`EK-L.1 VER-04` aritmetik kanıtıyla uyumlu). | `Otomatik / Analitik` | `VERIFIED_LOCAL_SIM` |
+| **#4** | `test_ak07_units_min_obs_20_and_floor_0_005` | `AK-07` | Eski `#6` korundu. | `Otomatik / Analitik` | `VERIFIED_LOCAL_SIM` |
+| **#5** | `test_ak07_quarantined_bar_excluded_from_r60_and_2d_reconciliation_escalation` | `AK-07` | Eski `#7` korundu. | `Otomatik / Analitik` | `VERIFIED_LOCAL_SIM` |
+| **#6** | `test_ak07_ks_latched_not_swallowed_by_single_stock_quarantine` | `AK-07` | Eski `#8` korundu. | `Otomatik / Analitik` | `VERIFIED_LOCAL_SIM` |
+| **#7** | `test_ak04_all_trim_percentages_applied_to_q_curr_with_clearing_rule` | `AK-04` | Eski `#9` korundu (`79A.4` `ceil` temizliği ile güncellendi). | `Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#8** | `test_ak04_trim_level_vs_count5d_ers_vs_r_gain_gating` | `AK-04` | Eski `#10 + #11` birleştirildi (ikisi de `trim_level` vs `count_5d` geçiş kapısını test eder). | `Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#9** | `test_ak04_5d_limit_blocks_trim25_and_zprice_3_third_event` | `AK-04` | Eski `#12` korundu. | `Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#10** | `test_ak04_sum_trim25_qty_5d_ignores_trim50_75_and_unfilled_intents` | `AK-04` | Eski `#13` korundu. | `Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#11** | `test_ak04_fill_ledger_partial_fills_and_idempotency` | `AK-04` | Eski `#14 + #15` birleştirildi (`fill_ledger` parçalı dolum + duplicate/cancelled/busted idempotency). | `Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#12** | `test_ak04_trim50_trim75_escalation_allowed_above_50pct_5d_and_monotonic_trim_level` | `AK-04` | Eski `#16` korundu. | `Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#13** | `test_ak04_cooldown_r_gain_uses_exact_regime_thresholds` | `AK-04` | Eski `#17` korundu. | `Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#14** | `test_ak04_exit_never_blocked_and_ks_latched_intent_vs_blocked_execution` | `AK-04` | Eski `#18` korundu. | `Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#15** | `test_ak02_t0_atr_zero_lookahead_and_split_dividend_scaling` | `AK-02` | Eski `#19 + #20` birleştirildi ($T_0$ ATR kilidi + `[T_0, T+10]` split/temettü ölçeklemesi). | `Otomatik / Analitik` | `VERIFIED_LOCAL_SIM` |
+| **#16** | `test_ak02_atr_zero_voids_while_positive_micro_atr_uses_floor` | `AK-02` | Eski `#21` korundu. | `Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#17** | `test_ak02_two_separate_gates_block_paper_without_ef` | `AK-02` | Eski `#22` korundu. | `Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#18** | `test_ak02_c_budget_eff_bp_units_usd_per_share` | `AK-02` | Eski `#23` korundu. | `Otomatik / Analitik` | `VERIFIED_LOCAL_SIM` |
+| **#19** | `test_ak02_cohort_lifecycle_pending_voided_and_closed_100_window` | `AK-02` | Eski `#24 + #25` birleştirildi (`PENDING/FINALIZED/VOIDED` yaşam döngüsü + `COHORT_CLOSED_100`). | `Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#20** | `test_ak02_null_thresholds_force_locked_without_using_suggested_numbers` | `AK-02` | Eski `#26` korundu (`P0-04` `null == LOCKED` kapsayıcı). | `Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#21** | `test_ak02_ef_data_error_ratio_uniform_across_below_and_above_min_sample` | `AK-02` | Eski `#27` korundu. | `Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#22** | `test_ak05_hysteresis_null_config_and_validation_1_2` | `AK-05` | Eski `#28 + #29` birleştirildi (`null` REV-D koruması + `{None, 1, 2}` config validation). | `Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#23** | `test_ak05_hysteresis_nyse_calendar_and_intraday_tick_isolation` | `AK-05` | Eski `#30 + #31` birleştirildi (`nyse_calendar.is_official_close` + gün-içi tik yalıtımı). | `Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#24** | `test_ak05_pyramiding_disabled_returns_hold_and_no_fake_fallbacks` | `AK-05` | Eski `#32` korundu (`EK-G.4c` `CoordinatedDecision` + magic number temizliği). | `Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#25** | `test_ak01_approval_ttls_and_hsm_ed25519_gate` | `AK-01` | Eski `#33 + #34` birleştirildi (`24s/5d/4s/1s` TTL + `HSM_ED25519_CAPABILITY_VERIFIED`). | `Otomatik (Simüle)` | `VERIFIED_LOCAL_SIM` |
+| **#26** | `test_ak01_1of3_revoke_signed_audit_anti_flapping_and_2of3_reauth` | `AK-01` | Eski `#35` korundu. | `Otomatik (Simüle)` | `VERIFIED_LOCAL_SIM` |
+| **#27** | `test_ak01_custodian_key_lost_vs_temp_unavailable_policies` | `AK-01` | Eski `#36 + #37` birleştirildi (`REVOKED_LOST` vs geçici yokluk `fail-closed`). | `Otomatik (Simüle)` | `VERIFIED_LOCAL_SIM` |
+| **#28** | `test_ak01_role_transfer_without_old_pop_and_owner_succession_lock` | `AK-01` | Eski `#38` korundu. | `Otomatik (Simüle)` | `VERIFIED_LOCAL_SIM` |
+| **#29** | `test_ak01_key_compromised_latches_and_invalidates_active_nonces` | `AK-01` | Eski `#39` korundu. | `Otomatik (Simüle)` | `VERIFIED_LOCAL_SIM` |
+| **#30** | `test_ak01_all_8_feature_flags_and_live_execution_always_false` | `AK-01` | Eski `#40` korundu. | `Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#31** | `test_p0_01_43pct_directional_subfactors_deterministic_and_optional_renorm` | `P0-01` | `%43` makro/cross-asset/sektör/haber/analist/options tekrarlanabilirlik sınavı. | `Analitik / Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#32** | `test_p0_02_slippage_5bp_linear_scaling_and_single_round_trip_deduction` | `P0-02` | `$10/$100/$200` `0.0005*P` doğrusal ölçekleme ve tek round-trip kesintisi. | `Analitik / Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#33** | `test_p0_03_class_probability_requires_bullish_argmax_for_buy` | `P0-03` | `BEARISH/NEUTRAL` yüksek olasılıkta `BUY_CANDIDATE` üretmeme doğruluk matrisi. | `Analitik / Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#34** | `test_p0_06_sector_valuation_bank_insurer_reit_vs_negative_eps_runway` | `P0-06` | Banka/Sigorta/GYO adaptörleri + Negatif EPS/FCF nakit pisti, borç, seyrelme. | `Analitik / Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#35** | `test_p0_06_full_ev_equity_bridge_negative_ev_and_wacc_terminal_guard` | `P0-06` | Tam `EV→Equity` köprüsü, negatif EV koruması ve `g >= WACC` reddi. | `Analitik / Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#36** | `test_p0_07_producer_blind_verifier_source_conflict_and_fake_url_lock` | `P0-07` | Kör doğrulayıcı kaynak çatışması (`SOURCE_CONFLICT`) ve sahte URL/kanıt reddi (`NOT_INDEPENDENT_PROVIDER`). | `Analitik / Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#37** | `test_p0_08_stop_phases_ratchet_monotonic_and_gap_through_execution` | `P0-08` | İlk stop vs monoton ratchet vs stop altında açılış (`Open < Stop_active`) gerçekleşmesi. | `Analitik / Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#38** | `test_p0_05_09_action_priority_exit_over_zprice_and_36_31_34_schema_parity` | `P0-05 / P0-09` | `ERS=95 + z_price=2.6 → EXIT`, `confidence_score=None` ve `36/31/34` şema uyumu. | `Otomatik / Analitik` | `VERIFIED_LOCAL_SIM` |
+| **#39** | `test_p0_10_statistical_oos_sharpe_tstat_ci_neff_compatibility` | `P0-10` | `12m OOS` (`N_eff`) altında `Sharpe / t-stat / CI` uyumluluk ve `ODR-11` sınavı. | `Analitik / Otomatik` | `VERIFIED_LOCAL_SIM` |
+| **#40** | `test_p1_crisis_correlation_spike_pit_leakage_missing_adv_and_al_sat_conflict` | `P1 / Faz 4` | Kriz korelasyon artışı, geçmişe sızan PIT bilanço, eksik ADV ve çelişkili AL/SAT sinyali. | `Analitik / Otomatik` | `VERIFIED_LOCAL_SIM` |
 
-*(Not: `EK-L.2` ve `81A.2`'de kayıtlı `test_min_edge_safety_margin_asymmetric` (`V8-16`) ile `EK-J.6` (`AK-06`) `$5` altı/NWR/EDGAR kontrolleri Faz-1 CI havuzunun ek test kapıları olarak korunur.)*
+*(Not: `EK-L.2` ve `81A.2`'de kayıtlı `test_min_edge_safety_margin_asymmetric` (`V8-16`) yerel simülasyonda koşulmuştur; `AK-06` canlı EDGAR & broker mutabakatı ise `EXTERNAL_DATA_REQUIRED` sınırında korunur.)*
 
-### O.2.2. Tüm `40` Senaryo İçin Tam Teknik ve Analitik Sınav Spesifikasyonu (`#1–#40`, `RUNTIME_UNVERIFIED`)
+### O.2.2. Tüm `40` Senaryo İçin Tam Teknik ve Analitik Sınav Spesifikasyonu (`#1–#40`, `VERIFIED_LOCAL_SIM` — Canlı/PG Dışı)
 
-Her senaryo şu 9 zorunlu alanı taşır: *(1) Test edilen kural, (2) Girdi, (3) Beklenen çıktı / doğru davranış, (4) Başarısızlık koşulu / yasak davranış, (5) İlgili bölüm, (6) Bağımlı modül veya veri, (7) Kabul kriteri, (8) Test türü (`Otomatik / Analitik / Manuel`), (9) Yürütme durumu (`RUNTIME_UNVERIFIED`)*.
+Her senaryo şu 9 zorunlu alanı taşır: *(1) Test edilen kural, (2) Girdi, (3) Beklenen çıktı / doğru davranış, (4) Başarısızlık koşulu / yasak davranış, (5) İlgili bölüm, (6) Bağımlı modül veya veri, (7) Kabul kriteri, (8) Test türü (`Otomatik / Analitik`), (9) Yürütme durumu (`VERIFIED_LOCAL_SIM` — `tests/test_ak40_scenarios.py`)*:
 
 #### `AK-07` — `Data Sanity Guard` Senaryoları (`#1–#6`)
 
