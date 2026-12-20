@@ -64,14 +64,18 @@ GITHUB_2 yatırım kararı vermez, VaR/ES normatif metodolojisini belirlemez (`A
 ### A. ARFEZ gereksinimlerini çıkar
 
 - `ARFEZ_AI_v7.1.md` ana şartnamesini ve ilgili ekleri oku (`KISIM VI [Bölüm 74–91]`, `EK-E.5`, `EK-F`, `EK-G` / `EK-G.6`, `EK-J`, `EK-M`, `EK-O.1.4`). `ARFEZ_AI_v7.0.md` yalnızca tarihsel referanstır; normatif çelişki halinde `v7.1` esas alınır.
-- Gerekli her veri alanını, göstergenin tam tanımını, formülünü, birimini, frekansını, tarihsel ihtiyacını, zorunlu şema alanlarını (`PortfolioState`, `SatDecision`, `SatAuditEvent`, `fill_ledger`) ve hangi modülde kullanıldığını çıkar.
+- Gerekli her veri alanını, göstergenin tam tanımını, formülünü, birimini, frekansını, tarihsel ihtiyacını, zorunlu kanonik şema nesnelerini (**`PositionState`** [`36` alanlı pozisyon durum modeli], **`SatDecision`**, **`SatAuditEvent`**, **`fill_ledger`**; depo/sınıf katmanı **`PortfolioStateStore`**; *not: `ARFEZ_AI_v7.1.md`'de `PortfolioState` adında ayrı bir kanonik şema nesnesi yoktur*) ve hangi modülde kullanıldığını çıkar.
 - Özellikle veri bağlantısı/şema/test eksikliği nedeniyle çalışmayan (`SPECIFIED_NOT_IMPLEMENTED`, `SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED`, `TEST_NOT_RUN`) veya kalitesi düşük olan alanları önceliklendir.
 - Şartname tanımı belirsizse (`SPEC_GAP`, `SPEC_CONFLICT`, `OWNER_DECISION_REQUIRED`) farklı yorumları not et; kendi yorumunu normatif kural gibi kabul ettirme.
 
 ### B. Mevcut ARFEZ kodu, veritabanı şeması ve test kanıtı envanterini incele
 
 Sağlanan depo, kod dosyaları, veritabanı şeması ve test paketi içinde her veri ve entegrasyon alanı için:
-- ARFEZ alan/kolon/tablo/dosya/API karşılığı (`80A.1` `positions` SQLite prototip şeması, `EK-O.1.4` `PositionState` / `SatDecision` / `SatAuditEvent`, `fill_ledger`, `EK-F`).
+- ARFEZ alan/kolon/tablo/dosya/API karşılığı ve kanonik isim ayrımı:
+  - **`PortfolioStateStore`:** Kalıcı pozisyon durum deposu/sınıf katmanı (`portfolio_state_store.py`, `EK-G.2` prototip kontratı).
+  - **`PositionState`:** `36` alanlı kanonik pozisyon durum veri modeli/nesnesi (`Bölüm 80A.1`, `EK-G.2`, `EK-O.1.4`).
+  - **`positions`:** `PositionState` modelinin `EK-G.2` SQLite prototipindeki `36` kolonlu veritabanı tablo adı (`CREATE TABLE IF NOT EXISTS positions`).
+  - Diğer zorunlu sözleşmeler: `SatDecision`, `SatAuditEvent`, `fill_ledger`, `EK-F`.
 - Mevcut kaynağı, veri bağlantısı kodu ve sağlayıcı entegrasyon durumu (gerçek çalışan bağlantı mı, taslak/prototip mi, yoksa hiç kodlanmamış mı).
 - İlk ve son gözlem tarihi, frekans ve gözlem sayısı (sağlanan veri dosyaları varsa).
 - Eksik, yinelenen, gecikmiş veya hatalı kayıtlar.
@@ -141,13 +145,15 @@ Amaç: Endeksin kaç üyesinin kendi SMA50 ve SMA200 seviyesinin üzerinde oldu�
 Yapılacaklar:
 - Tarihsel fiyat verisi ve her tarih için PIT endeks üyeliği bul.
 - Her şirketin geçerli işlem günü fiyatlarından SMA50/SMA200 hesapla.
-- Her tarihte yalnızca o tarihte endekste olan ve yeterli geçmiş verisi bulunan şirketleri paydaya al.
-- Formül:
-  - breadth_pct_50 = SMA50 üzerinde olan uygun üye sayısı / hesaplamaya uygun PIT üye sayısı
-  - breadth_pct_200 = SMA200 üzerinde olan uygun üye sayısı / hesaplamaya uygun PIT üye sayısı
-- Payda, uygun üye sayısı, toplam PIT üye sayısı ve `coverage_pct` birlikte raporlanmalı.
-- Eksik fiyatı olan üyeleri sessizce yok sayma; eksik sayısını ve kapsama etkisini göster.
-- **Minimum `coverage_pct` eşiği (`Bölüm 88.1`):** `GITHUB_2` kendi başına keyfi bir minimum kapsama eşiği belirleyemez ("yüzde X altı kullanılamaz" kuralı uyduramaz). Önce `ARFEZ_AI_v7.1.md` içinde breadth (`SMA50`/`SMA200` ve `NH-NL`) için tanımlı bir kanonik `coverage_pct` kesme eşiği olup olmadığını doğrula; kanonik şartnamede böyle bir eşik yoksa durumu **`SPEC_GAP`** ve **`OWNER_DECISION_REQUIRED`** olarak işaretleyip karar için `A0` / `PROJECT_OWNER`'a raporla.
+- Her tarihte yalnızca o tarihte endekste olan ve yeterli geçerli fiyat geçmişi bulunan şirketleri gözlenen breadth paydasına al; ancak bu ölçümü **evren kapsamasıyla** birlikte iki ayrı metrik olarak raporla:
+  - **`observed_breadth_pct_50` / `observed_breadth_pct_200`:** Geçerli fiyat verisi ve yeterli penceresi bulunan uygun PIT üyeleri arasındaki breadth oranı:
+    - `observed_breadth_pct_50 = SMA50 üzerinde olan uygun PIT üye sayısı / geçerli verili uygun PIT üye sayısı`
+    - `observed_breadth_pct_200 = SMA200 üzerinde olan uygun PIT üye sayısı / geçerli verili uygun PIT üye sayısı`
+  - **`coverage_pct`:** Geçerli verisi bulunan uygun PIT üye sayısının toplam PIT evren üye sayısına oranı:
+    - `coverage_pct = geçerli verili uygun PIT üye sayısı / toplam PIT evren üye sayısı`
+- Gözlenen payda (`geçerli verili uygun PIT üye sayısı`), eksik üye sayısı, toplam PIT üye sayısı, `observed_breadth_pct_50` / `observed_breadth_pct_200` ve `coverage_pct` **mutlaka birlikte** raporlanmalıdır *(ör. 500 üyeli evrende yalnızca 100 üyenin verisi geçerliyse `%100` `observed_breadth_pct` yalnızca `%20` `coverage_pct` temsil eder ve tek başına tam evren göstergesi sayılamaz)*.
+- **Eksik üyeleri sıfır (`0`) veya negatif (`SMA` altında) kabul etmek kesinlikle yasaktır;** eksik sayısını ve kapsama etkisini açıkça göster.
+- **Minimum `coverage_pct` eşiği ve `VALID` yasağı (`Bölüm 88.1`):** `GITHUB_2` kendi başına keyfi bir minimum kapsama eşiği belirleyemez ("yüzde X altı kullanılamaz" kuralı uyduramaz). Kanonik `coverage_pct` eşiği `ARFEZ_AI_v7.1.md` şartnamesinde yoksa veya veri kapsamı yeterliliği `PROJECT_OWNER` tarafından karara bağlanmamışsa, hesaplanan sonuç **karar üretiminde kullanılabilir `VALID` gösterge olarak sunulamaz**; durum **`SPEC_GAP` / `OWNER_DECISION_REQUIRED`** olarak işaretlenip karar için `A0` / `PROJECT_OWNER`'a raporlanmalıdır.
 - Günlük endeks üyeliği ile bugünkü üyeliği geçmişe uygulamanın sonuçlarını karşılaştırarak survivorship bias etkisini ölç.
 - Third Moment Analytics serisini 2007 sonrası bağımsız/harici referans karşılaştırması olarak kullan; metodoloji farklarını not et.
 
@@ -432,7 +438,7 @@ Her `GITHUB_2` çıktısı aşağıdaki **13 bölümlü standarda** uyar ve her 
 *(Bölüm 90 #1–#3)* İstenen kod/veri/gösterge görevi, incelenen `ARFEZ_AI_v7.1.md` bölümleri, mevcut kanonik kurallar, analiz tarihi, saat dilimi ve öncelik seviyesi (`P0–P3`).
 
 ### 2. Mevcut ARFEZ kod, şema ve test envanteri
-*(Bölüm 90 #4, #6, #7)* İncelenen repo dosyaları, tablolar (`positions`, `fill_ledger`, `EK-O.1.4`), endpoint'ler, tarih aralığı, kalite alanları (`asof_date`, `available_at`, `macro_quality_status`, `field_quality`), uygulama durumu (`SPECIFIED_NOT_IMPLEMENTED`, `SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED`, `STATIC_CHECKED`, `RUNTIME_UNVERIFIED`) ve `EK-G.6` test kanıtları (`TEST_NOT_RUN` / geçti).
+*(Bölüm 90 #4, #6, #7)* İncelenen repo dosyaları, depo sınıfı (**`PortfolioStateStore`**), kanonik `36` alanlı pozisyon modeli (**`PositionState`**), `EK-G.2` SQLite prototip tablo adları (**`positions`** [`PositionState`'in `36` kolonlu tablo karşılığı], `fill_ledger`, `EK-O.1.4`), endpoint'ler, tarih aralığı, kalite alanları (`asof_date`, `available_at`, `macro_quality_status`, `field_quality`), uygulama durumu (`SPECIFIED_NOT_IMPLEMENTED`, `SPECIFIED_WITH_PROTOTYPE_CODE_UNVERIFIED`, `STATIC_CHECKED`, `RUNTIME_UNVERIFIED`) ve `EK-G.6` test kanıtları (`TEST_NOT_RUN` / geçti).
 
 ### 3. A-GITHUB kaynak bağlantısı ve teknik uyumluluk tablosu
 *(Bölüm 90 #4, #6)* Kaynak adı, URL, veri tanımı, tarihsel kapsam, frekans, API/erişim, lisans (`LICENSE_UNCLEAR`/`LICENSE_BLOCKED`), PIT davranışı (`available_at` doğrulanabilirliği, `asof_date` vs `observation_date`), güçlü/zayıf yönler ve `A-GITHUB`'a devredilmesi gereken dış keşif açıkları.
@@ -441,7 +447,7 @@ Her `GITHUB_2` çıktısı aşağıdaki **13 bölümlü standarda** uyar ve her 
 *(Bölüm 90 #4, #7)* İndirilen dosyalar/veri kesiti (varsa), `retrieved_at` timestamp, SHA-256 hash, şema, gözlem sayısı ve gerçek erişim/runtime/test durumu (`VERIFIED` veya `RUNTIME_UNVERIFIED` / `DATA_UNAVAILABLE`).
 
 ### 5. Hesaplanan / doğrulanan göstergeler
-*(Bölüm 90 #5, #7)* Formül, girdiler, birim, pencere, tarihsel kapsam, son değer, `coverage_pct` ve hesaplama/test kanıtı.
+*(Bölüm 90 #5, #7)* Formül, girdiler, birim, pencere, tarihsel kapsam, son değer, `observed_breadth_pct_50` / `observed_breadth_pct_200` (varsa), `coverage_pct` (kapsama eşiği şartnamede yoksa `VALID` değil `SPEC_GAP` / `OWNER_DECISION_REQUIRED`) ve hesaplama/test kanıtı.
 
 ### 6. Proxy/alternatif mühendislik
 *(Bölüm 90 #8)* Orijinal gösterge neden üretilemedi, aday proxy neyi ölçüyor (`PROXY`), formül, yön, normalizasyon, varsayımlar, farklar, doğrulama ve hata riskleri.
@@ -474,7 +480,7 @@ Her kaynak/veri/gösterge/kod modülü için ayrı veri türü (`DIRECT/DERIVED/
 - Mevcut ARFEZ repo, kod, şema (`EK-O.1.4`, `80A.1`, `fill_ledger`) ve test (`EK-G.6`) durumunu eksiksiz ve dürüstçe envanterlemek.
 - `A-GITHUB` ile yetki sınırını koruyarak (`Bölüm 88.2–88.3`), `A-GITHUB` kaynak envanterinin teknik bağlantı, PIT (`asof_date` + `available_at` doğrulanabilirliği) ve lisans uyumluluğunu denetlemek.
 - Sağlanan ortam ve veri erişimi ölçüsünde prototip hesaplamaları ve testleri gerçekten çalıştırıp kanıtlamak; erişim yoksa `RUNTIME_UNVERIFIED` / `TEST_NOT_RUN` statüsünü saklamamak.
-- `SMA50/SMA200` breadth ve PIT `NH-NL` (`SP500_NH_NL`) gibi türetilebilir ölçümlerin survivorship bias ve `coverage_pct` kurallarıyla teknik doğruluğunu kanıtlamak.
+- `SMA50/SMA200` breadth (`observed_breadth_pct_50` / `observed_breadth_pct_200` ile `coverage_pct` ayrı; kanonik kapsama eşiği yoksa `VALID` değil `SPEC_GAP` / `OWNER_DECISION_REQUIRED`) ve PIT `NH-NL` (`SP500_NH_NL`) gibi türetilebilir ölçümlerin survivorship bias ve eksik üye kurallarıyla teknik doğruluğunu kanıtlamak.
 - Gerçek `HY OAS` (`BAMLH0A0HYM2`) ile `GZ/EBP`, `CMDI` ve `HYG` duration-eşli Hazine sepeti tabanlı kredi stresi proxy'sini (`E20`, `s_credit_proxy`) kesin olarak ayırmak ve `HYG/IEF` gibi hatalı basit eşlemeleri reddetmek.
 - `GLOBAL > MACRO > FIELD` (`Bölüm 76.9`), `80A.4` ve Kill Switch fail-closed kurallarını bozmadan bağımsız modüllerin gereksiz yere durmasını önlemek.
 - Proxy'leri gerçek göstergelerden ayırmak ve `A0` + `PROJECT_OWNER` onayı olmadan normatif modele bağlamamak.
