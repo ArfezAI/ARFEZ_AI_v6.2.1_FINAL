@@ -274,7 +274,7 @@ Her `DDMMYYYY_GEMINI.md` raporu `Bölüm 90` uyarınca aşağıdaki **13 bölüm
     "CASH_DEFAULT": "T-BILL_4W"
   },
   "macro_regime_assessment": {
-    "market_regime": "RISK_ON | NEUTRAL | TRANSITION | RISK_OFF | HIGH_VOLATILITY | CRISIS_STRESS | null",
+    "market_regime": null,
     "macro_quality_status": "VALID | DELAYED | STALE | MISSING | CONFLICT | INVALID | UNKNOWN",
     "macro_context_status": "VALID | WARNING | MISSING_OR_STALE",
     "macro_context_warning": [],
