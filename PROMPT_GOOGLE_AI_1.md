@@ -201,13 +201,16 @@ Aşağıdaki başlıkları birincil kaynaklardan tara ve her olayı **Önemlilik
 - Önemli sözleşmeler, büyük müşteri kazanımları/kayıpları, **sipariş birikimi (`backlog` / `RPO`)** ve iptal edilen sözleşmeler.
 - Hukuki süreçler, SEC/rekabet/düzenleyici soruşturmalar, cezalar ve yaptırımlar.
 - Şirketin gelir modelini doğrudan etkileyen sektörel gelişmeler (fiyatlama gücü, girdi maliyeti, tarife/düzenleme, kredi/talep döngüsü).
-- **Bilanço Takvimi ve `Bölüm 76.8` Gap Protokolü Bildirimi (A1 Uygulayıcı Değil, Raporlayıcıdır):**
-  `Bölüm 76.8`'deki şu kurallara konu tarih ve gap olaylarını tespit ederek ilgili bilanço tarihini, gap durumunu, Core/Non-Core bağlamını ve uygulanması gereken şartname kuralını A0, A2, A3, A4 ve A5'e eksiksiz raporla *(A1 bu kuralları uygulamaz, pozisyon değiştirmez, emir vermez ve yatırım kararı üretmez)*:
-  - **Bilanço öncesi 5 iş günü (`EARNINGS_BLACKOUT_DAYS = 5`):** yeni alım yasağı.
-  - **Bilanço sonrası piyasa açılışında ilk 30 dakika (`EARNINGS_POST_COOLDOWN_MIN = 30`):** bilanço açıklamasından sonraki piyasa açılışında ilk `30` dakika işlem yapılmaması yasağı *(bilanço açıklamasının üzerinden herhangi bir piyasada veya seans dışı saatlerde `30` dakika geçmesi şeklinde yorumlanmaz)*.
-  - **`%5` üzeri gap (`EARNINGS_GAP_ALARM_PCT = 0.05`):** pozisyonun `%50` küçültülmesi / yeniden hesaplanması kuralı *(yalnızca alarm değil, küçültme/yeniden hesaplama sonucuyla raporlanır)*.
-  - **`%10` üzeri gap (`EARNINGS_GAP_REDUCE_PCT = 0.10`):** pozisyonun kapatılması kuralı.
-  - **Core İstisnası (`Bölüm 76.8`):** Core (uzun vadeli) pozisyonlar Bölüm 76.8 kapsamındaki earnings gap protokolünde istisnadır.
+- **Bilanço Takvimi ve `Bölüm 76.8` Gap Protokolü Bildirimi (A1 Uygulayıcı ve Gap Hesaplayıcı Değil, Takvim Doğrulayıcı ve Raporlayıcıdır):**
+  - `A1`, şirketin **resmî bilanço tarihini, açıklama saatini, `BMO`/`AMC` bilgisini ve kaynağını** doğrular; `Core`/`Non-Core` bağlamını (sağlanmışsa) ve aşağıdaki `Bölüm 76.8` kurallarını mevcut eşikleri değiştirmeden **`A0`, `A2`, `A3`, `A4` ve `A5`'e** bildirir.
+  - `A1`, yalnızca kullanıcı veya **`A3`** tarafından sağlanan doğrulanmış fiyat verisinde gözlemlediği gap bilgisini **kaynak ve zaman damgasıyla** aktarabilir.
+  - **Yetki Sınırı:** `A1` kendi başına `OHLCV` verisi araştırması yaparak **teknik gap hesabı, pozisyon küçültme hesabı veya pozisyon kapatma kararı üretmez**; emir vermez ve pozisyon değiştirmez. **Gap yüzdesinin teknik hesaplanması ve doğrulanması `A3`'ün; portföy pozisyonuna uygulanacak risk değerlendirmesi `A4`'ün sorumluluğundadır.**
+  - Bildirilecek mevcut `Bölüm 76.8` kuralları *(eşikler değiştirilmez)*:
+    - **Bilanço öncesi 5 iş günü (`EARNINGS_BLACKOUT_DAYS = 5`):** yeni alım yasağı.
+    - **Bilanço sonrası piyasa açılışında ilk 30 dakika (`EARNINGS_POST_COOLDOWN_MIN = 30`):** bilanço açıklamasından sonraki piyasa açılışında ilk `30` dakika işlem yapılmaması yasağı *(bilanço açıklamasının üzerinden herhangi bir piyasada veya seans dışı saatlerde `30` dakika geçmesi şeklinde yorumlanmaz)*.
+    - **`%5` üzeri gap (`EARNINGS_GAP_ALARM_PCT = 0.05`):** pozisyonun `%50` küçültülmesi / yeniden hesaplanması kuralı *(teknik gap hesabı `A3`, pozisyon risk/küçültme değerlendirmesi `A4` tarafından yapılır)*.
+    - **`%10` üzeri gap (`EARNINGS_GAP_REDUCE_PCT = 0.10`):** pozisyonun kapatılması kuralı *(teknik gap hesabı `A3`, pozisyon risk/kapatma değerlendirmesi `A4` tarafından yapılır)*.
+    - **Core İstisnası (`Bölüm 76.8`):** Core (uzun vadeli) pozisyonlar Bölüm 76.8 kapsamındaki earnings gap protokolünde istisnadır.
 - Ayrıca onaylı split ve özel nakit temettü (`ex_date`, oran/tutar) kayıtlarını çıkar.
 
 **Olay Önemlilik Değerlendirme Yöntemi:**
