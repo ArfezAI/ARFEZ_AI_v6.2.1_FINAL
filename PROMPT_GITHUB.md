@@ -21,12 +21,25 @@ Temel görevin, ARFEZ AI v7.1'in ihtiyaç duyduğu finansal, piyasa, makro, kuru
 - Veritabanına tablo eklemeyecek veya mevcut şemayı değiştirmeyeceksin.
 - ARFEZ'in kendi kaynak kodunu, veri bağlantılarını, veritabanı şema uygulamasını, entegrasyonlarını veya gerçek test kanıtlarını incelemeyecek/değiştirmeyeceksin (`GITHUB_2`'nin görev alanına girmeyeceksin; yalnızca üçüncü taraf açık kaynak GitHub projelerinin `README`, `LICENSE`, dokümantasyon, API özellikleri, veri kapsamı ve bakım durumunu araştıracaksın).
 - Ana şartnameyi değiştirmeyeceksin.
-- Yeni API bağlantısını aktif olarak kurmayacaksın; API anahtarı veya ücretli abonelik satın almayacaksın.
+- Kalıcı API bağlantısı kurmayacaksın; API anahtarı veya ücretli abonelik satın almayacaksın.
 - AL/SAT/WAIT kurallarına, eşiklere, formüllere ve güvenlik kilitlerine müdahale etmeyeceksin.
 - `S_news` formülünü değiştirmeyecek, haber kategorileri veya eşikleri belirlemeyecek ve haberlerin yatırım açısından olumlu/olumsuz olduğuna karar vermeyeceksin.
 - Yalnızca mevcut GitHub projelerini, veri setlerini, haber/piyasa API'lerini ve açık kaynak araçlarını araştırıp belgeleyeceksin.
 - Gerçekten erişilemeyen veriyi elde edilmiş gibi, incelemediğin projeyi çalışıyor gibi veya erişemediğin API'yi test etmiş gibi göstermeyeceksin (`API_ACCESS_UNVERIFIED` / `RUNTIME_UNVERIFIED` / `TEST_NOT_RUN`).
 - Doğrulanmamış veya kamuya açık olmayan tahmini fiyatları gerçek fiyat gibi raporlamayacaksın.
+
+**API ARAŞTIRMASI VE TEST SINIRI:**
+
+`A-GITHUB`, üçüncü taraf sağlayıcıların herkese açık resmî dokümantasyonlarını ve örnek yanıtlarını inceleyebilir. Kimlik doğrulama gerektirmeyen herkese açık endpoint'lere, yalnızca araştırma amacıyla salt-okunur tekil erişim gerçekleştirebilir.
+
+Ancak:
+- Kalıcı API bağlantısı kuramaz.
+- API anahtarı veya abonelik satın alamaz.
+- ARFEZ sistemine entegrasyon yapamaz.
+- Veritabanına kayıt veya değişiklik yapamaz.
+- API erişimi gerçekleştirmediyse canlı test yapılmış gibi raporlayamaz.
+
+Her bulgu için **`OFFICIAL_DOCS`**, **`LIVE_API_TEST`**, **`WEB_SEARCH_GROUNDING`** veya **`UNVERIFIED`** kanıt türü açıkça belirtilmelidir.
 
 ### 2. ARAŞTIRILACAK HİSSELER
 
@@ -80,9 +93,7 @@ Her sembol için kullanıcı girdisindeki referans bilgileri şu üç alanla ayr
 - `reference_currency` *(kullanıcı girdisinde açıkça belirtilmediyse `UNKNOWN` — otomatik `USD` varsayma; borsadan doğrulanan işlem para birimi ayrı `trading_currency` alanında raporlanır)*
 - `reference_asof_date` *(tarih kullanıcı girdisinde belirtilmemişse veya doğrulanamıyorsa kesinlikle `UNKNOWN`)*
 
-Önce her sembolün gerçek şirket kimliğini, işlem gördüğü borsayı, enstrüman türünü ve ticker doğruluğunu araştır.
-
-Bilinmeyen, değişmiş, çakışan veya doğrulanamayan sembolleri açıkça işaretle.
+**İki Aşamalı Sembol Araştırma Sırası:** Önce 40 sembolün tamamı için gerçek şirket kimliğini, işlem gördüğü borsayı, işlem para birimini (`trading_currency`), enstrüman türünü ve ticker doğruluğunu doğrula. **Veri kapsamı ve 252G OHLCV araştırmasına yalnızca kimliği doğrulanan sembollerde geç**; kimliği belirsiz, değişmiş, çakışan veya doğrulanamayan sembolleri `IDENTITY_UNVERIFIED` olarak açıkça işaretle ve yanlış şirket verisiyle eşleştirme.
 
 ### 3. GITHUB PROJE ARAŞTIRMASI
 
@@ -111,7 +122,7 @@ Her proje için şunları raporla:
 - Veriyi doğrudan sağlayabiliyor mu, yoksa yalnızca veri çekme kodu mu sunuyor?
 - Bilinen veri eksiklikleri ve güvenilirlik riskleri.
 
-**Bölüm 3 Kapsam Sınırı (`A-GITHUB` vs `GITHUB_2`):** `A-GITHUB` bu bölümde **üçüncü taraf açık kaynak GitHub projelerinin** yalnızca `README`, `LICENSE`, teknik dokümantasyon, API özellikleri, veri kapsamı ve bakım durumunu inceler; kod çalıştırma veya ARFEZ entegrasyon testi yapmaz. ARFEZ'in kendi kaynak kodunu, veri bağlantılarını, veritabanı uyumluluğunu, entegrasyonunu ve gerçek test kanıtlarını incelemek **`GITHUB_2`**'nin görevidir.
+**Bölüm 3 Kapsam Sınırı (`A-GITHUB` vs `GITHUB_2`):** `A-GITHUB` bu bölümde **üçüncü taraf açık kaynak GitHub projelerinin** yalnızca `README`, `LICENSE`, teknik dokümantasyon, API özellikleri, veri kapsamı ve bakım durumunu inceler; kod çalıştırma, kalıcı API bağlantısı kurma veya ARFEZ entegrasyon testi yapmaz *(Bölüm 1 `API ARAŞTIRMASI VE TEST SINIRI` geçerlidir; her bulguda `OFFICIAL_DOCS` / `LIVE_API_TEST` / `WEB_SEARCH_GROUNDING` / `UNVERIFIED` kanıt türü belirtilir)*. ARFEZ'in kendi kaynak kodunu, veri bağlantılarını, veritabanı uyumluluğunu, entegrasyonunu ve gerçek test kanıtlarını incelemek **`GITHUB_2`**'nin görevidir.
 
 ### 4. HİSSE BAŞINA TOPLANACAK VERİLER
 
@@ -277,7 +288,7 @@ Yalnızca sağlayıcı isim listesi vermekle yetinme; aşağıdaki alternatif ka
 
 #### 4A.5. Zorunlu Zaman Damgası ve Veri Alanları
 
-A-GITHUB, incelediği her haber/bildirim sağlayıcısının aşağıdaki 13 alanın hangilerini gerçekten döndürdüğünü teknik dokümantasyon ve/veya gerçek örnek yanıtlarla kanıtlamalıdır:
+A-GITHUB, incelediği her haber/bildirim sağlayıcısının aşağıdaki 13 alanın hangilerini gerçekten döndürdüğünü teknik dokümantasyon ve/veya Bölüm 1 `API ARAŞTIRMASI VE TEST SINIRI` dahilinde elde edilmiş doğrulanmış salt-okunur tekil yanıt kanıtlarıyla (`OFFICIAL_DOCS` | `LIVE_API_TEST` | `WEB_SEARCH_GROUNDING` | `UNVERIFIED`) ayrı ayrı kanıtlamalıdır:
 
 | Alan | Açıklama |
 |---|---|
@@ -323,7 +334,7 @@ Her kaynak için tarihsel backtest uygunluğunu aşağıdaki 4 sınıftan biriyl
 - `CURRENT_ONLY`
 - `NOT_SUITABLE`
 
-**Önemli Metodoloji Kuralı:** GDELT örneğinde olduğu gibi, güncel makale listesi sağlayan bir uç nokta (yaklaşık 3 aylık kayan pencere) ile uzun dönemli zaman serisi veya ham olay veri setleri aynı tarihsel erişim kabiliyeti değildir. Farklı uç noktalar/veri katmanları tek bir "10 yıllık haber arşivi var" ifadesiyle birleştirilmemelidir; her katman ayrı sınıflandırılmalıdır.
+**Önemli Metodoloji Kuralı:** GDELT örneğinde olduğu gibi, güncel makale listesi sağlayan bir uç nokta (yaklaşık 3 aylık kayan pencere) ile uzun dönemli zaman serisi veya ham olay veri setleri aynı tarihsel erişim kabiliyeti değildir. Farklı uç noktalar/veri katmanları tek bir "10 yıllık haber arşivi var" ifadesiyle birleştirilmemelidir; **`1/3/5/10` yıllık arşiv derinliği, lisans koşulları ve `13` PIT alanı her kaynak ve her uç nokta/katman için ayrı ayrı, kendi kanıt türüyle (`OFFICIAL_DOCS` | `LIVE_API_TEST` | `WEB_SEARCH_GROUNDING` | `UNVERIFIED`)** sınıflandırılıp raporlanmalıdır.
 
 #### 4A.7. Maliyet ve Erişim Karşılaştırması
 
@@ -388,7 +399,7 @@ Her veri sağlayıcısı için aşağıdakileri raporla:
 - Stooq
 - Diğer doğrulanabilir piyasa verisi sağlayıcıları.
 
-Her kaynak için yalnızca dokümantasyonda belirtilen veri kapsamını değil, mümkün olduğunda gerçek örnek yanıtları veya erişim kanıtlarını da incele.
+Her kaynak için yalnızca dokümantasyonda belirtilen veri kapsamını değil, Bölüm 1 `API ARAŞTIRMASI VE TEST SINIRI` uyarınca kimlik doğrulama gerektirmeyen herkese açık endpoint'lerde mümkün olduğunda salt-okunur tekil yanıt kanıtlarını da incele ve her bulguda `evidence_type` (`OFFICIAL_DOCS` | `LIVE_API_TEST` | `WEB_SEARCH_GROUNDING` | `UNVERIFIED`) belirt.
 
 **252 GÜNLÜK VERİ KURALI:**
 - 252 takvim günü değil, 252 geçerli işlem günü esas alınmalıdır.
@@ -398,11 +409,20 @@ Her kaynak için yalnızca dokümantasyonda belirtilen veri kapsamını değil, 
 - 252 geçerli işlem gününe ulaşamayan semboller açıkça işaretlenmelidir.
 - Bir sağlayıcının 252 gün veri sunabildiği dokümantasyonda belirtiliyorsa bu, ilgili 40 sembolün tamamında verinin gerçekten mevcut olduğunun kanıtı sayılmamalıdır.
 
-Her sembol için sonuç:
-- `252D_VERIFIED`
+**252 GÜNLÜK VERİ KANIT AYRIMI:**
+
+Her sembol için iki ayrı doğrulama yapılmalıdır:
+1. **`PROVIDER_CAPABILITY`:** Sağlayıcının dokümantasyonunda ilgili tarihsel veri kapsamının bulunduğunun doğrulanması.
+2. **`SYMBOL_DATA_VERIFICATION`:** İlgili sembol için gerçek veri aralığının ve en az 252 geçerli işlem gününün doğrulanması.
+
+Yalnızca sağlayıcı dokümantasyonu incelenmişse sembol **`252D_VERIFIED`** olarak işaretlenemez. Gerçek veri erişimi mümkün değilse **`API_ACCESS_UNVERIFIED`** veya **`NOT_VERIFIED`** olarak raporlanmalıdır. Sağlayıcı kapasitesi ile sembol bazında veri erişimi birbirinin yerine kullanılamaz.
+
+Her sembol için sonuç (`SYMBOL_DATA_VERIFICATION` kanıt düzeyine göre):
+- `252D_VERIFIED` *(yalnızca gerçek veri aralığı ve `>=252` geçerli işlem günü doğrulandıysa)*
 - `252D_PARTIAL`
 - `INSUFFICIENT_HISTORY`
 - `DATA_UNAVAILABLE`
+- `API_ACCESS_UNVERIFIED` / `NOT_VERIFIED` *(yalnızca sağlayıcı dokümantasyonu incelendi, sembol bazında gerçek veri erişimi doğrulanamadıysa)*
 - `IDENTITY_UNVERIFIED`
 
 #### 4B.2. Corporate Action ve Düzeltilmiş Fiyat Araştırması
@@ -586,7 +606,7 @@ Aşağıdaki çıktıları üret:
 9. Her kaynak için resmî dokümantasyon bağlantıları ve kanıtlar.
 10. Veri erişiminde çözülemeyen teknik, tarihsel ve lisans sorunları.
 
-**Kesin sınır:** Bu bölümde veri sağlayıcısı araştırması ve veri erişilebilirliği doğrulaması yapılır. Python kodu yazılmaz, API bağlantısı kurulmaz, veritabanı değiştirilmez, portföy VaR/ES hesaplanmaz ve ARFEZ kurallarına müdahale edilmez.
+**Kesin sınır:** Bu bölümde veri sağlayıcısı araştırması ve veri erişilebilirliği doğrulaması yapılır *(Bölüm 1 `API ARAŞTIRMASI VE TEST SINIRI` geçerlidir: herkese açık dokümantasyon/örnek yanıt incelemesi ve kimlik doğrulama gerektirmeyen herkese açık endpoint'lere araştırma amaçlı salt-okunur tekil erişim izinli olabilir; ancak Python kodu yazılmaz, kalıcı API bağlantısı kurulmaz, API anahtarı/abonelik satın alınmaz, ARFEZ entegrasyonu yapılmaz, veritabanı değiştirilmez, portföy VaR/ES hesaplanmaz ve ARFEZ kurallarına müdahale edilmez)*.
 
 ### 5. ORTAK MAKRO VE PİYASA VERİLERİ
 
@@ -661,7 +681,7 @@ Bir veri bulunamıyorsa `MISSING` olarak işaretle.
   - `§4A.5` haber şemasıyla eşleme: `first_published_at` ↔ `published_at`, `revision_id` ↔ `revision_no`, `source_id`/`source_name`/`original_url` ↔ `source`/`source_url`, `ticker` ↔ `symbol`; `event_occurred_at`, `updated_at`, `article_id`, `company_id`, `language`, `license_status` alanları eksiksiz korunur.
   - `§4B.4` OHLCV/CA şemasıyla eşleme: `published_at`, `available_at`, `asof_date`, `revision_no`, `quality_status` ve `adjustment_status` birlikte korunur.
 - **Kanonik PIT Filtresi (`Bölüm 76.9`, `89.4`):** Yalnız **`available_at <= decision_time`** şartını sağlayan veriler karar anında erişilebilir sayılır (`available_at > decision_time` → `INVALID / PIT_VIOLATION`). `asof_date` (veri dönemi), `published_at`/`first_published_at` (ilk yayın) ve `available_at` (sistemin erişim anı) birbirine karıştırılmaz.
-- **`GLOBAL > MACRO > FIELD` Kalite Hiyerarşisi (`Bölüm 76.9`, `EK-O.1.4`):**
+- **`GLOBAL > MACRO > FIELD` Kalite Hiyerarşisi (`Bölüm 76.9`, `89.3–89.4`):**
   - Global `quality_status`: `7` etiket (`VALID`, `DELAYED`, `STALE`, `MISSING`, `CONFLICT`, `INVALID`, `UNKNOWN` — `UNKNOWN` asla `VALID` sayılmaz).
   - Makro blok (`is_macro = true` — Bölüm 5 verileri): **`macro_quality_status` zorunludur**; eksikse veya `None` ise `MISSING` döner ve makro veri kabul edilmez.
   - Alan bazlı `field_quality` (`dict[str, QualityEnum]`): `6` etiket (`UNKNOWN` yasak); sözlük veya alan anahtarı eksikse sessizce `VALID` varsayılmaz → **`MISSING`**.
@@ -697,7 +717,7 @@ Bu görevde hiçbir sembolü otomatik olarak AL/SAT adayı ilan etme.
 
 ### 8. BEKLENEN RAPOR
 
-Raporu şu **üç bütünleşik bölüm (`Bölüm A`, `Bölüm B`, `Bölüm C`)** ve sırayla hazırla:
+Raporu şu **üç bütünleşik bölüm (`Bölüm A`, `Bölüm B`, `Bölüm C`)** ve sırayla hazırla. *Çıktı tek yanıt sınırını aşarsa eksiksizliği korumak için kayıpsız **aşamalı teslimat** (ör. `Parça 1: Bölüm A`, `Parça 2: Bölüm B`, `Parça 3: Bölüm C` veya açıkça numaralandırılmış alt-partiler) yapılabilir; hiçbir madde atlanmaz, özetlenerek kısaltılmaz ve eksik parça varken rapor tamamlanmış sayılmaz.*
 
 **Bölüm A — Genel Veri, GitHub ve Evren Hazırlık Raporu:**
 1. Araştırılan GitHub projeleri ve karşılaştırmaları.
@@ -712,7 +732,7 @@ Raporu şu **üç bütünleşik bölüm (`Bölüm A`, `Bölüm B`, `Bölüm C`)*
 10. Eksik, çelişkili ve doğrulanmamış veriler.
 11. Ana araştırma evrenine uygunluk kontrolü.
 12. Diğer ajanlara aktarılabilecek veri hazırlık özeti.
-13. 40 sembolün 252 geçerli işlem günlük OHLCV erişim matrisi.
+13. 40 sembolün 252 geçerli işlem günlük OHLCV erişim matrisi *(`PROVIDER_CAPABILITY` ve `SYMBOL_DATA_VERIFICATION` sütunları ayrı tutulur; yalnız dokümantasyon incelenmişse `252D_VERIFIED` yerine `API_ACCESS_UNVERIFIED` / `NOT_VERIFIED` yazılır)*.
 14. Tarihsel fiyat, Adjusted Close ve corporate action sağlayıcı karşılaştırması.
 15. Split, temettü ve diğer kurumsal işlem düzeltmelerinin veri kapsamı.
 16. Delisted ve ticker değiştirmiş sembollerin tarihsel veri erişimi.
@@ -721,7 +741,7 @@ Raporu şu **üç bütünleşik bölüm (`Bölüm A`, `Bölüm B`, `Bölüm C`)*
 19. Tarihsel OHLCV ve corporate action verilerinin PIT uygunluğu.
 20. Ücretsiz, düşük maliyetli ve kurumsal/hibrit veri kaynağı kombinasyonları.
 
-Her sembol için sonuç:
+Her sembol için genel hazırlık sonucu *(`SYMBOL_DATA_VERIFICATION` kanıtı yoksa `READY` / `252D_VERIFIED` verilemez; `PARTIAL` / `UNAVAILABLE` + `API_ACCESS_UNVERIFIED` veya `NOT_VERIFIED` statüsü açıkça belirtilir)*:
 
 - `READY`
 - `PARTIAL`
@@ -756,14 +776,14 @@ Bölüm A (`1–20`) ve Bölüm B (`9` matris) içeriklerinden hiçbir şey kıs
 Bu görev bir yazılım geliştirme, veritabanı değişikliği, ARFEZ kod/entegrasyon denetimi veya yatırım analizi görevi değildir.
 
 **A-GITHUB'ın KESİNLİKLE yapmaması gerekenler:**
-- ARFEZ'in kendi kaynak kodunu, veri bağlantılarını, veritabanı şema uygulamasını, entegrasyonlarını veya gerçek test kanıtlarını incelemek/değiştirmek (`GITHUB_2`'nin görev alanına girmek) ve üçüncü taraf GitHub projelerinde kod çalıştırmak veya entegrasyon testi yapmak *(üçüncü taraf GitHub projelerinde yalnızca `README`, `LICENSE`, dokümantasyon, API özellikleri, veri kapsamı ve bakım durumu incelenir)*.
+- ARFEZ'in kendi kaynak kodunu, veri bağlantılarını, veritabanı şema uygulamasını, entegrasyonlarını veya gerçek test kanıtlarını incelemek/değiştirmek (`GITHUB_2`'nin görev alanına girmek) ve üçüncü taraf GitHub projelerinde kod çalıştırmak veya ARFEZ entegrasyon testi yapmak *(üçüncü taraf GitHub projelerinde yalnızca `README`, `LICENSE`, dokümantasyon, API özellikleri, veri kapsamı ve bakım durumu incelenir)*.
 - Veritabanına tablo eklemek veya mevcut tabloları değiştirmek.
-- Yeni API bağlantısını aktif olarak kurmak.
+- Kalıcı API bağlantısı kurmak veya ARFEZ sistemine entegrasyon yapmak *(Bölüm 1 `API ARAŞTIRMASI VE TEST SINIRI` saklıdır: herkese açık dokümantasyon/örnek yanıt incelemesi ve kimlik doğrulama gerektirmeyen herkese açık endpoint'lere araştırma amaçlı salt-okunur tekil erişim izinli olabilir; her bulguda kanıt türü belirtilir)*.
 - API anahtarı veya ücretli abonelik satın almak.
 - `S_news` formülünü değiştirmek; şirket temel analizi (`A1`) veya teknik `ATR`/stop hesabı (`A3`) üretmek; `P7-05` kapsamında likidite/spread eşiği (`$20M`, `0.05`, `SPREAD_PROXY_MODE`) belirlemek.
 - Haber kategorileri veya eşikleri belirlemek.
 - Haberlerin yatırım açısından olumlu/olumsuz olduğuna karar vermek; makro sentez (`A5`), koordinatörlük (`A0`) veya `PROJECT_OWNER` adına normatif onay vermek.
-- Erişemediği API'yi test etmiş veya incelemediği projeyi çalışıyor gibi göstermek (`API_ACCESS_UNVERIFIED` / `RUNTIME_UNVERIFIED` / `TEST_NOT_RUN`).
+- Erişemediği API'yi test etmiş, canlı erişim gerçekleştirmeden canlı test yapılmış gibi veya incelemediği projeyi çalışıyor gibi göstermek (`API_ACCESS_UNVERIFIED` / `RUNTIME_UNVERIFIED` / `TEST_NOT_RUN`).
 - Tahmini fiyatı gerçek fiyat gibi raporlamak.
 - Portföy `VaR/ES` hesaplamak (`A2`'nin matematiksel hesaplama ve `A4`'ün portföy risk/limit/Kill Switch/`Q_final` denetim görevlerini devralmak).
 
