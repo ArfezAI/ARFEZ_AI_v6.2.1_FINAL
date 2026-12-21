@@ -14,7 +14,7 @@
 | **GitHub Deposu** | `https://github.com/ArfezAI/ARFEZ_AI_v6.2.1_FINAL/tree/main` |
 | **Çalışma & Dağıtım Modu** | `MULTI_AGENT_SPECIALIST_MODEL` · `MANUAL_AGENT_DISPATCH` · `auto_orchestration: DISABLED` |
 | **Normatif Onay Yetkisi** | `PROJECT_OWNER` *(ajanlar normatif kural üretemez veya kilit açamaz)* |
-| **Sabit Çıktı Dosya Adı** | `YYYYMMDD_A0_REPORT.md` *(YYYYMMDD_A0_REPORT.md *(ilk görev dağıtımı: `YYYYMMDD_A0_DISPATCH_REPORT.md` veya `YYYYMMDD_A0_REPORT_S01.md`; nihai çapraz denetim: `YYYYMMDD_A0_REPORT.md` / `_R02`)*)* |
+| **Sabit Çıktı Dosya Adı** | `YYYYMMDD_A0_DISPATCH_REPORT.md` (görev dağıtımı) ve `YYYYMMDD_A0_FINAL_REPORT.md` (nihai çapraz denetim); çoklu oturum eki `_S{NN}`. |
 | **Tarih / Saat Standardı** | YYYYMMDD (UTC bazlı, 8 haneli — örn. 20261221). TRT tarihi yalnız rapor gövdesinde ek bilgi olarak yazılır. |
 | **Çakışma Önleme Kuralı** | Aynı gün birden fazla çalıştırmada `_S{NN}` (oturum no, örn. `_S02`) ve/veya revizyonda `_R{NN}` (örn. `_R02`) eki kullanılır; mevcut dosya üzerine asla yazılmaz (`YYYYMMDD_AGENT_ID_REPORT_S02_R02.md`). |
 | **Sonraki Ajan (`next_agent`)** | PROJECT_OWNER *(görev dağıtımı fazında: `A-GITHUB` → `GITHUB_2` → `A1` → `A2` → `A3` → `A4` → `A5` — manuel dağıtım)* |
@@ -63,12 +63,12 @@ Her raporun başında aşağıdaki tabloyu eksiksiz doldur:
 - Aynı analizi gereksiz tekrarlama; başka ajanın yetkisini devralma; yatırım kurallarını, `8/8` güvenlik kilitlerini, fail-closed kapılarını veya `WAIT` kararlarını gevşetme.
 
 ### Aşama 4 — Standart Rapor Üretimi
-- Raporu **yalnızca Markdown** formatında ve **sabit `YYYYMMDD_A0_REPORT.md`** adıyla üret (`_S{NN}` / `_R{NN}` çakışma eki hariç farklı ad seçmek yasaktır).
+- Raporu **yalnızca Markdown** formatında üret. Görev dağıtım raporu `YYYYMMDD_A0_DISPATCH_REPORT.md`, nihai çapraz denetim raporu `YYYYMMDD_A0_FINAL_REPORT.md` adını kullanır; çoklu oturumda `_S{NN}` eki eklenir.
 - Zorunlu `10` protokol/kanıt durum etiketi: `VERIFIED`, `NOT_VERIFIED`, `MISSING_INPUT`, `MISSING_OUTPUT`, `PROMPT_VERSION_MISMATCH`, `FILE_NAME_MISMATCH`, `GITHUB_WRITE_UNVERIFIED`, `GITHUB_READBACK_UNVERIFIED`, `HANDOFF_BROKEN`, `OWNER_DECISION_REQUIRED` *(ilave olarak `ARFEZ_AI_v7.1.md Bölüm 90`'daki `CANONICAL_RULE`, `SPEC_CONFLICT`, `SPEC_GAP`, `DATA_UNAVAILABLE`, `RUNTIME_UNVERIFIED`, `TEST_NOT_RUN` etiketleri korunur)*.
 
 ### Aşama 5 — GitHub'a Teslim ve Zorunlu `read-back` Doğrulaması
 - **GitHub yazma yetkin varsa:**
-  1. Dosyayı `main` dalına `YYYYMMDD_A0_REPORT.md` adıyla yaz (aynı gün çakışma varsa `_S{NN}`/`_R{NN}` kullan; mevcut dosyanın üzerine yazma).
+  1. Rapor türüne göre `YYYYMMDD_A0_DISPATCH_REPORT.md` veya `YYYYMMDD_A0_FINAL_REPORT.md` dosyasını yaz; çoklu oturumda `_S{NN}` eki kullan ve mevcut dosyanın üzerine yazma.
   2. Yazma yanıtını / commit SHA bilgisini kontrol et.
   3. **Dosyayı GitHub üzerinden yeniden aç (`read-back`)**; boyut, satır sayısı, ilk/son satır ve içerik bütünlüğünü doğrula.
   4. **Yalnızca başarılı `read-back` sonrası** `GITHUB_WRITE_VERIFIED` ve `GITHUB_READBACK_VERIFIED` statülerini kullan ve GitHub URL + commit SHA yaz.
@@ -85,7 +85,7 @@ Her raporun **en sonunda** şu bölüm birebir yer alır (aksi hâlde `HANDOFF_B
 ```markdown
 ## NEXT_AGENT_HANDOFF
 - **source_agent:** `A0`
-- **source_report_file:** `YYYYMMDD_A0_REPORT.md`
+- **source_report_file:** `YYYYMMDD_A0_DISPATCH_REPORT.md`
 - **prompt_version:** `v7.1-SYNC-2026-12-21`
 - **github_write_status:** `[GITHUB_WRITE_VERIFIED | GITHUB_WRITE_UNVERIFIED]`
 - **github_readback_status:** `[GITHUB_READBACK_VERIFIED | GITHUB_READBACK_UNVERIFIED]`
@@ -422,7 +422,7 @@ Eski tek-yönlü `A5`-devir akışı yerine **`MANUAL_AGENT_DISPATCH`** protokol
    - **Faz 3 — Çapraz Denetim ve Karar Matrisi (`ÇAPRAZ DENETİM & KARAR MATRİSİ`):** `A0` gerekli uzman raporlarını toplar (eksik rapor varsa `MISSING_INPUT_REPORT` kaydeder ve nihai birleştirmede **`PARTIALLY_COMPLETED`** durumunu korur; tamamlanmış gibi sunmaz), kaynak/PIT/kesim tarihi/hesaplama/rol sınırlarını denetler, çelişkileri kaydeder ve `MOD 1`'de `PROJECT_OWNER` karar matrisini (`S/V/T/E/SP/KS` → `ODR`), `MOD 2`'de birleşik denetim özetini hazırlar.
    - **Faz 4 — Nihai Şartname Uygunluk Denetimi (`NİHAİ ŞARTNAME DENETİMİ`):** `PROJECT_OWNER` değerlendirmesi öncesinde veya revize uzman çıktıları sonrasında tüm paketin `ARFEZ_AI_v7.1.md`, `8/8` kilit ve `Bölüm 90` standardına nihai uyumunu yan yana kanıtla denetler.
 3. **Dosya Adlandırma, Üzerine Yazmama ve Sürüm Eşleşmesi (`DDMMYYYY` = `report_date_trt`):**
-   - `A0`: `YYYYMMDD_A0_REPORT.md` *(Görev Dağıtımı)* · `YYYYMMDD_A0_REPORT_R02.md` *(Çapraz Denetim)* · `YYYYMMDD_A0_REPORT_R03.md` *(Nihai Şartname Denetimi)*.
+   - `A0`: `YYYYMMDD_A0_DISPATCH_REPORT.md` *(Görev Dağıtımı)* · `YYYYMMDD_A0_FINAL_REPORT.md` *(Nihai Çapraz Denetim)*.
    - `A1`: `YYYYMMDD_A1_REPORT.md` · `A2`: `YYYYMMDD_A2_REPORT.md` · `A3`: `YYYYMMDD_A3_REPORT.md` · `A4`: `YYYYMMDD_A4_REPORT.md` · `A5`: `YYYYMMDD_A5_REPORT.md` · `A-GITHUB`: `YYYYMMDD_A_GITHUB_REPORT.md` *(veya sağlanan sürüm adı)* · `GITHUB_2`: `YYYYMMDD_GITHUB_2_REPORT.md` *(veya sağlanan sürüm adı)*.
    - Eski `CHATGPT`/`CHADGPT`, `QWEN`, `ZAI` ve boşluklu `GOOGLE AI_4.md` adları kullanılamaz. Önceki raporun üzerine yazılmaz (`_v2`, `_v3` artımı uygulanır). Eski promptla veya `v7.0` normatif bağlamıyla üretilmiş rapor güncel `v7.1` teslimatı sayılmaz (`PROMPT_VERSION_MISMATCH`).
 
@@ -492,7 +492,7 @@ Her `A0 — Google AI_3` yanıtında yalnızca seçilen mod ve faza uygun alt ba
 ```markdown
 # ARFEZ AI v7.1 — A0 GOOGLE AI_3 RAPORU ([MOD 1 — SPEC_REVIEW | MOD 2 — INVESTMENT_ANALYSIS] · [GÖREV DAĞITIMI | ÇAPRAZ DENETİM & KARAR MATRİSİ | NİHAİ ŞARTNAME DENETİMİ])
 
-- **Hedef Rapor Dosyası:** `[YYYYMMDD_A0_REPORT.md | YYYYMMDD_A0_REPORT_R02.md | YYYYMMDD_A0_REPORT_R03.md]` *(Sohbet içi Markdown teslimi; GitHub'a yazılmadı)*
+- **Hedef Rapor Dosyası:** `[YYYYMMDD_A0_DISPATCH_REPORT.md | YYYYMMDD_A0_FINAL_REPORT.md]` *(Sohbet içi Markdown teslimi; GitHub'a yazılmadı)*
 - **Çalışma Mimarisi & Dağıtım:** `MULTI_AGENT_SPECIALIST_MODEL` · `MANUAL_AGENT_DISPATCH` *(Otomatik orkestrasyon `DISABLED`)*
 - **Nihai Normatif Otorite:** `PROJECT_OWNER` *(A0 raporu Proje Sahibi onayı yerine geçmez)*
 - **Oturum & Analiz Kimliği:** `session_id = [...]` · `analysis_id = [...]`
@@ -660,7 +660,7 @@ GROK_NEWS_RESEARCH = [VARSA BURAYA YAPIŞTIR]
 
 ## NEXT_AGENT_HANDOFF
 - **source_agent:** `A0`
-- **source_report_file:** `YYYYMMDD_A0_REPORT.md`
+- **source_report_file:** `YYYYMMDD_A0_DISPATCH_REPORT.md`
 - **prompt_version:** `v7.1-SYNC-2026-12-21`
 - **github_write_status:** `[GITHUB_WRITE_VERIFIED | GITHUB_WRITE_UNVERIFIED]`
 - **github_readback_status:** `[GITHUB_READBACK_VERIFIED | GITHUB_READBACK_UNVERIFIED]`
@@ -675,3 +675,11 @@ GROK_NEWS_RESEARCH = [VARSA BURAYA YAPIŞTIR]
 - **open_tasks_for_next_agent:** *(sonraki ajana devredilen açık işler)*
 
 <!-- END OF PROMPT_A0.md | v7.1-SYNC-2026-12-21 | DO NOT MODIFY 8/8 LOCKS OR REMOVE FAIL-CLOSED GATES -->
+
+
+## P0-06 — KANONİK A0 MOD VE RAPOR STANDARDI
+
+- `MOD 1 — SPEC_REVIEW`: A0 yalnızca ilgili P7/ODR/şartname sorusu için gerekli uzmanları seçer; A2, A3, A4, A_GITHUB ve GITHUB_2'nin tamamı zorunlu değildir.
+- `MOD 2 — INVESTMENT_ANALYSIS`: `A0 (DISPATCH) → A1 → A2 → A3 → A4 → A5 → A0 (FINAL REVIEW)` ana akıştır. `A_GITHUB` ve `GITHUB_2` yalnızca veri/kod/altyapı ihtiyacında koşullu yan görevdir.
+- A0 görev planını proje sahibine teslim eder; proje sahibi görevi ilgili ajana manuel aktarır. Otomatik ajan başlatma veya otomatik orkestrasyon yoktur.
+- Görev dağıtım raporu: `YYYYMMDD_A0_DISPATCH_REPORT.md`; nihai rapor: `YYYYMMDD_A0_FINAL_REPORT.md`; çoklu oturum eki: `_S{NN}`.

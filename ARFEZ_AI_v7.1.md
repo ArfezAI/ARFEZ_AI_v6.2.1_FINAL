@@ -12786,25 +12786,17 @@ Bu ek, `ARFEZ AI v7.0` şartnamesi oluşturulurken **fiilen çalıştırılan st
 
 Bu ek, **`ARFEZ_AI_v7.0.md`** (`DOCUMENT_VERSION = 7.0`, resmî sürüm tarihi `2026-12-08`, P0 revizyon tarihi `2026-12-11`; P0 yerel çalışma kopyası etiketi: `ARFEZ_AI_v7.0_11122026.md`) dosyasının oluşturulmasında kullanılan tarihsel kaynak sayımını, her bir kaynak dosyasının gerçek bölüm/içerik karşılaştırma sonuçlarını ve **güncel GitHub `main` dalı ağaç envanterinden (`21` dosya) ayrımını** kanıtsız genelleme yapmadan raporlar.
 
-## N.1. `v7.0` Konsolidasyonunda Kullanılan Tarihsel `24` Kaynak vs Güncel GitHub Envanteri (`21` Dosya)
+## N.1. `v7.0` Konsolidasyonunda Kullanılan Tarihsel `24` Kaynak vs P0 Onarım Dalı Envanteri (`24` Dosya)
 
-- **`v7.0` Konsolidasyonunda Kullanılan Tarihsel Girdi Kaynak Dosyası Sayısı:** **`24`**
-  *(Not: `24` sayısı geçmiş çalışma ortamındaki `v7.0` konsolidasyonunun tarihsel kaynak envanteridir; hedef çıktı belgesi olan `ARFEZ_AI_v7.0.md` girdi kaynak sayımına dahil değildir.)*
-- **Güncel GitHub `main` Dalı Dosya Ağacı Envanteri (`21` Dosya — Tarihsel `24` Kaynak İle Karıştırılmaz):**
-  - Ana şartname dosyaları (`v7.0` ve `v7.1`: `ARFEZ_AI_v7.0.md`, `ARFEZ_AI_v7.1.md`): **`2`**
-  - Prompt dosyaları: **`8`**
-  - Diğer dosyalar: **`11`**
-  - *(Açıklama: Güncel GitHub `main` dalında `21` dosya bulunmaktadır; tarihsel `24` kaynaklık çalışma envanteri ile aradaki fark, geçmiş çalışma ortamındaki `5` kaynağın GitHub'a ayrı dosya olarak aktarılmamış veya önceki çalışma envanterine özgü olmasından kaynaklanır. Bu iki sayım ayrı tutulur.)*
-- **İncelenen Tarihsel Kaynak Dosyası Sayısı (`v7.0` Konsolidasyon Tabanı):** **`24 / 24`** *(hiçbir kaynak yinelenerek iki kez sayılmamıştır)*.
-- **Çalışma Modeli Ayrımı (`v7.0` Tabanı → `v7.1` Geçişi):** Yukarıdaki `24` dosya sayımı **`v7.0` (`ARFEZ_AI_v7.0.md`)** konsolidasyonunda kullanılan tarihsel kaynak envanteridir (`7` bireysel ajan belgesi tarihsel köken, `8` `*_PROMPT.md` `AK-10` kapsamında sınıflandırılır). **`v7.1`** ile birlikte aktif çalışma mimarisi **`MULTI_AGENT_SPECIALIST_MODEL`** ve **`MANUAL_AGENT_DISPATCH`** (`A0..A5`, `A-GITHUB`, `GITHUB_2`; nihai yetki `PROJECT_OWNER`) olarak güncellenmiştir (`Bölüm 88`).
-- **Gerçek Karşılaştırma Sonuç Özeti (`v7.0` Tarihsel `24` Kaynak):**
-  - `TAM KORUNDU`: **`2`** (`GOOGLEAI_ARFEZ_AI_MASTER_SPEC_v6.2.1_REV-D.md`, `GOOGLEAI_ARFEZ_AI_REV-D_SON_TUTARLILIK_DENETIMI.md`)
-  - `DEĞİŞTİRİLDİ`: **`1`** (`ARFEZ_AI_v6.2.1_FINAL` — `REV-D` tarafından bilinçli güncellendi)
-  - `KISMEN KORUNDU`: **`13`** (`REV-D` değişiklik/açık konu/denetim belgeleri + konsolide AK raporu + `V8` envanteri + ajan kontrol raporu + `7` tarihsel köken belgesi — çekirdek karar/formüller korundu, tam anlatım/ham SQL/uzun senaryolar sentezlendi)
-  - `UYGULANAMAZ`: **`8`** (`8` adet `*_PROMPT.md` dosyası — `AK-10` kapsamında şartname gövdesine alınmadı)
-  - `DOĞRULANAMADI` *(Dış veri / runtime sınırı)*: Canlı SEC EDGAR XBRL, kullanıcı broker ekstresi (`AK-06`), gerçek `.py` CI testleri (`EK-G.5`), PostgreSQL `SKIP LOCKED` (`AK-09`) ve `81A` 4'lü walk-forward ablation (`EK-L.2`).
-
----
+- **`v7.0` Konsolidasyonunda Kullanılan Tarihsel Girdi Kaynak Dosyası Sayısı:** **`24`**. Bu sayı geçmiş konsolidasyon girdilerinin sayısıdır; GitHub depo dosya ağacı sayısıyla aynı kavram değildir.
+- **P0 onarım dalı dosya ağacı:** `p0-repair-2026-12-21` dalında P0 onarım dosyalarıyla birlikte **`24` dosya** bulunur. Bu sayı `main` dalının değil, onarım dalının envanteridir.
+- **P0 onarım dalı envanter dağılımı:**
+  - Şartnameler: **`2`** (`ARFEZ_AI_v7.0.md`, `ARFEZ_AI_v7.1.md`).
+  - Aktif ajan promptları: **`8`** (`PROMPT_A0.md`, `PROMPT_A1.md`, `PROMPT_A2.md`, `PROMPT_A3.md`, `PROMPT_A4.md`, `PROMPT_A5.md`, `PROMPT_GITHUB.md`, `PROMPT_GITHUB_2.md`).
+  - Diğer dosyalar: **`14`** (dokuz tarihsel rapor, arşiv README, v7.0 arşiv notu, prompt denetim raporu, prompt manifestosu ve P0 onarım nihai raporu).
+- **Başlangıç `main` envanteri:** P0 onarım dalı `52a51834fb4bdc218dcd64be94c8887a96237fe0` başlangıç commit'inden türetilmiştir. Bu commit'te `11` dosya vardı; P0 onarım dalında tarihsel dosyalar ve raporlar eklenerek envanter `24` dosyaya çıkarılmıştır.
+- **Tarihsel kaynak sayımı:** Tarihsel `24` konsolidasyon girdisi ile onarım dalındaki `24` dosya sayısı farklı kapsamları ifade eder; birbirinin yerine kullanılmamalıdır.
+- **İşletim modeli:** v7.1 aktif mimarisi `MULTI_AGENT_SPECIALIST_MODEL` ve `MANUAL_AGENT_DISPATCH` olarak kalır; nihai normatif yetki `PROJECT_OWNER`'dadır.
 
 ## N.2. Kaynak-Hedef İzlenebilirlik Tablosu (`v7.0` Konsolidasyonunda Kullanılan Tarihsel `24` Kaynak)
 

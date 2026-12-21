@@ -26,7 +26,7 @@
 |---|---|---|
 | Bağlayıcı Şartname | `ARFEZ_AI_v7.1.md` | ZORUNLU |
 | Güncel A-GITHUB Promptu | `PROMPT_GITHUB.md` | ZORUNLU |
-| A0 Görev Dağıtım Raporu | `YYYYMMDD_A0_REPORT.md *(veya `_S01`)*` | ZORUNLU |
+| A0 Görev Dağıtım Raporu | `YYYYMMDD_A0_DISPATCH_REPORT.md *(veya `_S01`)*` | ZORUNLU |
 
 ---
 

@@ -26,11 +26,17 @@
 |---|---|---|
 | Bağlayıcı Şartname | `ARFEZ_AI_v7.1.md` | ZORUNLU |
 | Güncel GITHUB_2 Promptu | `PROMPT_GITHUB_2.md` | ZORUNLU |
-| A0 Görev Dağıtım Raporu | `YYYYMMDD_A0_REPORT.md *(veya `_S01`)*` | ZORUNLU |
+| A0 Görev Dağıtım Raporu | `YYYYMMDD_A0_DISPATCH_REPORT.md *(veya `_S01`)*` | ZORUNLU |
 | A-GITHUB Raporu | `YYYYMMDD_A_GITHUB_REPORT.md` | ZORUNLU |
-| Kaynak Kodu & Testler | `arfez_repo/ (salt-okunur inceleme)` | ZORUNLU |
+| Kaynak Kodu & Testler | `arfez_repo_canonical_P0_05.zip` (zorunlu proje sahibi kod eki; içindeki tek kanonik kök `arfez_repo/`) | ZORUNLU |
 
 ---
+
+### 0.1.1. ZORUNLU KOD ZIP GİRDİSİ — FAIL CLOSED
+
+- Kod incelemesi için proje sahibinden `arfez_repo_canonical_P0_05.zip` eki zorunludur. ZIP içindeki tek kanonik kod kökü `arfez_repo/` olarak kabul edilir; `arfez_workspace/` ve `arfez_live/` alternatif kanonik kaynak değildir.
+- ZIP eki bu oturumda mevcut değilse kod dosyası erişimi `MISSING_INPUT` olarak işaretlenir; kod incelemesi, test doğrulaması veya kod tabanı hakkında PASS/VERIFIED iddiası üretilmez.
+- Bağlayıcı şartname her zaman GitHub `main/ARFEZ_AI_v7.1.md` üzerinden okunur. ZIP içindeki şartname kopyaları bağlayıcı değildir.
 
 ## 0.2. ZORUNLU ORTAK ÇALIŞMA PROTOKOLÜ (`6` AŞAMA — TÜM AJANLARDA BAĞLAYICI)
 
