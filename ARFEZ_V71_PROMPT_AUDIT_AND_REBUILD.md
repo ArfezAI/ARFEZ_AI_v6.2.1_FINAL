@@ -1,42 +1,75 @@
-# ARFEZ AI v7.1 — P0 DÜZELTME SONRASI DENETİM, ENVANTER VE PROMPT YENİDEN YAPILANDIRMA RAPORU
+# ARFEZ AI v7.1 — P0 ONARIM DALI DENETİM VE ENVANTER RAPORU
 
-> **Sürüm:** `v7.1-SYNC-2026-12-21-P0`
-> **Canlı GitHub `main` Baz Commit'i:** `9ab31a47a6d0` (`2026-12-21T07:03:40Z` — **`11` dosya**)
-> **Hedef Onarım Dalı:** `p0-repair-2026-12-21` (**`24` dosya**, yerel paket olarak hazırlandı)
-> **GitHub Yazma Durumu:** **`BLOCKED` / `GITHUB_WRITE_UNVERIFIED`** — Bu ortamda GitHub yazma yetkisi/token bulunmadığından onarım dalı henüz GitHub'a push **edilmemiştir**.
-> **Çalışma Modu:** `MANUAL_AGENT_DISPATCH` · `auto_orchestration: DISABLED` · **Nihai Otorite:** `PROJECT_OWNER`
+- **P0 onarım dalı:** `p0-repair-2026-12-21`
+- **Başlangıç main commit:** `52a51834fb4bdc218dcd64be94c8887a96237fe0`
+- **Bağlayıcı şartname:** `ARFEZ_AI_v7.1.md` (yalnızca EK-N.1 envanteri bu dalda güncellendi).
+- **Çalışma modeli:** `MULTI_AGENT_SPECIALIST_MODEL` · `MANUAL_AGENT_DISPATCH` · `auto_orchestration=DISABLED`.
+- **Nihai yetki:** `PROJECT_OWNER`.
 
-> **Eski İfade Düzeltme Notu (P0-03):** Önceki sürümde yer alan **`19` dosyalık envanter** ve *"9 tarihsel rapor zaten korunuyor"* ifadeleri artık **geçersizdir** (tarihsel kayıt olarak kapatıldı). `9ab31a47a6d0` itibarıyla canlı `main` dalında **`11` dosya** kalmış, 9 tarihsel rapor (`cba8822e...`) ve `ARFEZ_AI_v7.0.md` (`302a469f...`) silinmişti.
+## 1. P0 Onarım Dalı Dosya Envanteri
 
-## 1. Gerçek Canlı `main` (`11` Dosya) vs P0 Onarım Dalı Hedefi (`24` Dosya)
-| Kategori | Canlı `main` (`9ab31a47a6d0`) | P0 Onarım Hedefi (`24`) | Dosyalar |
-|---|---:|---:|---|
-| Bağlayıcı & Tarihsel Şartnameler | `1` | `3` | `ARFEZ_AI_v7.1.md`, `ARFEZ_AI_v7.0.md`, `ARFEZ_AI_v7.0_ARCHIVE_NOTE.md` |
-| Aktif Ajan Promptları | `8` | `8` | `PROMPT_A0.md`–`PROMPT_A5.md`, `PROMPT_GITHUB.md`, `PROMPT_GITHUB_2.md` |
-| Yönetişim / Denetim / Onarım / Arşiv README | `2` | `4` | `PROMPT_MANIFEST.json`, `ARFEZ_V71_PROMPT_AUDIT_AND_REBUILD.md`, `20261221_P0_REPAIR_FINAL_REPORT.md`, `archive/historical_reports/README.md` |
-| Tarihsel Raporlar Arşivi (`archive/historical_reports/`) | `0` | `9` | `cba8822e…` commit'inden byte-for-byte geri yüklenen 9 tarihsel rapor |
-| **TOPLAM** | **`11`** | **`24`** | **`3 + 8 + 4 + 9 = 24`** |
+Bu dalın hedef envanteri **24 dosyadır**: 2 şartname, 8 aktif prompt ve 14 diğer dosya.
 
-## 2. Geri Yükleme ve `GITHUB_2` Kod Erişim Durumu
-- **P0-01:** 9 tarihsel rapor `archive/historical_reports/` altına `cba8822e97b2767acd1f1f383c1dd4ac28b3cd57` commit'inden birebir geri yüklendi (`9/9` Git blob SHA-1 eşleşti).
-- **P0-02:** `ARFEZ_AI_v7.0.md` `302a469f59b9aee86e951b4cac0b0ac8eb5e71dd` commit'inden (`971,731` B, Git blob `c35f106f2deb05b1498ce7d619b1e1e5d04ad4de`) birebir geri yüklendi.
-- **P0-05 (`GITHUB_2` — Yöntem B):** `arfez_repo/` tek kanonik kod köküdür ve **zorunlu ZIP eki** olarak sağlanır; ZIP yoksa `MISSING_INPUT` ile durulur; şartname her zaman GitHub `main`'deki güncel `ARFEZ_AI_v7.1.md`'dir.
+| Kategori | Adet | İçerik |
+|---|---:|---|
+| Şartnameler | 2 | `ARFEZ_AI_v7.0.md`, `ARFEZ_AI_v7.1.md` |
+| Aktif ajan promptları | 8 | A0–A5, A_GITHUB, GITHUB_2 |
+| Diğer | 14 | 9 tarihsel rapor + arşiv README + v7.0 arşiv notu + denetim raporu + manifest + P0 final raporu |
 
-## 3. Güncel Ajan Çalışma Modeli (`MOD 1` / `MOD 2` · `MANUAL_AGENT_DISPATCH`)
-- **`MOD 1 — SPEC_REVIEW`:** `A0` ihtiyaca göre seçici olarak `A2`, `A3`, `A4`, `A_GITHUB`, `GITHUB_2` ajanlarını görevlendirir (tüm ajanlar zorunlu değildir).
-- **`MOD 2 — INVESTMENT_ANALYSIS`:** Ana zincir: **`A0 (DISPATCH) → A1 → A2 → A3 → A4 → A5 → A0 (FINAL REVIEW)`**. `A_GITHUB` ve `GITHUB_2` yalnızca gerektiğinde **koşullu yan görevdir**.
-- **`A0` Rapor Adlandırması:** `YYYYMMDD_A0_DISPATCH_REPORT.md` / `YYYYMMDD_A0_FINAL_REPORT.md` (çoklu oturumda `_S01`).
+Başlangıç `main` ağacında 11 dosya bulunuyordu. P0 onarım dalında 13 yeni dosya eklenerek hedef 24 dosyaya ulaşıldı. `main` henüz değiştirilmemiştir.
 
-| Ajan | Prompt | Sabit Çıktı | Boyut | SHA-256 | Sonraki |
-|---|---|---|---|---|---|
-| `A0` | `PROMPT_A0.md` | `YYYYMMDD_A0_DISPATCH_REPORT.md | YYYYMMDD_A0_FINAL_REPORT.md` | `94,040` B | `3a8fafa85828dc93…` | `MOD 1: selected specialist | MOD 2: A1 (or PROJECT_OWNER after FINAL)` |
-| `A_GITHUB` | `PROMPT_GITHUB.md` | `YYYYMMDD_A_GITHUB_REPORT.md` | `63,108` B | `98522806557c91a3…` | `GITHUB_2 (conditional) or A0 / PROJECT_OWNER` |
-| `GITHUB_2` | `PROMPT_GITHUB_2.md` | `YYYYMMDD_GITHUB_2_REPORT.md` | `65,600` B | `9d0aeecbe11823ed…` | `A0 / PROJECT_OWNER (conditional return to chain)` |
-| `A1` | `PROMPT_A1.md` | `YYYYMMDD_A1_REPORT.md` | `101,522` B | `382ca6ad88d565b9…` | `A2` |
-| `A2` | `PROMPT_A2.md` | `YYYYMMDD_A2_REPORT.md` | `77,488` B | `5bd1f40bd39a609c…` | `A3` |
-| `A3` | `PROMPT_A3.md` | `YYYYMMDD_A3_REPORT.md` | `64,612` B | `d873c23b70ecafde…` | `A4` |
-| `A4` | `PROMPT_A4.md` | `YYYYMMDD_A4_REPORT.md` | `85,604` B | `c6ffda47663f82ef…` | `A5` |
-| `A5` | `PROMPT_A5.md` | `YYYYMMDD_A5_REPORT.md` | `55,939` B | `9005cd2e1ecb6eff…` | `A0_FINAL_REVIEW (YYYYMMDD_A0_FINAL_REPORT.md)` |
+## 2. P0-01 — Dokuz Tarihsel Rapor
 
-## 4. Değişmez Kilitler (8/8 Korundu)
-`LIVE_EXECUTION_ALLOWED=false` · `AUTO_EXECUTE_DEFAULT=false` · `PHASE_1_CORE_ONLY=true` · `ENABLE_PYRAMIDING=false` · `ENABLE_ASYMMETRIC_TPSL=false` · `ENABLE_CAPITAL_ROTATION=false` · `ENABLE_S_VOLUME_INST=false` · `ENABLE_S_VALUATION=false` · `null == OWNER_APPROVAL_PENDING == LOCKED` · `ODR-01..ODR-18` değişmedi.
+Dokuz rapor `cba8822e97b2767acd1f1f383c1dd4ac28b3cd57` tarihsel commit ağacından `archive/historical_reports/` altına geri yüklenmiştir. Her dosyanın kaynak Git blob SHA'sı, GitHub read-back aşamasında birebir karşılaştırılmalıdır.
+
+## 3. P0-02 — v7.0 Şartnamesi
+
+`ARFEZ_AI_v7.0.md`, `302a469f59b9aee86e951b4cac0b0ac8eb5e71dd` commit'inden geri yüklenmiştir. Kaynak blob SHA: `c35f106f2deb05b1498ce7d619b1e1e5d04ad4de`. v7.1 tek bağlayıcı şartname olarak kalır. Açıklama `ARFEZ_AI_v7.0_ARCHIVE_NOTE.md` dosyasındadır.
+
+## 4. P0-03 — Denetim Raporu
+
+Eski 19/21 dosya envanter iddiaları güncel envanter gibi kullanılmaz. Başlangıç `main` ağacındaki 11 dosya ile onarım dalındaki 24 dosyalık hedef ağaç birbirinden ayrılmıştır.
+
+## 5. P0-04 — EK-N.1
+
+`ARFEZ_AI_v7.1.md` içinde yalnızca EK-N.1 envanter bölümü onarım dalının 24 dosyalık yapısına göre güncellenmiştir. Yatırım formülleri, eşikler, ODR kayıtları ve güvenlik kilitleri değiştirilmemiştir.
+
+## 6. P0-05 — GITHUB_2 Kod Girdisi
+
+Dokümantasyon deposu kod tabanını içermediğinden Yöntem B uygulanmıştır. `PROMPT_GITHUB_2.md`, `arfez_repo_canonical_P0_05.zip` ekini zorunlu kılar. ZIP mevcut değilse GITHUB_2 `MISSING_INPUT` ile durur; kod incelemesi yapılmış gibi PASS/VERIFIED iddiası üretemez. ZIP içindeki eski şartname kopyaları bağlayıcı değildir; güncel v7.1 şartnamesi GitHub `main` üzerinden okunur.
+
+**Sınır:** 44 dosyalık kod ZIP'i bu oturumda mevcut olmadığından yeniden üretilmemiştir. Kod incelemesi ZIP sağlanana kadar bloke kalır.
+
+## 7. P0-06 — A0 MOD 1 / MOD 2 ve Rapor Adlandırması
+
+- MOD 1 — SPEC_REVIEW: A0 ihtiyaca göre uzman seçer; tüm uzmanlar zorunlu değildir.
+- MOD 2 — INVESTMENT_ANALYSIS: `A0 (DISPATCH) → A1 → A2 → A3 → A4 → A5 → A0 (FINAL REVIEW)`.
+- `A_GITHUB` ve `GITHUB_2` yalnızca koşullu yan görevlerdir.
+- A0 görev planını proje sahibine verir; proje sahibi görevi manuel aktarır. Otomatik orkestrasyon kapalıdır.
+- Görev dağıtım raporu: `YYYYMMDD_A0_DISPATCH_REPORT.md`.
+- Nihai rapor: `YYYYMMDD_A0_FINAL_REPORT.md`.
+- Çoklu oturum eki: `_S{NN}`.
+- Sekiz prompt dosyasındaki A0 görev raporu girdileri yeni dağıtım adıyla uyumlu hâle getirilmiştir.
+
+## 8. Prompt Doğrulama Sınırı
+
+Bu onarım statik metin ve görev akışı tutarlılığını düzeltir. Canlı ajan çalıştırması veya bağımsız model doğrulaması değildir. Önceki `17/17` kontrol ifadesi canlı uçtan uca test kanıtı olarak kabul edilmemelidir. Manifestte yeni prompt SHA-256 ve boyut alanları yeniden hesaplanmadığından `null` olarak işaretlenmiştir.
+
+## 9. Güvenlik ve Normatif Değişmezler
+
+```text
+LIVE_EXECUTION_ALLOWED=false
+AUTO_EXECUTE_DEFAULT=false
+PHASE_1_CORE_ONLY=true
+ENABLE_PYRAMIDING=false
+ENABLE_ASYMMETRIC_TPSL=false
+ENABLE_CAPITAL_ROTATION=false
+ENABLE_S_VOLUME_INST=false
+ENABLE_S_VALUATION=false
+```
+
+ODR-01–ODR-18 kapatılmamış ve yatırım formülleri/eşikleri değiştirilmemiştir.
+
+## 10. GitHub Durumu
+
+Bu rapor `p0-repair-2026-12-21` dalı içindir. Değişiklikler GitHub'a yazılmıştır; `main` henüz güncellenmemiştir. PR incelemesi ve proje sahibi onayı gereklidir.
