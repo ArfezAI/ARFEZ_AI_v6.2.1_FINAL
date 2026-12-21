@@ -20,11 +20,11 @@ Başlangıç `main` ağacında 11 dosya bulunuyordu. P0 onarım dalında 13 yeni
 
 ## 2. P0-01 — Dokuz Tarihsel Rapor
 
-Dokuz rapor `cba8822e97b2767acd1f1f383c1dd4ac28b3cd57` tarihsel commit ağacından `archive/historical_reports/` altına geri yüklenmiştir. Her dosyanın kaynak Git blob SHA'sı, GitHub read-back aşamasında birebir karşılaştırılmalıdır.
+Dokuz rapor `cba8822e97b2767acd1f1f383c1dd4ac28b3cd57` tarihsel commit ağacından `archive/historical_reports/` altına geri yüklenmiştir. Dokuz dosyanın tamamı GitHub üzerinden yeniden okundu; 9/9 kaynak Git blob SHA değeri birebir eşleşti.
 
 ## 3. P0-02 — v7.0 Şartnamesi
 
-`ARFEZ_AI_v7.0.md`, `302a469f59b9aee86e951b4cac0b0ac8eb5e71dd` commit'inden geri yüklenmiştir. Kaynak blob SHA: `c35f106f2deb05b1498ce7d619b1e1e5d04ad4de`. v7.1 tek bağlayıcı şartname olarak kalır. Açıklama `ARFEZ_AI_v7.0_ARCHIVE_NOTE.md` dosyasındadır.
+`ARFEZ_AI_v7.0.md`, `302a469f59b9aee86e951b4cac0b0ac8eb5e71dd` commit'inden geri yüklenmiştir. Kaynak blob SHA: `c35f106f2deb05b1498ce7d619b1e1e5d04ad4de`; GitHub read-back SHA değeri kaynakla birebir eşleşti. v7.1 tek bağlayıcı şartname olarak kalır. Açıklama `ARFEZ_AI_v7.0_ARCHIVE_NOTE.md` dosyasındadır.
 
 ## 4. P0-03 — Denetim Raporu
 
@@ -72,4 +72,4 @@ ODR-01–ODR-18 kapatılmamış ve yatırım formülleri/eşikleri değiştirilm
 
 ## 10. GitHub Durumu
 
-Bu rapor `p0-repair-2026-12-21` dalı içindir. Değişiklikler GitHub'a yazılmıştır; `main` henüz güncellenmemiştir. PR incelemesi ve proje sahibi onayı gereklidir.
+Bu rapor `p0-repair-2026-12-21` dalı içindir. Değişiklikler GitHub'a yazılmış ve geri okunmuştur. `main` henüz güncellenmemiştir. PR incelemesi ve proje sahibi onayı gereklidir.
