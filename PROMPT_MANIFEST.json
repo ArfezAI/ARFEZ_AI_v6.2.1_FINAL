@@ -157,7 +157,7 @@
   "base_main_commit": "52a51834fb4bdc218dcd64be94c8887a96237fe0",
   "canonical_spec_ref": "p0-repair-2026-12-21",
   "canonical_spec_bytes_status": "NOT_RECALCULATED_DURING_P0_REPAIR",
-  "github_readback_status": "PENDING_FINAL_READBACK",
+  "github_readback_status": "VERIFIED_ON_REPAIR_BRANCH",
   "a0_naming_standard": {
     "dispatch_report": "YYYYMMDD_A0_DISPATCH_REPORT.md",
     "final_report": "YYYYMMDD_A0_FINAL_REPORT.md",
@@ -193,5 +193,13 @@
       ],
       "dispatch_authority": "PROJECT_OWNER_MANUAL_FORWARDING"
     }
+  },
+  "historical_restore_readback": "9_OF_9_GIT_BLOB_SHA_MATCH",
+  "v70_restore_readback": "GIT_BLOB_SHA_MATCH",
+  "spec_scope_verification": "ONLY_EK_N1_CHANGED_OUTSIDE_SECTION_IDENTICAL",
+  "branch_file_inventory": {
+    "file_count": 24,
+    "base_main_file_count": 11,
+    "added_files": 13
   }
 }
