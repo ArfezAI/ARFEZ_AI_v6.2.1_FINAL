@@ -16,8 +16,8 @@
 | **Normatif Onay Yetkisi** | `PROJECT_OWNER` *(ajanlar normatif kural üretemez veya kilit açamaz)* |
 | **Sabit Çıktı Dosya Adı** | `YYYYMMDD_A0_DISPATCH_REPORT.md` (görev dağıtımı) ve `YYYYMMDD_A0_FINAL_REPORT.md` (nihai çapraz denetim); çoklu oturum eki `_S{NN}`. |
 | **Tarih / Saat Standardı** | YYYYMMDD (UTC bazlı, 8 haneli — örn. 20261221). TRT tarihi yalnız rapor gövdesinde ek bilgi olarak yazılır. |
-| **Çakışma Önleme Kuralı** | Aynı gün birden fazla çalıştırmada `_S{NN}` (oturum no, örn. `_S02`) ve/veya revizyonda `_R{NN}` (örn. `_R02`) eki kullanılır; mevcut dosya üzerine asla yazılmaz (`YYYYMMDD_AGENT_ID_REPORT_S02_R02.md`). |
-| **Sonraki Ajan (`next_agent`)** | PROJECT_OWNER *(görev dağıtımı fazında: `A-GITHUB` → `GITHUB_2` → `A1` → `A2` → `A3` → `A4` → `A5` — manuel dağıtım)* |
+| **Çakışma Önleme Kuralı** | A0 raporlarında yalnızca çoklu oturum eki `_S{NN}` kullanılır; görev dağıtımı ve nihai rapor adları ayrıdır. Mevcut dosyanın üzerine asla yazılmaz. |
+| **Sonraki Ajan (`next_agent`)** | PROJECT_OWNER (A0 planını ilgili ajana manuel iletir; otomatik dispatch yoktur) |
 | **Sağlayıcı Bağımsızlığı (`ODR-12`)** | `model_independence_status: NOT_INDEPENDENTLY_VERIFIED` *(aynı model ailesi)* |
 | **8 Değişmez Güvenlik Kilidi** | `LIVE_EXECUTION_ALLOWED=false` · `AUTO_EXECUTE_DEFAULT=false` · `PHASE_1_CORE_ONLY=true` · `ENABLE_PYRAMIDING=false` · `ENABLE_ASYMMETRIC_TPSL=false` · `ENABLE_CAPITAL_ROTATION=false` · `ENABLE_S_VOLUME_INST=false` · `ENABLE_S_VALUATION=false` |
 
@@ -85,12 +85,12 @@ Her raporun **en sonunda** şu bölüm birebir yer alır (aksi hâlde `HANDOFF_B
 ```markdown
 ## NEXT_AGENT_HANDOFF
 - **source_agent:** `A0`
-- **source_report_file:** `YYYYMMDD_A0_DISPATCH_REPORT.md`
+- **source_report_file:** `[YYYYMMDD_A0_DISPATCH_REPORT.md | YYYYMMDD_A0_FINAL_REPORT.md]`
 - **prompt_version:** `v7.1-SYNC-2026-12-21`
 - **github_write_status:** `[GITHUB_WRITE_VERIFIED | GITHUB_WRITE_UNVERIFIED]`
 - **github_readback_status:** `[GITHUB_READBACK_VERIFIED | GITHUB_READBACK_UNVERIFIED]`
 - **commit_sha_and_url:** `[commit_sha / GitHub URL veya NONE]`
-- **next_agent:** `PROJECT_OWNER *(görev dağıtımı fazında: `A-GITHUB` → `GITHUB_2` → `A1` → `A2` → `A3` → `A4` → `A5` — manuel dağıtım)*`
+- **next_agent:** `PROJECT_OWNER (A0 planını ilgili ajana manuel iletir; otomatik dispatch yoktur)`
 - **required_files_for_next_agent:** `[tam dosya listesi]`
 - **handed_off_findings:** `[devredilen somut bulgular]`
 - **verified_findings:** `[VERIFIED maddeler]`
@@ -665,7 +665,7 @@ GROK_NEWS_RESEARCH = [VARSA BURAYA YAPIŞTIR]
 - **github_write_status:** `[GITHUB_WRITE_VERIFIED | GITHUB_WRITE_UNVERIFIED]`
 - **github_readback_status:** `[GITHUB_READBACK_VERIFIED | GITHUB_READBACK_UNVERIFIED]`
 - **commit_sha_and_url:** `[commit_sha / URL veya NONE]`
-- **next_agent:** `PROJECT_OWNER *(görev dağıtımı fazında: `A-GITHUB` → `GITHUB_2` → `A1` → `A2` → `A3` → `A4` → `A5` — manuel dağıtım)*`
+- **next_agent:** `PROJECT_OWNER (A0 planını ilgili ajana manuel iletir; otomatik dispatch yoktur)`
 - **required_files_for_next_agent:** *(tam dosya adlarıyla doldur)*
 - **handed_off_findings:** *(devredilen ana bulguları özetle)*
 - **verified_findings:** *(yalnız kanıtlı `VERIFIED` bulgular)*
